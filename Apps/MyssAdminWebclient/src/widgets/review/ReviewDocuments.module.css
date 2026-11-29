@@ -12,6 +12,12 @@
     vertical-align: middle;
 }
 
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--layout-margin-small);
+}
+
 .visuallyHidden {
     position: absolute;
     width: 1px;

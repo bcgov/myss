@@ -202,15 +202,16 @@ export async function listReviewAttachments(
 /**
  * Fetches one supporting document's content. The route needs the bearer
  * token, so a plain link cannot open it; the caller turns the blob into an
- * object URL to save.
+ * object URL to save or show. The signal stops a download no longer needed.
  */
 export async function downloadReviewAttachment(
   id: string,
   attachmentId: string,
+  signal?: AbortSignal,
 ): Promise<Blob> {
   const res = await fetch(
     `${BASE_URL}/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/content`,
-    { headers: authHeaders() },
+    { headers: authHeaders(), signal },
   );
   if (!res.ok) throw new Error(`Document download failed (${res.status})`);
   return res.blob();

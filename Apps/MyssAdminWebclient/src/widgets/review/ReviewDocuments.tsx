@@ -1,4 +1,8 @@
-import { Button } from "@bcgov/design-system-react-components";
+import {
+  Button,
+  InlineAlert,
+  ProgressCircle,
+} from "@bcgov/design-system-react-components";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -8,10 +12,11 @@ import {
   listReviewAttachments,
   type ReviewAttachmentPayload,
 } from "@/api/review";
+import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 
 // The supporting documents the applicant sent with a submitted application.
 // Each one downloads through the API (it needs the worker's token), then
-// saves from an object URL under its original name.
+// saves from an object URL under its original name, or opens in a preview.
 
 function formatSize(sizeBytes: number): string {
   if (sizeBytes < 1024) return `${sizeBytes} bytes`;
@@ -31,6 +36,19 @@ function save(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+// Shown inside a Download button while its download runs; React Aria's Button
+// announces a pending state through it.
+function Downloading() {
+  return (
+    <ProgressCircle isIndeterminate size="small" aria-label="Downloading" />
+  );
+}
+
+interface DownloadFailure {
+  documentId: string;
+  message: string;
+}
+
 export default function ReviewDocuments({
   applicationId,
 }: Readonly<{ applicationId: string }>) {
@@ -38,18 +56,30 @@ export default function ReviewDocuments({
     queryKey: ["review", "applications", applicationId, "attachments"],
     queryFn: () => listReviewAttachments(applicationId),
   });
-  const [downloading, setDownloading] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const [failed, setFailed] = useState<DownloadFailure | null>(null);
+  const [previewing, setPreviewing] = useState<ReviewAttachmentPayload | null>(
+    null,
+  );
 
   async function download(doc: ReviewAttachmentPayload) {
-    setDownloading(doc.id);
+    setDownloading((ids) => new Set(ids).add(doc.id));
     setFailed(null);
     try {
       save(await downloadReviewAttachment(applicationId, doc.id), doc.fileName);
     } catch {
-      setFailed(`${doc.fileName} could not be downloaded. Try again.`);
+      setFailed({
+        documentId: doc.id,
+        message: `${doc.fileName} could not be downloaded. Try again.`,
+      });
     } finally {
-      setDownloading(null);
+      setDownloading((ids) => {
+        const rest = new Set(ids);
+        rest.delete(doc.id);
+        return rest;
+      });
     }
   }
 
@@ -84,22 +114,64 @@ export default function ReviewDocuments({
                 <td>{formatSize(doc.sizeBytes)}</td>
                 <td>{new Date(doc.uploadedAt).toLocaleString()}</td>
                 <td>
-                  <Button
-                    variant="tertiary"
-                    size="small"
-                    isPending={downloading === doc.id}
-                    aria-label={`Download ${doc.fileName}`}
-                    onPress={() => void download(doc)}
-                  >
-                    Download
-                  </Button>
+                  <div className={styles.actions}>
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      aria-label={`Preview ${doc.fileName}`}
+                      onPress={() => setPreviewing(doc)}
+                    >
+                      Preview
+                    </Button>
+                    <Button
+                      variant="tertiary"
+                      size="small"
+                      isPending={downloading.has(doc.id)}
+                      aria-label={`Download ${doc.fileName}`}
+                      onPress={() => void download(doc)}
+                    >
+                      {downloading.has(doc.id) && <Downloading />}
+                      Download
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      {failed && <p role="alert">{failed}</p>}
+      {failed && <p role="alert">{failed.message}</p>}
+      {previewing && (
+        <DocumentPreviewDialog
+          documentId={previewing.id}
+          fileName={previewing.fileName}
+          load={(signal) =>
+            downloadReviewAttachment(applicationId, previewing.id, signal)
+          }
+          alternative={
+            <Button
+              variant="secondary"
+              size="small"
+              isPending={downloading.has(previewing.id)}
+              onPress={() => void download(previewing)}
+            >
+              {downloading.has(previewing.id) && <Downloading />}
+              Download {previewing.fileName}
+            </Button>
+          }
+          onClose={() => setPreviewing(null)}
+        >
+          {/* The page's own message is hidden behind the dialog, so the one
+              about this document is repeated here. */}
+          {failed?.documentId === previewing.id && (
+            <InlineAlert
+              variant="danger"
+              role="alert"
+              description={failed.message}
+            />
+          )}
+        </DocumentPreviewDialog>
+      )}
     </section>
   );
 }
