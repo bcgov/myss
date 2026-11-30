@@ -6,6 +6,15 @@
     width: 100%;
 }
 
+/* On a phone, a title spaced by the column's gap alone (24px to the
+   Withdraw action on the AFA page, MYSS-324), not the gap plus the heading's
+   own margin. */
+@media (max-width: 767px) {
+    .flushTitle {
+        margin-bottom: 0;
+    }
+}
+
 .sectionHeader {
     display: flex;
     align-items: center;
