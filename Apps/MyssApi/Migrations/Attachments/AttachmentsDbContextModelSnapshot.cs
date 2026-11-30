@@ -47,6 +47,21 @@ namespace Myss.Api.Migrations.Attachments
                         .HasColumnType("character varying(255)")
                         .HasColumnName("file_name");
 
+                    b.Property<string>("IdPerson")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id_person");
+
+                    b.Property<string>("IdSlot")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id_slot");
+
+                    b.Property<string>("IdType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("id_type");
+
                     b.Property<string>("OwnerSubject")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -78,15 +93,29 @@ namespace Myss.Api.Migrations.Attachments
                         .HasColumnType("uuid")
                         .HasColumnName("submission_id");
 
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by_id");
+
                     b.Property<DateTimeOffset>("UploadedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("uploaded_at");
+
+                    b.Property<string>("UploadedByIdir")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("uploaded_by_idir");
 
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerSubject");
 
                     b.HasIndex("SubmissionId");
+
+                    b.HasIndex("SubmissionId", "IdPerson", "IdSlot")
+                        .IsUnique()
+                        .HasDatabaseName("ux_attachments_current_id_document")
+                        .HasFilter("status = 'Released' AND id_slot IS NOT NULL");
 
                     b.ToTable("attachments", "attachments");
                 });

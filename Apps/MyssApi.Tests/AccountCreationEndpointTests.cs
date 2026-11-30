@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests
 {
+    using Myss.Common.Attachments;
     using Myss.Common.Storage;
     using Myss.Data.Attachments;
     using System;

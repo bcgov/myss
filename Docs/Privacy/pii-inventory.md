@@ -68,19 +68,6 @@
 | Attachment metadata: original file name, content type, size, scan signature | `attachments.attachments` | MySS pre-acceptance | attachment after promotion | Ids, sizes and content types are logged; file names are not | A file name chosen by a citizen can itself be personal. |
 | Attachment owner and object key | `attachments.attachments.owner_subject`, `.storage_key`; the object key in the MinIO bucket | MySS pre-acceptance | attachment after promotion | Identifier only | The object key embeds a sanitised copy of the owner subject. |
 | Attachment content | MinIO bucket objects | MySS pre-acceptance | attachment after promotion | Never logged | Released only after a clean scan; ownership checked on every fetch. Consent and power of attorney documents linked at registration carry sensitive details of two people: the applicant and their helper or representative. |
-| Correlation id | `platform.event.request_id`; `forms.bus_pass_dispatch_events.request_id` | n/a | n/a | Logged by design | Not personal information. Listed so nobody wonders. |
-
-Not persisted and therefore not listed: the eligibility estimator runs entirely
-in the browser; Keycloak token claims are read per request and only the
-subject is stored; nothing is written to ICM by the intake slice.
-
-## Open items
-
-- Retention windows for every class above are owed (SB-08).
-- Purge or redaction of event payloads that hold personal information, so a
-  purge of a denied application is complete (crypto-shredding or payload
-  nulling; design follow-up).
-- SIN at rest in the registration profile and in the stored registration and
-  bus pass answers: salted-hashed per Part 7.5, never in clear.
-- A central log-redaction list (Part 4.12) driven by this table, replacing
-  per-service discipline.
+| ID document metadata: whose ID (applicant or partner), slot, ID type, uploading worker's IDIR, the file it replaced | `attachments.attachments.id_person`, `.id_slot`, `.id_type`, `.uploaded_by_idir`, `.superseded_by_id` | MySS pre-acceptance | attachment after promotion | The worker's IDIR, person, slot, attachment and application ids are logged; the ID type and file name are not | AO story. Set only on the scanned primary and secondary ID an Applicant Override worker uploads to a worker override application. The ID type says what kind of identity document the applicant holds. A replaced file is kept (status `Superseded`, content and all) for the record and is no longer served. |
+| ID document content: scanned primary and secondary identity documents of the applicant and their partner | MinIO bucket objects, owned by the applicant's worker override subject | MySS pre-acceptance | attachment after promotion | Never logged | AO story. Highly sensitive: government ID of two people. Uploaded through the same scan pipeline as citizen files; downloadable only with the APPLICANT_OVERRIDE or REVIEWER role, and every download is audited (next row). |
+| Audit record: worker IDIR, action, application id, attachment id, time, request id | `platform.audit` | MySS | to be set with the audit retention schedule (handbook Part 4.7); never deleted by the application | Not logged again; the action itself is logged | Written before each ID document upload, replacement and download; an action that cannot be audited does not happen. Staff identifier, not citizen data. Holds no file names or ID types. |

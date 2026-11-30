@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests
 {
+    using Myss.Common.Attachments;
     using System.Net;
     using System.Net.Http.Headers;
     using System.Net.Http.Json;

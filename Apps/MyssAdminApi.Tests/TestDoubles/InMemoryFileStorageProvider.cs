@@ -11,6 +11,9 @@ namespace Myss.AdminApi.Tests.TestDoubles
     {
         private readonly ConcurrentDictionary<string, byte[]> _objects = new();
 
+        /// <summary>Gets the keys of every stored object.</summary>
+        public IReadOnlyCollection<string> Keys => _objects.Keys.ToList();
+
         /// <inheritdoc/>
         public async Task<string?> PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
         {

@@ -81,6 +81,26 @@ namespace Myss.Common.Tests.Auth
                 Calculate(ClientId, [MyssRoles.Worker], bcServicesCardIdp: ClientId));
         }
 
+        [Theory]
+        [InlineData(MyssRoles.ApplicantOverride)]
+        [InlineData(MyssRoles.Reviewer)]
+        public void CitizenSignInNeverKeepsAnIdDocumentRole(string staffRole)
+        {
+            // The ID document roles open an applicant's scanned ID: a citizen
+            // token carrying one must lose it, as it loses WORKER.
+            Assert.Equal(
+                [MyssRoles.Client],
+                Calculate(IdentityProviders.BceidBasic, [staffRole]));
+        }
+
+        [Fact]
+        public void IdirSignInKeepsTheIdDocumentRoles()
+        {
+            Assert.Equal(
+                [MyssRoles.ApplicantOverride, MyssRoles.Reviewer, MyssRoles.Worker],
+                Calculate(IdentityProviders.Idir, [MyssRoles.Worker, MyssRoles.ApplicantOverride, MyssRoles.Reviewer]).Order(StringComparer.Ordinal));
+        }
+
         [Fact]
         public void ClientIdIsNotACitizenIdpWhenNoBcServicesCardAliasIsConfigured()
         {

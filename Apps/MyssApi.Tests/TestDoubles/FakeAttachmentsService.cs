@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests.TestDoubles
 {
+    using Myss.Common.Attachments;
     using System;
     using System.Collections.Generic;
     using System.IO;

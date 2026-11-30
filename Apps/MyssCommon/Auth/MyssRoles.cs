@@ -15,5 +15,16 @@ namespace Myss.Common.Auth
 
         /// <summary>Elevated staff; satisfies the worker policies.</summary>
         public const string Admin = "ADMIN";
+
+        /// <summary>
+        /// Applicant Override (AO) workers: may upload an applicant's ID documents on a
+        /// worker override application, and download them. Held with WORKER.
+        /// </summary>
+        public const string ApplicantOverride = "APPLICANT_OVERRIDE";
+
+        /// <summary>
+        /// Reviewers: may download the ID documents an AO worker uploaded. Held with WORKER.
+        /// </summary>
+        public const string Reviewer = "REVIEWER";
     }
 }

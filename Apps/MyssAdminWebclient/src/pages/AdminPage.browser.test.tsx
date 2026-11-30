@@ -10,6 +10,7 @@ const roles = vi.hoisted(
             roles: [],
             isLoading: false,
             canReview: false,
+            canReadIdDocuments: false,
         }) as Roles,
 );
 
