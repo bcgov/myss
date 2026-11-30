@@ -187,6 +187,15 @@ function renderForm() {
   );
 }
 
+/** Form.io shows the fields before it writes the saved answers, so typing waits for them. */
+async function renderLoadedDraft() {
+  const screen = await renderForm();
+  await expect
+    .element(screen.getByRole("textbox", { name: "First name" }))
+    .toHaveValue("Ada");
+  return screen;
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -222,7 +231,7 @@ test.each(["DRAFT", "SUBMITTED", "RETURNED"] as const)(
 
 test("Cancel closes withdrawal without changing the page or unsaved answers", async () => {
   const writes = stubApi({ application: draft() });
-  const screen = await renderForm();
+  const screen = await renderLoadedDraft();
   await screen.getByRole("textbox", { name: "First name" }).fill("Augusta");
   const withdraw = screen.getByRole("button", { name: /Withdraw application/ });
   await withdraw.click();
@@ -313,7 +322,7 @@ test("renders the draft's saved answers and Save sends them without client valid
 test("submitting posts the answers and switches to the focused acknowledgement, read-only", async () => {
   const stub: Stub = { application: draft() };
   const writes = stubApi(stub);
-  const screen = await renderForm();
+  const screen = await renderLoadedDraft();
 
   await screen.getByRole("textbox", { name: "Last name" }).fill("Lovelace");
   await screen.getByRole("button", { name: "Submit" }).click();
@@ -387,7 +396,7 @@ test("a refused submission lists every reason, focuses the field on request, and
     },
   };
   const writes = stubApi(stub);
-  const screen = await renderForm();
+  const screen = await renderLoadedDraft();
 
   // Form.io's own required check would stop the submit before the API saw
   // it, so give it something; the API is the one refusing here.
@@ -423,7 +432,7 @@ test("a stale save shows the conflict notice and the next save carries the fresh
     },
   };
   const writes = stubApi(stub);
-  const screen = await renderForm();
+  const screen = await renderLoadedDraft();
 
   await screen.getByRole("textbox", { name: "Last name" }).fill("Lovelace");
   // The other tab moved the row on; the refetch after the 409 sees this.

@@ -14,6 +14,7 @@ namespace Myss.AdminApi.Tests.Intake
     using Myss.Data.Attachments;
     using Myss.Data.Intake;
     using Myss.Data.Platform;
+    using Myss.FormSpec;
     using MigrationRunner = citizen::Myss.Api.Configuration.MigrationRunner;
 
     /// <summary>
@@ -125,6 +126,7 @@ namespace Myss.AdminApi.Tests.Intake
                 Id = id,
                 OwnerSubject = Owner(id),
                 FormSpecId = IntakeFormSpecIds.WorkerOverrideAfa,
+                Channel = RequestChannels.WorkerOverride,
                 FormSpecVersion = 1,
                 Answers = JsonDocument.Parse("{}"),
                 Version = 1,

@@ -15,6 +15,7 @@ namespace Myss.AdminApi.Intake
     using Myss.Data.Attachments;
     using Myss.Data.Intake;
     using Myss.Data.Platform;
+    using Myss.FormSpec;
     using Npgsql;
 
     /// <summary>
@@ -380,7 +381,7 @@ namespace Myss.AdminApi.Intake
         private Task<ApplicationAnswers?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             _intakeDbContext.Applications
                 .AsNoTracking()
-                .SingleOrDefaultAsync(a => a.Id == id && a.FormSpecId == IntakeFormSpecIds.WorkerOverrideAfa, cancellationToken);
+                .SingleOrDefaultAsync(a => a.Id == id && a.Channel == RequestChannels.WorkerOverride, cancellationToken);
 
         /// <summary>
         /// ID may be added while the application is open: a draft, or after it
