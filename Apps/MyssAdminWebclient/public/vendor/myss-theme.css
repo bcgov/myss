@@ -91,6 +91,20 @@ body .bcds-react-aria-CheckboxGroup--label {
     padding-bottom: 0;
     margin-bottom: 0;
 }
+/* On a phone, label lines 24px apart, not the token's 27px: the design
+ * team's updated text field label, so a question that wraps reads as one
+ * label (MYSS-324). No token holds 24px. */
+@media (max-width: 767px) {
+    body .bcds-react-aria-TextField--Label,
+    body .bcds-react-aria-TextArea--Label,
+    body .bcds-react-aria-NumberField--Label,
+    body .bcds-react-aria-Select--Label,
+    body .bcds-react-aria-TimeField--Label,
+    body .bcds-react-aria-RadioGroup--label,
+    body .bcds-react-aria-CheckboxGroup--label {
+        line-height: 1.5rem;
+    }
+}
 /* The "(required)" after a label: 14px regular in the primary colour, so the
  * label text stands out. It carries the label's class too, hence the list. */
 body .bcds-react-aria-TextField--Label.required,

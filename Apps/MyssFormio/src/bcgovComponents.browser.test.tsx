@@ -275,6 +275,66 @@ function inlineAlertSpec(alert: Record<string, unknown>): FormType {
   } as unknown as FormType;
 }
 
+function panelSpec(panel: Record<string, unknown>): FormType {
+  return {
+    components: [
+      {
+        type: "panel",
+        key: "personal",
+        title: "Personal Information",
+        input: false,
+        components: [
+          {
+            type: "textfield",
+            key: "firstName",
+            label: "First name",
+            input: true,
+          },
+        ],
+        ...panel,
+      },
+    ],
+  } as unknown as FormType;
+}
+
+// MYSS-324: a form section's title is a heading, so the page has a heading
+// structure, and not a button.
+describe("panel", () => {
+  it("shows its title as a level 2 heading over its questions", async () => {
+    const screen = await render(<Form src={panelSpec({})} />);
+
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 2, name: "Personal Information" }),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("textbox", { name: "First name" }))
+      .toBeVisible();
+    expect(screen.getByRole("button", { name: /Personal Information/ }).query())
+      .toBeNull();
+  });
+
+  it("draws no heading when the title is hidden", async () => {
+    const screen = await render(<Form src={panelSpec({ hideLabel: true })} />);
+
+    await expect
+      .element(screen.getByRole("textbox", { name: "First name" }))
+      .toBeVisible();
+    expect(screen.getByRole("heading").query()).toBeNull();
+  });
+
+  it("keeps the stock header, the button that opens and closes it, when collapsible", async () => {
+    const screen = await render(
+      <Form src={panelSpec({ collapsible: true, collapsed: false })} />,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: /Personal Information/ }))
+      .toBeVisible();
+  });
+});
+
 describe("bcgovInlineAlert", () => {
   it("renders nested components inside the design system inline alert, with its icon", async () => {
     const screen = await render(

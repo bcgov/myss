@@ -6,7 +6,8 @@
 // the design system without a spec, builder or server change.
 //
 // Display and layout types stay Form.io's own: `content`, `columns` and
-// `panel` have no design system equivalent. `bcgovAccordion` and the
+// `panel` have no design system equivalent (the panel is re-registered only
+// to make its title a heading). `bcgovAccordion` and the
 // `bcgovCallout` and `bcgovInlineAlert` containers are the display components
 // added here; `bcgovRadio`
 // stays registered as a second name for the radio so specs published with it
@@ -221,6 +222,57 @@ class BcgovCalloutComponent extends FieldsetComponent {
         titleHtml +
         `<div ref="${this.nestedKey}">${this.renderComponents()}</div>` +
         `</div></div></div>`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// panel: Form.io's own, re-registered so its title is a real heading. The
+// stock template writes the title as a <span> in a header with
+// role="button", so a screen reader heard no section structure (MYSS-324).
+// Outside the builder a panel is drawn as the stock card with an <h2> title
+// and no button role; a collapsible panel keeps the stock markup, whose
+// header is the button that opens and closes it. Wizard pages are panels
+// too, but the wizard draws a page's components, never the page's card, so
+// this changes only sections within a page.
+
+/** Form.io's panel class, with the members the override uses. */
+const StockPanelComponent = stockComponent("panel") as unknown as new (
+  ...args: unknown[]
+) => FormioFieldInstance & {
+  builderMode: boolean;
+  nestedKey: string;
+  visible: boolean;
+  id: string;
+  labelIsHidden(): boolean;
+  iconClass(name: string): string;
+  renderComponents(): string;
+  render(children?: string): string;
+};
+
+class BcgovPanelComponent extends StockPanelComponent {
+  override render(children?: string): string {
+    const component = this.component;
+    if (children !== undefined || this.builderMode || component.collapsible) {
+      return super.render(children);
+    }
+    // A hidden or empty title draws no header, so no empty heading.
+    const title = this.labelIsHidden()
+      ? ""
+      : this.t(textOf(component.title), { _userInput: true }).trim();
+    const tooltip = textOf(component.tooltip).trim();
+    const tooltipHtml = tooltip
+      ? ` <i ref="tooltip" tabindex="0" class="${this.iconClass("question-sign")} text-muted" data-tooltip="${escapeHtml(tooltip)}"></i>`
+      : "";
+    const header = title
+      ? `<div class="card-header" ref="header">` +
+        `<h2 class="card-title ${styles.panelTitle}">${escapeHtml(title)}${tooltipHtml}</h2>` +
+        `</div>`
+      : "";
+    return super.render(
+      `<div class="mb-2 card border">${header}` +
+        `<div class="card-body" ref="${this.nestedKey}" id="${this.id}-${escapeHtml(textOf(component.key))}">` +
+        `${this.visible ? this.renderComponents() : ""}</div></div>`,
     );
   }
 }
@@ -953,6 +1005,7 @@ export function registerBcgovComponents(
   setComponent("bcgovRadio", BcgovRadioComponent);
   setComponent("datetime", BcgovDateTimeComponent);
   setComponent("button", BcgovButtonComponent);
+  setComponent("panel", BcgovPanelComponent);
   setComponent("bcgovAccordion", BcgovAccordionComponent);
   setComponent("bcgovCallout", BcgovCalloutComponent);
   setComponent("bcgovInlineAlert", BcgovInlineAlertComponent);

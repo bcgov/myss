@@ -23,6 +23,30 @@
     font: var(--typography-regular-body);
 }
 
+/* A form section's title (a panel's). An <h2> at every width, for the
+   page's heading structure, but wider than a phone it looks as Form.io's
+   own title did: the surrounding text's size, weight and colour. No theme
+   padding above it; the card header has its own. */
+.panelTitle {
+    margin: 0;
+    padding-top: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+}
+
+/* On a phone, the mobile H2: bold, at the citizen app's phone H2 size
+   (ui/typography.css) (MYSS-324). */
+@media (max-width: 767px) {
+    .panelTitle {
+        font-size: var(--typography-font-size-h3);
+        font-weight: var(--typography-font-weights-bold);
+        line-height: 1.3;
+        color: var(--typography-color-primary);
+    }
+}
+
 .submitButton {
     margin-top: var(--layout-margin-medium);
 }
