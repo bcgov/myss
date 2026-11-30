@@ -179,13 +179,22 @@ export async function addReviewNote(
   return (await res.json()).payload;
 }
 
-/** A supporting document the applicant sent with the application. */
+/**
+ * A document on the application: one the applicant sent, or an ID document an
+ * Applicant Override worker uploaded (then idPerson, idSlot and idTypeLabel
+ * are set).
+ */
 export interface ReviewAttachmentPayload {
   id: string;
   fileName: string;
   contentType: string;
   sizeBytes: number;
   uploadedAt: string;
+  idPerson?: "Applicant" | "Partner" | null;
+  idSlot?: "Primary" | "Secondary" | null;
+  idTypeLabel?: string | null;
+  /** False for an ID document when the caller lacks the AO or REVIEWER role. */
+  canDownload?: boolean;
 }
 
 /** The supporting documents on a submitted application, oldest first. */

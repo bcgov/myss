@@ -1,4 +1,4 @@
-namespace Myss.Api.Configuration.Models
+namespace Myss.Common.Attachments
 {
     using System.Collections.Generic;
 

@@ -75,7 +75,10 @@ A production-named environment with either flag set throws at startup. Enable it
 ## Attachments
 
 `validate → insert quarantined row → ClamAV INSTREAM scan → object store → release`.
-The row is written before the scan on purpose, so a crash leaves a findable quarantined
+The pipeline itself (`IAttachmentPipeline`, `ClamAvScanProvider`, `AttachmentsConfig`,
+`ClamAvConfig`, the result and keyword types) is in `Apps/MyssCommon/Attachments`, shared
+with MyssAdminApi's ID document uploads (ADR-0011); `AttachmentsService` here runs it with
+the caller as owner and keeps the citizen's list and remove. The row is written before the scan on purpose, so a crash leaves a findable quarantined
 row instead of an orphaned object; a flagged file keeps its row as an audit record and
 its content never reaches the store. `Attachments:MaxSizeBytes` must stay at or below
 clamd's `StreamMaxLength`.

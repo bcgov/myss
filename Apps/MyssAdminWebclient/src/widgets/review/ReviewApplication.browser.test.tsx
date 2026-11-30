@@ -682,6 +682,64 @@ test("the supporting documents are listed and download through the API", async (
   });
 });
 
+test("ID documents an AO worker uploaded are labelled, and need the role to download", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:document");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  stubApi({
+    application: submitted(),
+    documents: [
+      {
+        id: "id-a",
+        fileName: "licence.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 4096,
+        uploadedAt: "2026-11-20T10:00:00Z",
+        idPerson: "Applicant",
+        idSlot: "Primary",
+        idTypeLabel: "BC driver's licence",
+        canDownload: true,
+      },
+      {
+        id: "id-b",
+        fileName: "card.png",
+        contentType: "image/png",
+        sizeBytes: 2048,
+        uploadedAt: "2026-11-20T11:00:00Z",
+        idPerson: "Partner",
+        idSlot: "Secondary",
+        idTypeLabel: "Bank or credit card with name",
+        canDownload: false,
+      },
+    ],
+  });
+  const screen = await renderReview();
+
+  const section = screen.getByRole("region", { name: "Supporting documents" });
+  await expect
+    .element(section)
+    .toHaveTextContent("Primary ID (applicant): BC driver's licence");
+  await expect
+    .element(section)
+    .toHaveTextContent("Secondary ID (partner): Bank or credit card with name");
+  await expect
+    .element(
+      screen.getByRole("button", {
+        name: "Download Primary ID (applicant): BC driver's licence",
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByRole("button", {
+        name: "Download Secondary ID (partner): Bank or credit card with name",
+      }),
+    )
+    .not.toBeInTheDocument();
+  await expect
+    .element(section)
+    .toHaveTextContent("Needs the AO or reviewer role");
+});
+
 test("an application without documents says so", async () => {
   stubApi({ application: submitted() });
   const screen = await renderReview();

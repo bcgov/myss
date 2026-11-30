@@ -1,4 +1,4 @@
-namespace Myss.Api.Providers
+namespace Myss.Common.Attachments
 {
     using System;
     using System.IO;

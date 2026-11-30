@@ -65,6 +65,10 @@ namespace Myss.Common.Auth
                 ["worker"] = new("mock-worker", [MyssRoles.Worker], IdirUsername: "MWORKER"),
                 ["admin"] = new("mock-admin", [MyssRoles.Admin], IdirUsername: "MADMIN"),
 
+                // The two ID document roles, each held with WORKER as CSS assigns them.
+                ["aoworker"] = new("mock-ao-worker", [MyssRoles.Worker, MyssRoles.ApplicantOverride], IdirUsername: "MAOWORKER"),
+                ["reviewer"] = new("mock-reviewer", [MyssRoles.Worker, MyssRoles.Reviewer], IdirUsername: "MREVIEWER"),
+
                 // Deliberately has the WORKER role but no IDIR identity, so the
                 // admin API's WorkerWithIdir policy can be shown to reject it.
                 ["workernoidir"] = new("mock-worker-no-idir", [MyssRoles.Worker]),

@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests.TestDoubles
 {
+    using Myss.Common.Attachments;
     using Myss.Api.Providers;
     using Myss.Common.Auth;
 

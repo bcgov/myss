@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests.Services
 {
+    using Myss.Common.Attachments;
     using Myss.Common.Storage;
     using Myss.Data.Attachments;
     using Microsoft.EntityFrameworkCore;
@@ -257,13 +258,20 @@ namespace Myss.Api.Tests.Services
             string subject = "user-1",
             long maxSizeBytes = 5_242_880)
         {
-            return new AttachmentsService(
-                NullLogger<AttachmentsService>.Instance,
+            // The real shared pipeline (MyssCommon), so these tests keep
+            // covering the scan and store rules end to end.
+            var pipeline = new AttachmentPipeline(
+                NullLogger<AttachmentPipeline>.Instance,
                 db,
                 _scanner,
                 _storage,
-                new StubCurrentUserAccessor(subject),
                 Options.Create(new AttachmentsConfig { MaxSizeBytes = maxSizeBytes }));
+            return new AttachmentsService(
+                NullLogger<AttachmentsService>.Instance,
+                db,
+                pipeline,
+                _storage,
+                new StubCurrentUserAccessor(subject));
         }
 
         private static async Task<Guid> SeedAttachment(
