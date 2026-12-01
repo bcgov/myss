@@ -56,3 +56,11 @@ body .bcds-header {
         padding-right: var(--layout-padding-medium);
     }
 }
+
+/* On a phone the title does not fit beside Sign out, so the header shows the
+   logo alone. */
+@media (max-width: 576px) {
+    .bcds-header > .bcds-header--container > .bcds-header--title {
+        display: none;
+    }
+}

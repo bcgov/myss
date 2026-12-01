@@ -1040,3 +1040,38 @@ test("on a phone the preview fills the window", async () => {
     await page.viewport(innerWidth, innerHeight);
   }
 });
+
+test("on a phone the documents table scrolls sideways instead of widening the page", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(320, 640);
+  try {
+    stubApi({ application: submitted(), documents: [PAYSTUB, LEASE, NOTES] });
+    const screen = await renderReview();
+    const download = screen.getByRole("button", { name: "Download notes.pdf" });
+    await expect.element(download).toBeInTheDocument();
+
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+    const table = screen
+      .getByRole("region", { name: "Supporting documents" })
+      .getByRole("table")
+      .element();
+    const scroller = table.parentElement!;
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+
+    // A button that starts partly out of view is scrolled fully into it when
+    // Tab reaches it.
+    expect(download.element().getBoundingClientRect().right).toBeGreaterThan(
+      scroller.getBoundingClientRect().right,
+    );
+    (previewButton(screen, "notes.pdf").element() as HTMLElement).focus();
+    await userEvent.tab();
+
+    expect(document.activeElement).toBe(download.element());
+    expect(download.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      scroller.getBoundingClientRect().right,
+    );
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
+});

@@ -4,7 +4,7 @@ import {
   ProgressCircle,
 } from "@bcgov/design-system-react-components";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 
 import styles from "./ReviewDocuments.module.css";
 import {
@@ -42,6 +42,12 @@ function Downloading() {
   return (
     <ProgressCircle isIndeterminate size="small" aria-label="Downloading" />
   );
+}
+
+// The browser leaves a button that is partly in view where it is when it takes
+// focus, so the table scrolls it fully into its view.
+function revealFocused(event: FocusEvent<HTMLDivElement>) {
+  event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 interface DownloadFailure {
@@ -96,49 +102,51 @@ export default function ReviewDocuments({
         <p>The applicant did not send any documents.</p>
       )}
       {data && data.length > 0 && (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Document</th>
-              <th scope="col">Size</th>
-              <th scope="col">Uploaded</th>
-              <th scope="col">
-                <span className={styles.visuallyHidden}>Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((doc) => (
-              <tr key={doc.id}>
-                <td>{doc.fileName}</td>
-                <td>{formatSize(doc.sizeBytes)}</td>
-                <td>{new Date(doc.uploadedAt).toLocaleString()}</td>
-                <td>
-                  <div className={styles.actions}>
-                    <Button
-                      variant="tertiary"
-                      size="small"
-                      aria-label={`Preview ${doc.fileName}`}
-                      onPress={() => setPreviewing(doc)}
-                    >
-                      Preview
-                    </Button>
-                    <Button
-                      variant="tertiary"
-                      size="small"
-                      isPending={downloading.has(doc.id)}
-                      aria-label={`Download ${doc.fileName}`}
-                      onPress={() => void download(doc)}
-                    >
-                      {downloading.has(doc.id) && <Downloading />}
-                      Download
-                    </Button>
-                  </div>
-                </td>
+        <div className={styles.scroller} onFocus={revealFocused}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Document</th>
+                <th scope="col">Size</th>
+                <th scope="col">Uploaded</th>
+                <th scope="col">
+                  <span className={styles.visuallyHidden}>Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.map((doc) => (
+                <tr key={doc.id}>
+                  <td>{doc.fileName}</td>
+                  <td>{formatSize(doc.sizeBytes)}</td>
+                  <td>{new Date(doc.uploadedAt).toLocaleString()}</td>
+                  <td>
+                    <div className={styles.actions}>
+                      <Button
+                        variant="tertiary"
+                        size="small"
+                        aria-label={`Preview ${doc.fileName}`}
+                        onPress={() => setPreviewing(doc)}
+                      >
+                        Preview
+                      </Button>
+                      <Button
+                        variant="tertiary"
+                        size="small"
+                        isPending={downloading.has(doc.id)}
+                        aria-label={`Download ${doc.fileName}`}
+                        onPress={() => void download(doc)}
+                      >
+                        {downloading.has(doc.id) && <Downloading />}
+                        Download
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {failed && <p role="alert">{failed.message}</p>}
       {previewing && (

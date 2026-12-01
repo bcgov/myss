@@ -28,7 +28,8 @@ interface PreviewToolbarProps {
 }
 
 // Buttons stay enabled at the limits: disabling the button that has focus
-// would drop keyboard focus to the page.
+// would drop keyboard focus to the page. Next page on the last page does
+// nothing, so that it never moves the view back up to that page's top.
 export default function PreviewToolbar({
   zoom,
   onZoomChange,
@@ -90,9 +91,9 @@ export default function PreviewToolbar({
             size="small"
             isIconButton
             aria-label="Next page"
-            onPress={() =>
-              onPageChange(Math.min(pages.current + 1, pages.count))
-            }
+            onPress={() => {
+              if (pages.current < pages.count) onPageChange(pages.current + 1);
+            }}
           >
             <SvgChevronRightIcon />
           </Button>

@@ -103,6 +103,22 @@ describe("PDF preview", () => {
     expect(region.scrollTop).toBe(0);
   });
 
+  it("leaves the view where it is when Next page is pressed on the last page", async () => {
+    const s = await renderPdf(textPdf(...THREE_PAGES));
+    const region = await pagesOf(s, 3);
+    await expect.element(s.getByText("Page 1 of 3"), SLOW).toBeVisible();
+    region.scrollTop = region.scrollHeight - region.clientHeight;
+    await expect.element(s.getByText("Page 3 of 3")).toBeVisible();
+    const bottom = region.scrollTop;
+    expect(bottom).toBeGreaterThan(topOf(region, 3));
+
+    await s.getByRole("button", { name: "Next page" }).click();
+
+    await new Promise((settle) => setTimeout(settle, 200));
+    expect(region.scrollTop).toBe(bottom);
+    await expect.element(s.getByText("Page 3 of 3")).toBeVisible();
+  });
+
   it("shows the page scrolled into view", async () => {
     const s = await renderPdf(textPdf(...THREE_PAGES));
     const region = await pagesOf(s, 3);
