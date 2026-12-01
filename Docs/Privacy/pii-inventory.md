@@ -72,7 +72,10 @@
 
 Not persisted and therefore not listed: the eligibility estimator runs entirely
 in the browser; Keycloak token claims are read per request and only the
-subject is stored; nothing is written to ICM by the intake slice.
+subject is stored; nothing is written to ICM by the intake slice; the staff
+review page's document preview holds a supporting document in the browser's
+memory only while the preview is open, and stores it nowhere (the content
+route sends `Cache-Control: private, no-store`).
 
 ## Open items
 
