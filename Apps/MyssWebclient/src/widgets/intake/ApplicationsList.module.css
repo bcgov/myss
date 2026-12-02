@@ -66,12 +66,12 @@
         margin-top: var(--layout-margin-small);
     }
 
-    /* Continue (or View) above Withdraw, left-aligned, 4px apart (MYSS-324). */
+    /* Continue (or View) above Withdraw, left-aligned, 16px apart (MYSS-324). */
     .actions {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: var(--layout-margin-xsmall);
+        gap: var(--layout-margin-medium);
     }
 
     .table td[data-label]::before {

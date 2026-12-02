@@ -220,7 +220,7 @@ describe("layout", () => {
   // MYSS-324: the status, the title and the actions 24px apart, the title
   // with no space of its own above it; Continue as the design system's link
   // button (40px tall, no side padding, underlined) above Withdraw, both
-  // left-aligned, 4px apart.
+  // left-aligned, 16px apart (layout/margin/medium).
   test("spaces a request's card as the mobile design does", async () => {
     await page.viewport(375, 812);
     stubOneDraft();
@@ -242,7 +242,7 @@ describe("layout", () => {
 
     const linkBox = link.element().getBoundingClientRect();
     const withdrawBox = withdraw.element().getBoundingClientRect();
-    expect(withdrawBox.top - linkBox.bottom).toBeCloseTo(4, 0);
+    expect(withdrawBox.top - linkBox.bottom).toBeCloseTo(16, 0);
     expect(withdrawBox.left).toBeCloseTo(linkBox.left, 0);
     expect(linkBox.height).toBeCloseTo(40, 0);
     const linkStyle = getComputedStyle(link.element());
