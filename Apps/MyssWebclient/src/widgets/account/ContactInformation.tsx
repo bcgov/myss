@@ -27,7 +27,8 @@ import EmailAddress from "./EmailAddress";
 import FieldErrorSummary from "./FieldErrorSummary";
 
 // Contact Information on Account Info (MYSS-271). Read-only until the citizen
-// chooses Edit; then the phone numbers can be changed, added and removed.
+// chooses Edit; then the phone numbers can be changed, added and removed,
+// down to one: an account always keeps a phone number (MYSS-320).
 // The email address has its own flow, with verification (EmailAddress,
 // MYSS-305), and the mailing address comes from MIS, so it is read-only.
 
@@ -43,9 +44,28 @@ type FieldErrors = Record<string, string>;
 
 const TYPE_ITEMS = PHONE_TYPES.map(({ type, label }) => ({ id: type, label }));
 
+/**
+ * The error key for the list as a whole, as the API reports it. Its summary
+ * entry goes to "Add phone number", the way to put a number back.
+ */
+const PHONES_FIELD = "phones";
+
+/** The catalogue's wording, so a designer can change it in Strapi. */
+function phoneRequiredMessage(): string {
+  return (
+    catalogueMessage("ACCOUNT.PHONE.REQUIRED") ??
+    "At least one phone number is required."
+  );
+}
+
 /** Mirrors the API's checks, so a mistake is caught before the round trip. */
 function validate(rows: readonly PhoneRow[]): FieldErrors {
   const errors: FieldErrors = {};
+  // An account that has none yet (registered before phones were required)
+  // must add one before it can save.
+  if (rows.length === 0) {
+    errors[PHONES_FIELD] = phoneRequiredMessage();
+  }
   const seen = new Set<PhoneType>();
   rows.forEach((row, i) => {
     if (phoneDigits(row.number) === null) {
@@ -144,6 +164,12 @@ export default function ContactInformation({
   }
 
   function removeRow(key: number) {
+    // The last number stays: the account must keep one (MYSS-320). To change
+    // it, add the new number first; then the old one can go.
+    if (rows.length === 1) {
+      setErrors({ [PHONES_FIELD]: phoneRequiredMessage() });
+      return;
+    }
     setRows((current) => current.filter((row) => row.key !== key));
     setErrors({});
   }
@@ -267,7 +293,7 @@ export default function ContactInformation({
 
           {/* One number per type, so the list is full at four. */}
           {rows.length < PHONE_TYPES.length && (
-            <div>
+            <div data-field={PHONES_FIELD}>
               <Button variant="tertiary" size="small" onPress={addRow}>
                 Add phone number
               </Button>

@@ -208,16 +208,39 @@ namespace Myss.Api.Tests
                 errors);
         }
 
+        // MYSS-320: the last phone number cannot be removed.
         [Fact]
-        public async Task AnEmptyListRemovesEveryNumber()
+        public async Task RefusesAnEmptyListAndKeepsTheLastNumber()
         {
             using IntakeTestHost host = NewHost(registered: ["alice"]);
             await PutPhones(host, "alice", new { number = "2505550123", type = "Home" });
 
             using HttpResponseMessage response = await PutPhones(host, "alice");
 
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            using JsonDocument body = await Json(response);
+            JsonElement error = Assert.Single(body.RootElement.GetProperty("payload").EnumerateArray());
+            Assert.Equal("phones", error.GetProperty("field").GetString());
+            Assert.Equal(ValidationKeywords.PhoneRequired, error.GetProperty("keyword").GetString());
+            Assert.Equal("At least one phone number is required.", error.GetProperty("message").GetString());
+
+            JsonElement phones = (await GetAccount(host, "alice")).GetProperty("phones");
+            Assert.Equal("2505550123", Assert.Single(phones.EnumerateArray()).GetProperty("number").GetString());
+        }
+
+        // MYSS-320: a number can go once another has been saved in its place.
+        [Fact]
+        public async Task ReplacesTheOnlyNumberWithAnother()
+        {
+            using IntakeTestHost host = NewHost(registered: ["alice"]);
+            await PutPhones(host, "alice", new { number = "2505550123", type = "Home" });
+            await PutPhones(host, "alice", new { number = "2505550123", type = "Home" }, new { number = "2505550124", type = "Cell" });
+
+            using HttpResponseMessage response = await PutPhones(host, "alice", new { number = "2505550124", type = "Cell" });
+
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal(0, (await GetAccount(host, "alice")).GetProperty("phones").GetArrayLength());
+            JsonElement phones = (await GetAccount(host, "alice")).GetProperty("phones");
+            Assert.Equal("2505550124", Assert.Single(phones.EnumerateArray()).GetProperty("number").GetString());
         }
 
         [Fact]
