@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests.TestSupport
 {
+    using Myss.Common.Attachments;
     using System.Net;
     using System.Net.Http.Json;
     using System.Text.Json;
@@ -208,6 +209,37 @@ namespace Myss.Api.Tests.TestSupport
             ApplicationAnswers row = await scope.ServiceProvider.GetRequiredService<IntakeDbContext>()
                 .Applications.AsNoTracking().SingleAsync(a => a.Id == id);
             return row.Answers.RootElement.Clone();
+        }
+
+        /// <summary>Adds an empty draft owned by a persona straight to the database, started in the given channel.</summary>
+        public async Task<Guid> InsertApplication(string persona, string channel, int formSpecVersion)
+        {
+            using IServiceScope scope = _factory.Services.CreateScope();
+            IntakeDbContext db = scope.ServiceProvider.GetRequiredService<IntakeDbContext>();
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            var row = new ApplicationAnswers
+            {
+                Id = Guid.NewGuid(),
+                OwnerSubject = MockAuthenticationHandler.Personas[persona].Subject,
+                FormSpecId = IntakeService.FormSpecId,
+                Channel = channel,
+                FormSpecVersion = formSpecVersion,
+                Answers = JsonDocument.Parse("{}"),
+                Version = 1,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            db.Applications.Add(row);
+            await db.SaveChangesAsync();
+            return row.Id;
+        }
+
+        /// <summary>The channel an application row was stored with.</summary>
+        public async Task<string> RowChannel(Guid id)
+        {
+            using IServiceScope scope = _factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IntakeDbContext>()
+                .Applications.Where(a => a.Id == id).Select(a => a.Channel).SingleAsync();
         }
 
         public async Task OverwriteRow(Guid id, string answersJson)

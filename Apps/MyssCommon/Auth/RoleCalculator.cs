@@ -115,7 +115,8 @@ namespace Myss.Common.Auth
         private static readonly string[] WorkerIdps =
             [IdentityProviders.Idir, IdentityProviders.AzureIdir];
 
-        private static readonly string[] WorkerRoles = [MyssRoles.Worker, MyssRoles.Admin];
+        private static readonly string[] WorkerRoles =
+            [MyssRoles.Worker, MyssRoles.Admin, MyssRoles.ApplicantOverride, MyssRoles.Reviewer];
 
         private static readonly string[] CitizenRoles = [MyssRoles.Client];
 

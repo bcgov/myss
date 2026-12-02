@@ -5,6 +5,7 @@ namespace Myss.AdminApi
     using Microsoft.AspNetCore.Builder;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.EntityFrameworkCore;
+    using Myss.Common.Attachments;
     using Myss.Common.Storage;
     using Myss.Data.Attachments;
     using Microsoft.Extensions.Configuration;
@@ -121,6 +122,10 @@ namespace Myss.AdminApi
                     npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "intake")));
             services.AddScoped<IEventStore, EventStore>();
 
+            // The platform audit table (handbook Part 4.7, Postgres half): ID
+            // document uploads, replacements and downloads write here first.
+            services.AddScoped<IAuditLog, AuditLog>();
+
             // Supporting documents on submitted applications: read-only over
             // the attachments schema (MyssApi migrates it) and the object store
             // MyssApi uploads to, with the same ObjectStorage keys. Unlike
@@ -145,6 +150,15 @@ namespace Myss.AdminApi
             }
 
             services.AddScoped<IReviewAttachmentsService, ReviewAttachmentsService>();
+
+            // ID documents on worker override applications: an AO worker uploads
+            // the applicant's scanned ID through the very pipeline citizen uploads
+            // run (MyssCommon: type and size rules, magic bytes, ClamAV scan), so
+            // this API needs the same Attachments and ClamAv settings as MyssApi.
+            // Without object storage an upload fails at the store step, after
+            // the scan, and its row stays quarantined.
+            services.AddAttachmentPipeline(configuration);
+            services.AddScoped<IIdDocumentsService, IdDocumentsService>();
 
             // Specs for the worker screens (the version an application or submission
             // was made on), read with this API's Strapi:AdminApiToken.

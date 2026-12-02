@@ -1,6 +1,7 @@
 namespace Myss.Api.Intake
 {
     using System;
+    using Myss.Common.Attachments;
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;

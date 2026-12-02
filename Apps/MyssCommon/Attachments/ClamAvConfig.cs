@@ -1,4 +1,4 @@
-namespace Myss.Api.Configuration.Models
+namespace Myss.Common.Attachments
 {
     /// <summary>
     /// Connection settings for the ClamAV daemon, bound from the <c>ClamAv</c>

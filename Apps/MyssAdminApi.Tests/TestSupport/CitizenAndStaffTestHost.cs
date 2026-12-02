@@ -2,6 +2,7 @@ extern alias citizen;
 
 namespace Myss.AdminApi.Tests.TestSupport
 {
+    using Myss.Common.Attachments;
     using System.Net;
     using System.Net.Http.Json;
     using System.Text.Json;
@@ -21,7 +22,7 @@ namespace Myss.AdminApi.Tests.TestSupport
     using Myss.Common.Content;
     using CitizenErrorMessageProvider = citizen::Myss.Api.Providers.IErrorMessageProvider;
     using CitizenStartup = citizen::Myss.Api.Startup;
-    using CitizenVirusScanProvider = citizen::Myss.Api.Providers.IVirusScanProvider;
+    using CitizenVirusScanProvider = Myss.Common.Attachments.IVirusScanProvider;
 
     /// <summary>
     /// The two services a file passes through, over one in-memory copy of the
@@ -39,6 +40,7 @@ namespace Myss.AdminApi.Tests.TestSupport
         private readonly WebApplicationFactory<Startup> _staffFactory;
         private readonly HttpClient _citizen;
         private readonly HttpClient _staff;
+        private readonly InMemoryFileStorageProvider _storage;
 
         /// <summary>Initializes a new instance of the <see cref="CitizenAndStaffTestHost"/> class.</summary>
         /// <param name="staffFactory">The shared host factory for this API.</param>
@@ -46,12 +48,16 @@ namespace Myss.AdminApi.Tests.TestSupport
         /// <param name="registered">Personas that get a profile row.</param>
         /// <param name="mockAuth">Whether mock auth is on; off makes every call anonymous.</param>
         /// <param name="promotion">The promotion step, when a test needs other than the placeholder's success.</param>
+        /// <param name="staffScanner">The virus scanner this API's uploads see; every file scans clean when null.</param>
+        /// <param name="auditLog">The audit log this API writes to, when a test needs other than the real one.</param>
         public CitizenAndStaffTestHost(
             WebApplicationFactory<Startup> staffFactory,
             FakeFormSpecProvider provider,
             IReadOnlyList<string> registered,
             bool mockAuth,
-            IApplicationPromotionProvider? promotion = null)
+            IApplicationPromotionProvider? promotion = null,
+            CitizenVirusScanProvider? staffScanner = null,
+            IAuditLog? auditLog = null)
         {
             string dbName = Guid.NewGuid().ToString();
             ServiceProvider efProvider = new ServiceCollection()
@@ -74,6 +80,7 @@ namespace Myss.AdminApi.Tests.TestSupport
                 .UseInternalServiceProvider(efProvider)
                 .Options;
             var storage = new InMemoryFileStorageProvider();
+            _storage = storage;
 
             using (var db = new InMemoryFormsDbContext(forms))
             {
@@ -157,6 +164,16 @@ namespace Myss.AdminApi.Tests.TestSupport
                         services.RemoveAll<IApplicationPromotionProvider>();
                         services.AddSingleton(promotion);
                     }
+
+                    // ID document uploads run the shared pipeline: never a real clamd here.
+                    services.RemoveAll<CitizenVirusScanProvider>();
+                    services.AddSingleton(staffScanner ?? new CleanScan());
+
+                    if (auditLog is not null)
+                    {
+                        services.RemoveAll<IAuditLog>();
+                        services.AddSingleton(auditLog);
+                    }
                 });
             });
 
@@ -236,6 +253,37 @@ namespace Myss.AdminApi.Tests.TestSupport
                 .ToListAsync();
         }
 
+        /// <summary>Adds an empty draft on version 1 of a form straight to the intake store.</summary>
+        public async Task<Guid> InsertApplication(string ownerSubject, string formSpecId, string channel)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            IntakeDbContext db = scope.ServiceProvider.GetRequiredService<IntakeDbContext>();
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            var row = new ApplicationAnswers
+            {
+                Id = Guid.NewGuid(),
+                OwnerSubject = ownerSubject,
+                FormSpecId = formSpecId,
+                Channel = channel,
+                FormSpecVersion = 1,
+                Answers = JsonDocument.Parse("{}"),
+                Version = 1,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            db.Applications.Add(row);
+            await db.SaveChangesAsync();
+            return row.Id;
+        }
+
+        /// <summary>The channel an application row was stored with.</summary>
+        public async Task<string> RowChannel(Guid id)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IntakeDbContext>()
+                .Applications.Where(a => a.Id == id).Select(a => a.Channel).SingleAsync();
+        }
+
         /// <summary>
         /// Bumps an application row's version straight in the intake store, as a
         /// concurrent save by someone else would.
@@ -275,6 +323,46 @@ namespace Myss.AdminApi.Tests.TestSupport
             return attachment.Id;
         }
 
+        /// <summary>Every audit record, oldest first.</summary>
+        public async Task<IReadOnlyList<AuditRecord>> AuditRecords()
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<PlatformDbContext>()
+                .AuditRecords.AsNoTracking()
+                .OrderBy(a => a.OccurredAt)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Every attachment row linked to an application (or every row at all,
+        /// for null), whatever its status.
+        /// </summary>
+        public async Task<IReadOnlyList<Attachment>> AttachmentRows(Guid? applicationId)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<AttachmentsDbContext>()
+                .Attachments.AsNoTracking()
+                .Where(a => applicationId == null || a.SubmissionId == applicationId)
+                .OrderBy(a => a.UploadedAt)
+                .ToListAsync();
+        }
+
+        /// <summary>The keys of every object in the shared store.</summary>
+        public IReadOnlyCollection<string> StoredKeys => _storage.Keys;
+
+        /// <summary>Removes an object from the shared store, as a lost file would be.</summary>
+        public Task LoseStoredObject(string key) => _storage.DeleteAsync(key, CancellationToken.None);
+
+        /// <summary>The owner subject of an application row.</summary>
+        public async Task<string> OwnerOf(Guid applicationId)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IntakeDbContext>()
+                .Applications.Where(a => a.Id == applicationId)
+                .Select(a => a.OwnerSubject)
+                .SingleAsync();
+        }
+
         /// <summary>The number of events on a stream.</summary>
         public async Task<int> CountEvents(Guid streamId)
         {
@@ -305,8 +393,8 @@ namespace Myss.AdminApi.Tests.TestSupport
 
         private sealed class CleanScan : CitizenVirusScanProvider
         {
-            public Task<citizen::Myss.Api.Providers.VirusScanResult> ScanAsync(Stream content, CancellationToken cancellationToken) =>
-                Task.FromResult(new citizen::Myss.Api.Providers.VirusScanResult(IsClean: true));
+            public Task<Myss.Common.Attachments.VirusScanResult> ScanAsync(Stream content, CancellationToken cancellationToken) =>
+                Task.FromResult(new Myss.Common.Attachments.VirusScanResult(IsClean: true));
         }
 
         private sealed class CompiledErrorMessages : CitizenErrorMessageProvider
