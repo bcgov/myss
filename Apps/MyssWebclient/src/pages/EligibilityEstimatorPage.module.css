@@ -95,15 +95,10 @@
   color: #000;
 }
 
-/* The theme's `h1,h2,h3 { padding-top: 20px; color: #494949 }` is neutralised inside
-   .formHost, but the result panel is a sibling of it — so every heading here was still
-   picking up 20px of top padding and the grey. That put "Your information" 44px down
-   instead of 24px, and added 20px inside the estimate card's own 30px. */
+/* Explicit, not inherited: the theme's bare `h1,h2,h3 { color: #494949 }` would
+   otherwise beat the black inherited from .result. */
 .result h2,
 .result h3 {
-  padding-top: 0;
-  /* Explicit, not inherited: the theme's bare `h1,h2,h3 { color: #494949 }` would
-     otherwise beat the black inherited from .result. */
   color: #000;
 }
 

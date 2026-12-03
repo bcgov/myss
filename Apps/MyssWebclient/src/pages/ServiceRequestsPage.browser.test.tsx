@@ -204,17 +204,13 @@ describe("layout", () => {
       number.getBoundingClientRect().right,
     );
     // MYSS-324's mobile changes stay on phones: Withdraw is still beside the
-    // link, and the title keeps the theme's padding above it.
+    // link.
     const withdraw = screen.getByRole("button", {
       name: `Withdraw application ${draft.referenceNumber}`,
     });
     expect(
       withdraw.element().getBoundingClientRect().left,
     ).toBeGreaterThanOrEqual(link.element().getBoundingClientRect().right);
-    const title = screen
-      .getByRole("heading", { name: "Application for Assistance" })
-      .element();
-    expect(getComputedStyle(title).paddingTop).toBe("20px");
   });
 
   // MYSS-324: the status, the title and the actions 24px apart, the title

@@ -25,11 +25,9 @@
 
 /* A form section's title (a panel's). An <h2> at every width, for the
    page's heading structure, but wider than a phone it looks as Form.io's
-   own title did: the surrounding text's size, weight and colour. No theme
-   padding above it; the card header has its own. */
+   own title did: the surrounding text's size, weight and colour. */
 .panelTitle {
     margin: 0;
-    padding-top: 0;
     font-size: inherit;
     font-weight: inherit;
     line-height: inherit;
