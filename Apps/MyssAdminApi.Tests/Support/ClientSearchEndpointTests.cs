@@ -48,9 +48,12 @@ namespace Myss.AdminApi.Tests.Support
             Assert.Equal("1990-01-01", client.GetProperty("dateOfBirth").GetString());
             Assert.Equal(ClientSignInTypes.Bceid, client.GetProperty("signInType").GetString());
 
-            // The full SIN never leaves the API.
-            Assert.DoesNotContain("050", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("082", body, StringComparison.Ordinal);
+            // The full SIN never leaves the API. Do not search for its fragments
+            // in the whole response: a timestamp such as 31.160501 can contain one.
+            Assert.False(client.TryGetProperty("sin", out _));
+            Assert.DoesNotContain("050 082 833", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("050-082-833", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("050082833", body, StringComparison.Ordinal);
         }
 
         [Fact]
