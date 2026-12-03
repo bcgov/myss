@@ -239,6 +239,18 @@ field, or the component type. Advanced (JSON logic) conditionals are not evaluat
 field behind one counts as visible. `BusPassRules` keeps only the cross-field rules the
 spec cannot express.
 
+**Bus Pass V1 and V2** (ADR-0012) deploy together and are kept apart in code. V2 is its own
+form id, `bc-bus-pass-v2` (its own spec versions; v1 is seeded as a copy of V1 v9, later
+versions are published in the form editor),
+and its own copy of the bus pass code in `BusPassV2` folders: `Myss.Api.BusPassV2`
+(`POST v1/bus-pass/v2/submissions`), `Myss.AdminApi.BusPassV2` (its PDF and
+`bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's `BusPassV2*` files and
+`/buspass/v2`. A V2 change edits only those; `BusPassV1IsolationTests` fails if a V1 bus
+pass file mentions V2. Shared: the forms module, the tables, the ICM middleware client and
+models, the rate limit and the error keywords. Flags: `BusPass` (V1), `BusPassV2` (V2's
+endpoint, its anonymous spec read and `/buspass/v2`; off, all three are absent) and
+`BusPassV2Default` (`/buspass` serves V2; `routes/BusPassRoute.tsx`).
+
 **The browser runs the same rules.** `Apps/MyssFormio/src/` (`@myss/formio`, used by
 both webclients so the admin editor's preview renders exactly what citizens see) re-registers
 Form.io's stock input types (`textfield`, `email`, `textarea`, `number`, `select`,

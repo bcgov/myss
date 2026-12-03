@@ -12,6 +12,9 @@ import {
   busPassFormSpecV7,
   busPassFormSpecV8,
   busPassFormSpecV9,
+  BUS_PASS_V2_FORM_SPEC_ID,
+  BUS_PASS_V2_FORM_SPEC_TITLE,
+  busPassV2FormSpecV1,
   ELIGIBILITY_ESTIMATOR_FORM_SPEC_ID,
   ELIGIBILITY_ESTIMATOR_FORM_SPEC_TITLE,
   INCOME_ASSISTANCE_FORM_SPEC_ID,
@@ -444,6 +447,21 @@ describe("seeded forms collection", () => {
       { version: 8, spec: busPassFormSpecV8 },
       { version: 9, spec: busPassFormSpecV9 },
     ]);
+  });
+
+  // ADR-0012: V2 starts as V1's latest version, as its own standalone document.
+  it("seeds Bus Pass V2 v1 as a copy of V1 v9", () => {
+    const busPassV2 = seededForms.find(
+      (form) => form.formSpecId === BUS_PASS_V2_FORM_SPEC_ID,
+    );
+    expect(BUS_PASS_V2_FORM_SPEC_ID).toBe("bc-bus-pass-v2");
+    expect(busPassV2?.title).toBe(BUS_PASS_V2_FORM_SPEC_TITLE);
+    expect(busPassV2?.versions).toEqual([
+      { version: 1, spec: busPassV2FormSpecV1 },
+    ]);
+    expect(busPassV2FormSpecV1).not.toBe(busPassFormSpecV9);
+    expect(busPassV2FormSpecV1).toEqual(busPassFormSpecV9);
+    expect(validateFormSpec(busPassV2FormSpecV1)).toEqual([]);
   });
 
   it("orders the bus pass v3 service choices as existing details then new", () => {

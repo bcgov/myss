@@ -10,10 +10,12 @@ namespace Myss.Api.Controllers
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.Routing;
     using Microsoft.Extensions.Logging;
+    using Microsoft.FeatureManagement;
     using Myss.Api.Configuration;
     using Myss.Api.Models;
     using Myss.Api.Services;
     using Myss.FormSpec;
+    using Myss.Common.BusPassV2;
     using Myss.Common.Models;
 
     /// <summary>
@@ -40,19 +42,37 @@ namespace Myss.Api.Controllers
             "bc-bus-pass",
         };
 
+        /// <summary>
+        /// Form specs that can be read without authentication only while their flag is
+        /// on: off, they are as private as any other form.
+        /// </summary>
+        private static readonly Dictionary<string, string> FlaggedPublicFormSpecIds = new(
+            StringComparer.OrdinalIgnoreCase
+        )
+        {
+            [BusPassV2Form.FormSpecId] = FeatureFlags.BusPassV2,
+        };
+
         private readonly ILogger<FormsController> _logger;
 
         private readonly IFormsService _formsService;
+
+        private readonly IFeatureManager _featureManager;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="FormsController"/> class.
         /// </summary>
         /// <param name="logger">Injected Logger Provider.</param>
         /// <param name="formsService">Injected Forms Service.</param>
-        public FormsController(ILogger<FormsController> logger, IFormsService formsService)
+        /// <param name="featureManager">Injected feature manager.</param>
+        public FormsController(
+            ILogger<FormsController> logger,
+            IFormsService formsService,
+            IFeatureManager featureManager)
         {
             _logger = logger;
             _formsService = formsService;
+            _featureManager = featureManager;
         }
 
         /// <summary>
@@ -60,9 +80,11 @@ namespace Myss.Api.Controllers
         /// [AllowAnonymous] on the spec action bypasses [Authorize] entirely, so the check
         /// has to be made here instead.
         /// </summary>
-        private ActionResult? RequireAuthUnlessPublicForm(string formSpecId)
+        private async Task<ActionResult?> RequireAuthUnlessPublicFormAsync(string formSpecId)
         {
-            if (PubliclyAccessibleFormSpecIds.Contains(formSpecId))
+            if (PubliclyAccessibleFormSpecIds.Contains(formSpecId)
+                || (FlaggedPublicFormSpecIds.TryGetValue(formSpecId, out string? flag)
+                    && await _featureManager.IsEnabledAsync(flag)))
             {
                 return null;
             }
@@ -86,7 +108,7 @@ namespace Myss.Api.Controllers
             CancellationToken cancellationToken
         )
         {
-            if (RequireAuthUnlessPublicForm(formSpecId) is ActionResult unauthorized)
+            if (await RequireAuthUnlessPublicFormAsync(formSpecId) is ActionResult unauthorized)
             {
                 return unauthorized;
             }

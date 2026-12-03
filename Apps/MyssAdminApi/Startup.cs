@@ -12,6 +12,7 @@ namespace Myss.AdminApi
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.DependencyInjection.Extensions;
     using Myss.AdminApi.Configuration;
+    using Myss.AdminApi.BusPassV2;
     using Myss.AdminApi.Intake;
     using Myss.AdminApi.Providers;
     using Myss.AdminApi.Services;
@@ -181,6 +182,7 @@ namespace Myss.AdminApi
             services.AddHttpClient<IPdfProvider, CdogsPdfProvider>();
             services.AddSingleton<ITemplateProvider, EmbeddedTemplateProvider>();
             services.AddScoped<IFormSubmissionsService, FormSubmissionsService>();
+            services.AddScoped<IBusPassV2PdfService, BusPassV2PdfService>();
 
             // The event log stamps each append with the request's correlation id.
             services.AddHttpContextAccessor();

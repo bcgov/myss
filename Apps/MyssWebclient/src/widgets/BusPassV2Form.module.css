@@ -1,0 +1,107 @@
+/*
+ * The outcome of a bus pass submission, shown in place of the form (rejected)
+ * or above it (saved but not delivered). Border and left bar carry
+ * the meaning alongside colour.
+ */
+.outcome {
+    border: 2px solid var(--support-border-color-success);
+    border-left-width: var(--layout-margin-small);
+    background: var(--support-surface-color-success);
+    padding: var(--layout-padding-small) var(--layout-padding-medium);
+    margin: var(--layout-margin-medium) 0;
+}
+
+.rejected {
+    border-color: var(--support-border-color-danger);
+    background: var(--support-surface-color-danger);
+}
+
+.unavailable {
+    border-color: var(--support-border-color-info);
+    background: var(--support-surface-color-info);
+}
+
+.heading {
+    margin: 0 0 var(--layout-margin-small);
+}
+
+.heading:focus-visible {
+    outline: 2px solid var(--surface-color-border-active);
+    outline-offset: 2px;
+}
+
+.details {
+    margin: var(--layout-margin-small) 0 0;
+}
+
+.details dt {
+    font-weight: var(--typography-font-weights-bold);
+}
+
+.details dd {
+    margin: 0 0 var(--layout-margin-xsmall);
+}
+
+.actions {
+    margin-top: var(--layout-margin-medium);
+}
+
+/* The service selector follows the BC Gov nested-choice pattern: the parent
+ * option stays in the main flow and its child choices are indented beneath it. */
+.formHost :global([data-myss-nested-option]) {
+    margin-bottom: var(--layout-margin-small);
+}
+
+.formHost :global([data-myss-nested-option] > .bcds-react-aria-Radio),
+.formHost :global([data-myss-nested-option-child] > .bcds-react-aria-Radio) {
+    box-sizing: border-box;
+    border: var(--layout-border-width-small) solid transparent;
+    border-radius: var(--layout-border-radius-medium);
+    padding: var(--layout-padding-small) var(--layout-padding-medium);
+}
+
+.formHost
+    :global([data-myss-nested-option] > .bcds-react-aria-Radio[data-selected]),
+.formHost
+    :global(
+        [data-myss-nested-option-child] > .bcds-react-aria-Radio[data-selected]
+    ) {
+    border-color: var(--surface-color-border-default);
+    background: var(--surface-color-background-light-gray);
+}
+
+.formHost :global([data-myss-nested-option] > .bcds-react-aria-Radio) {
+    margin-bottom: var(--layout-margin-small);
+}
+
+.formHost :global([data-myss-nested-option] .bcds-react-aria-RadioGroup) {
+    margin-left: var(--layout-margin-medium);
+}
+
+.formHost :global([data-myss-nested-option-child]) {
+    margin-bottom: var(--layout-margin-small);
+}
+
+/* The live region around that message; <output> is inline by default. */
+.submittingRegion {
+    display: block;
+}
+
+/* "Your request is being submitted", under the form while the request is in
+   flight: a spinner beside the message, in the information colours. */
+.submitting {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--layout-margin-small);
+    margin-top: var(--layout-margin-medium);
+    padding: var(--layout-padding-medium);
+    border: var(--layout-border-width-small) solid
+        var(--support-border-color-info);
+    border-radius: var(--layout-border-radius-medium);
+    background: var(--support-surface-color-info);
+    font: var(--typography-regular-body);
+}
+
+.submitting p {
+    margin: 0;
+}

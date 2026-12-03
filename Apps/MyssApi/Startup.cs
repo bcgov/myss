@@ -14,6 +14,7 @@ namespace Myss.Api
     using Microsoft.Extensions.Logging;
     using Microsoft.FeatureManagement;
     using Myss.Api.Configuration;
+    using Myss.Api.BusPassV2;
     using Myss.Api.Configuration.Models;
     using Myss.Api.Data;
     using Myss.Api.Intake;
@@ -235,6 +236,7 @@ namespace Myss.Api
                 .AddStandardResilienceHandler(options => IcmApiResilience.Configure(options, icmApi));
             services.AddSingleton<IBusPassSubmissionProvider, IcmApiBusPassSubmissionProvider>();
             services.AddScoped<IBusPassSubmissionService, BusPassSubmissionService>();
+            services.AddScoped<IBusPassV2SubmissionService, BusPassV2SubmissionService>();
 
             // The submit route is anonymous and every accepted call files a service
             // request in ICM, so it is throttled per client address (see

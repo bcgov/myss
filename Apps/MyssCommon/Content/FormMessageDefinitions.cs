@@ -3,6 +3,7 @@ namespace Myss.Common.Content
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using Myss.Common.BusPassV2;
 
     /// <summary>
     /// The form messages MySS Administration can edit. A message is added here when a
@@ -15,6 +16,12 @@ namespace Myss.Common.Content
         [
             new(
                 "bc-bus-pass",
+                "confirmation",
+                "Confirmation message",
+                "Shown after a request is submitted successfully.",
+                [new("referenceNumber", "the applicant's reference number", "1-0123456789", Required: true)]),
+            new(
+                BusPassV2Form.FormSpecId,
                 "confirmation",
                 "Confirmation message",
                 "Shown after a request is submitted successfully.",
