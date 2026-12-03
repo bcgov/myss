@@ -942,6 +942,31 @@ test("Preview does not repeat a failed download of another document", async () =
   await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument();
 });
 
+test("a failed download is not repeated when the document's preview opens again", async () => {
+  let available = false;
+  stubApi({
+    application: submitted(),
+    documents: [LEASE],
+    content: (attachmentId) =>
+      available ? contentOf(attachmentId) : new Response("", { status: 404 }),
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "lease.png").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of lease.png" });
+  await dialog.getByRole("button", { name: "Download lease.png" }).click();
+  await expect
+    .element(dialog.getByText("lease.png could not be downloaded. Try again."))
+    .toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  available = true;
+  await previewButton(screen, "lease.png").click();
+
+  await expect.element(dialog.getByRole("img")).toBeVisible();
+  await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument();
+});
+
 test("a Download button shows that its download is running, each on its own", async () => {
   const createObjectURL = vi
     .spyOn(URL, "createObjectURL")

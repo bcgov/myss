@@ -89,6 +89,13 @@ export default function ReviewDocuments({
     }
   }
 
+  // A failed download of this document was an earlier attempt; the new
+  // preview fetches the document again.
+  function openPreview(doc: ReviewAttachmentPayload) {
+    setFailed((last) => (last?.documentId === doc.id ? null : last));
+    setPreviewing(doc);
+  }
+
   return (
     <section aria-labelledby="review-documents-heading">
       <h2 id="review-documents-heading">Supporting documents</h2>
@@ -126,7 +133,7 @@ export default function ReviewDocuments({
                         variant="tertiary"
                         size="small"
                         aria-label={`Preview ${doc.fileName}`}
-                        onPress={() => setPreviewing(doc)}
+                        onPress={() => openPreview(doc)}
                       >
                         Preview
                       </Button>
