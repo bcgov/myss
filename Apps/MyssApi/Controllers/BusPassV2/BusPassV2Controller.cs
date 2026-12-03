@@ -17,7 +17,7 @@ namespace Myss.Api.BusPassV2
     using Myss.FormSpec;
 
     /// <summary>
-    /// Bus Pass V2 submission endpoint (ADR-0011): public like V1's, and absent (404)
+    /// Bus Pass V2 submission endpoint (ADR-0012): public like V1's, and absent (404)
     /// while the <c>BusPassV2</c> flag is off. Copied from V1's <c>BusPassController</c>;
     /// V2's API changes are made here.
     /// </summary>

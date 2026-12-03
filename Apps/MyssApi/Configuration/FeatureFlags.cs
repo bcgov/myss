@@ -40,7 +40,7 @@ namespace Myss.Api.Configuration
         public const string BusPass = "BusPass";
 
         /// <summary>
-        /// Bus Pass V2 (ADR-0011): its submit endpoint, its spec read anonymously
+        /// Bus Pass V2 (ADR-0012): its submit endpoint, its spec read anonymously
         /// and the webclient's <c>/buspass/v2</c>. Off, all three answer as if
         /// V2 did not exist.
         /// </summary>

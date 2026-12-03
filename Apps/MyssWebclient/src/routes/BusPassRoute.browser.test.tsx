@@ -2,7 +2,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
-// `/buspass` shows V1 or V2 from the flags (ADR-0011), and never V2 when the
+// `/buspass` shows V1 or V2 from the flags (ADR-0012), and never V2 when the
 // flags cannot be read.
 
 const query = vi.hoisted(() => ({

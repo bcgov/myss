@@ -9,7 +9,7 @@ namespace Myss.AdminApi.BusPassV2
     /// <summary>
     /// Builds the V2 PDF template data for a Bus Pass V2 submission, using
     /// <see cref="BusPassV2PdfFieldMap"/>. Copied from V1's <c>BusPassPdfDataBuilder</c>
-    /// at V1 spec v9 (ADR-0011).
+    /// at V1 spec v9 (ADR-0012).
     /// </summary>
     public static class BusPassV2PdfDataBuilder
     {

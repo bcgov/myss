@@ -17,7 +17,7 @@ namespace Myss.Api.BusPassV2
     /// dispatch to ICM through the middleware and record what happened.
     /// </summary>
     /// <remarks>
-    /// Copied from V1's <c>BusPassSubmissionService</c> (ADR-0011), whose remarks
+    /// Copied from V1's <c>BusPassSubmissionService</c> (ADR-0012), whose remarks
     /// explain the order: the submission and a started event are written before the
     /// non-idempotent call to ICM, the log is append-only, and once stored the
     /// dispatch ignores the request's cancellation. Keep those properties when this

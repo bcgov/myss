@@ -1,7 +1,7 @@
 import { API_URL } from "@/constants";
 import { readValidationErrors, SubmissionRejectedError } from "@/api/forms";
 
-// Calls to the Bus Pass V2 API (/v1/bus-pass/v2, ADR-0011). Copied from
+// Calls to the Bus Pass V2 API (/v1/bus-pass/v2, ADR-0012). Copied from
 // busPass.ts so V2's contract can change without touching V1's. Public like V1:
 // no authHeaders(). The endpoint answers 404 while the BusPassV2 flag is off.
 

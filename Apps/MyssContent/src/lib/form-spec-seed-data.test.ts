@@ -449,7 +449,7 @@ describe("seeded forms collection", () => {
     ]);
   });
 
-  // ADR-0011: V2 starts as V1's latest version, as its own standalone document.
+  // ADR-0012: V2 starts as V1's latest version, as its own standalone document.
   it("seeds Bus Pass V2 v1 as a copy of V1 v9", () => {
     const busPassV2 = seededForms.find(
       (form) => form.formSpecId === BUS_PASS_V2_FORM_SPEC_ID,

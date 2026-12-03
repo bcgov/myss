@@ -12,7 +12,7 @@ export const paths = {
   accountInfo: "/account",
   eligibilityEstimator: "/eligibility-estimator",
   busPass: "/buspass",
-  // Bus Pass V2 directly, for testers while /buspass still serves V1 (ADR-0011).
+  // Bus Pass V2 directly, for testers while /buspass still serves V1 (ADR-0012).
   busPassV2: "/buspass/v2",
   // In-app sign-in chooser (Option 1) and the OIDC redirect target.
   signIn: "/auth/login",

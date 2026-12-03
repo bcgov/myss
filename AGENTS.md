@@ -239,7 +239,7 @@ field, or the component type. Advanced (JSON logic) conditionals are not evaluat
 field behind one counts as visible. `BusPassRules` keeps only the cross-field rules the
 spec cannot express.
 
-**Bus Pass V1 and V2** (ADR-0011) deploy together and are kept apart in code. V2 is its own
+**Bus Pass V1 and V2** (ADR-0012) deploy together and are kept apart in code. V2 is its own
 form id, `bc-bus-pass-v2` (its own spec versions; v1 is seeded as a copy of V1 v9, later
 versions are published in the form editor),
 and its own copy of the bus pass code in `BusPassV2` folders: `Myss.Api.BusPassV2`

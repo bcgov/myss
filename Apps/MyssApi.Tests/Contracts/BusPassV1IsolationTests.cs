@@ -3,7 +3,7 @@ namespace Myss.Api.Tests.Contracts
     using System.Text.RegularExpressions;
 
     /// <summary>
-    /// Bus Pass V1 never depends on V2 (ADR-0011): no V1 bus pass source file, in
+    /// Bus Pass V1 never depends on V2 (ADR-0012): no V1 bus pass source file, in
     /// any app, mentions V2's namespace, form id, routes or files. A V2 change that
     /// needs one is a change to V1, which the ticket rules out.
     /// </summary>

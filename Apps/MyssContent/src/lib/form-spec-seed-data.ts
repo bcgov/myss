@@ -88,7 +88,7 @@ export const busPassFormSpecV8 = busPassFormSpecV8Json as unknown as Json;
 export const busPassFormSpecV9 = busPassFormSpecV9Json as unknown as Json;
 
 /**
- * Bus Pass V2 (ADR-0011): its own form id and line of versions. MyssApi's
+ * Bus Pass V2 (ADR-0012): its own form id and line of versions. MyssApi's
  * BusPassV2Form.FormSpecId must match.
  */
 export const BUS_PASS_V2_FORM_SPEC_ID = "bc-bus-pass-v2";

@@ -31,7 +31,7 @@ import { useFormMessage } from "@/hooks/useFormMessage";
 import { useFormSpec } from "@/hooks/usePocForm";
 import SubmissionConfirmation from "@/widgets/SubmissionConfirmation";
 
-// The Bus Pass V2 form (ADR-0011), copied from BusPassForm so V2's screen can
+// The Bus Pass V2 form (ADR-0012), copied from BusPassForm so V2's screen can
 // change without touching V1's. The catalogue's wording wins over these
 // fallbacks; the keyword is the contract.
 const KEYWORD_MESSAGES: Record<string, string> = {

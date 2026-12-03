@@ -204,7 +204,7 @@ jobs:
         run: dotnet tool restore
 
       # Bus Pass V2 starts as a deliberate copy of V1 so V2 changes never touch
-      # V1 (ADR-0011); its folders are excluded from duplication detection.
+      # V1 (ADR-0012); its folders are excluded from duplication detection.
       - name: Begin MySS API analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -365,7 +365,7 @@ jobs:
 
       # The admin webclient and the shared packages are analysed under the Web
       # Client project: all were split out of it. Bus Pass V2's files start as
-      # a deliberate copy of V1's (ADR-0011), so are left out of duplication.
+      # a deliberate copy of V1's (ADR-0012), so are left out of duplication.
       - name: Analyze MySS Web Client
         uses: SonarSource/sonarqube-scan-action@v8
         env:

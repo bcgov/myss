@@ -4,7 +4,7 @@ namespace Myss.AdminApi.BusPassV2
 
     /// <summary>
     /// Map from Bus Pass V2 answer keys to the V2 PDF template's data properties.
-    /// Copied from V1's <c>BusPassPdfFieldMap</c> at V1 spec v9 (ADR-0011).
+    /// Copied from V1's <c>BusPassPdfFieldMap</c> at V1 spec v9 (ADR-0012).
     /// </summary>
     public static class BusPassV2PdfFieldMap
     {
