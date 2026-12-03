@@ -112,6 +112,9 @@ namespace Myss.FormSpec.Domain
         /// <summary>More phone numbers were sent than there are phone types.</summary>
         public const string PhoneTooMany = "ACCOUNT.PHONE.TOO_MANY";
 
+        /// <summary>A save would leave the account with no phone number (MYSS-320).</summary>
+        public const string PhoneRequired = "ACCOUNT.PHONE.REQUIRED";
+
         /// <summary>A PIN is not exactly four numeric digits.</summary>
         public const string PinInvalidFormat = "IDA.PIN.INVALID_FORMAT";
 

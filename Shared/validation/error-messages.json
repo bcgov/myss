@@ -193,6 +193,11 @@
       "note": "Account info: more phone numbers were sent than there are phone types."
     },
     {
+      "keyword": "ACCOUNT.PHONE.REQUIRED",
+      "message": "At least one phone number is required.",
+      "note": "Account info: a save would remove the last phone number; an account keeps at least one."
+    },
+    {
       "keyword": "IDA.PIN.INVALID_FORMAT",
       "message": "Enter a 4-digit PIN using numbers only.",
       "note": "A PIN (registration or Account Info) that is not exactly four numeric digits."

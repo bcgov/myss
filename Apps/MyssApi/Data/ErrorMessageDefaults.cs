@@ -62,6 +62,7 @@ namespace Myss.Api.Data
                 ["ACCOUNT.PHONE.TYPE_UNKNOWN"] = "Choose a phone type: home, cell, work or message.",
                 ["ACCOUNT.PHONE.DUPLICATE_TYPE"] = "You can have one phone number of each type. Choose a different type.",
                 ["ACCOUNT.PHONE.TOO_MANY"] = "You can have up to 4 phone numbers, one of each type.",
+                ["ACCOUNT.PHONE.REQUIRED"] = "At least one phone number is required.",
                 ["IDA.PIN.INVALID_FORMAT"] = "Enter a 4-digit PIN using numbers only.",
                 ["IDA.PIN.MISMATCH"] = "The two PINs do not match.",
                 ["ACCOUNT.PIN.INCORRECT"] = "The current PIN is not correct.",

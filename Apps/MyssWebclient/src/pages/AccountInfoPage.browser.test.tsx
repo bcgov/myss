@@ -408,8 +408,16 @@ describe("AccountInfoPage", () => {
     ).toBeNull();
   });
 
-  it("removes a number and saves the empty list", async () => {
-    const writes = stubApi({ account: account() });
+  // MYSS-320, scenario 1: with more than one, a number can be removed.
+  it("removes one of several numbers and saves the rest", async () => {
+    const writes = stubApi({
+      account: account({
+        phones: [
+          { number: "2505550123", type: "Home" },
+          { number: "2505550124", type: "Cell" },
+        ],
+      }),
+    });
     const screen = await renderPage();
 
     await screen
@@ -419,9 +427,104 @@ describe("AccountInfoPage", () => {
     await screen.getByRole("button", { name: "Save" }).click();
 
     await expect
-      .element(screen.getByText("No phone numbers added."))
+      .element(screen.getByText("Your contact information has been updated."))
       .toBeVisible();
-    expect(writes).toEqual([{ route: "phones", body: { phones: [] } }]);
+    expect(writes).toEqual([
+      {
+        route: "phones",
+        body: { phones: [{ number: "(250) 555-0124", type: "Cell" }] },
+      },
+    ]);
+  });
+
+  // MYSS-320, scenario 2: the only number cannot be removed.
+  it("keeps the only number and says one is required", async () => {
+    const writes = stubApi({ account: account() });
+    const screen = await renderPage();
+
+    await screen
+      .getByRole("button", { name: "Edit contact information" })
+      .click();
+    await screen.getByRole("button", { name: "Remove phone number 1" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("At least one phone number is required.");
+    await expect
+      .element(screen.getByRole("group", { name: "Phone number 1" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "There is a problem" }))
+      .toHaveFocus();
+
+    // The summary's entry goes to Add phone number, the way to fix it.
+    await screen
+      .getByRole("button", { name: /At least one phone number is required/ })
+      .click();
+    await expect
+      .element(screen.getByRole("button", { name: "Add phone number" }))
+      .toHaveFocus();
+
+    // The number is unchanged, so Save closes the form without a write.
+    await screen.getByRole("button", { name: "Save" }).click();
+    await expect
+      .element(screen.getByRole("button", { name: "Edit contact information" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("group", { name: "Phone number 1" }))
+      .toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
+  // MYSS-320, scenario 3: add the new number first, then the old one can go.
+  it("removes the original once a new number has been added", async () => {
+    const writes = stubApi({ account: account() });
+    const screen = await renderPage();
+
+    await screen
+      .getByRole("button", { name: "Edit contact information" })
+      .click();
+    await screen.getByRole("button", { name: "Add phone number" }).click();
+    await userEvent.fill(
+      screen
+        .getByRole("group", { name: "Phone number 2" })
+        .getByRole("textbox", { name: "Phone Number" }),
+      "6045550199",
+    );
+    await screen.getByRole("button", { name: "Save" }).click();
+    await expect
+      .element(screen.getByText("Your contact information has been updated."))
+      .toBeVisible();
+
+    await screen
+      .getByRole("button", { name: "Edit contact information" })
+      .click();
+    await screen.getByRole("button", { name: "Remove phone number 1" }).click();
+    await screen.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(screen.getByText("Your contact information has been updated."))
+      .toBeVisible();
+    expect(writes.at(-1)).toEqual({
+      route: "phones",
+      body: { phones: [{ number: "(604) 555-0199", type: "Cell" }] },
+    });
+  });
+
+  // An account from before phones were required has none, and must add one.
+  it("asks an account with no number to add one before it saves", async () => {
+    const writes = stubApi({ account: account({ phones: [] }) });
+    const screen = await renderPage();
+
+    await screen
+      .getByRole("button", { name: "Edit contact information" })
+      .click();
+    await screen.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("At least one phone number is required.");
+    expect(writes).toEqual([]);
   });
 
   it("discards changes on Cancel", async () => {
