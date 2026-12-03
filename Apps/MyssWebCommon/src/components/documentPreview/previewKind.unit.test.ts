@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { frame, jpeg, pngHeader } from "../../testing/imageFiles";
+import { MAX_IMAGE_PIXELS } from "./imageSize";
 import { previewKindOf } from "./previewKind";
 
 const PDF = [0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37];
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00];
-const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00];
+const PNG = [...pngHeader(1, 1)];
+const JPEG = [...jpeg(frame(1, 1))];
 
-function file(bytes: number[], type = "") {
-  return new Blob([new Uint8Array(bytes)], { type });
+// The width and height of a square image at the limit.
+const SIDE = Math.sqrt(MAX_IMAGE_PIXELS);
+
+function file(bytes: ArrayLike<number>, type = "") {
+  return new Blob([Uint8Array.from(bytes)], { type });
 }
 
 describe("previewKindOf", () => {
@@ -53,6 +58,31 @@ describe("previewKindOf", () => {
 
   it("does not preview a file shorter than its signature", async () => {
     expect(await previewKindOf(file(PNG.slice(0, 4), "image/png"))).toEqual({
+      kind: "unsupported",
+    });
+  });
+
+  it("previews an image of up to MAX_IMAGE_PIXELS", async () => {
+    expect(await previewKindOf(file(pngHeader(SIDE, SIDE)))).toEqual({
+      kind: "image",
+      contentType: "image/png",
+    });
+  });
+
+  it("does not preview an image larger than MAX_IMAGE_PIXELS", async () => {
+    expect(await previewKindOf(file(pngHeader(SIDE, SIDE + 1)))).toEqual({
+      kind: "too-large",
+    });
+    expect(await previewKindOf(file(jpeg(frame(65_535, 65_535))))).toEqual({
+      kind: "too-large",
+    });
+  });
+
+  it("does not preview an image whose size cannot be read", async () => {
+    expect(await previewKindOf(file([...PNG.slice(0, 8), 1, 2, 3, 4]))).toEqual({
+      kind: "unsupported",
+    });
+    expect(await previewKindOf(file(JPEG.slice(0, 6)))).toEqual({
       kind: "unsupported",
     });
   });

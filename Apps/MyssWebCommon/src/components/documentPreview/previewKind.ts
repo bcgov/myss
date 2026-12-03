@@ -1,9 +1,11 @@
 // What a file is, judged by its first bytes as the upload check does; the
 // stored content type is only what the uploader claimed.
 
+import { imageSize, MAX_IMAGE_PIXELS } from "./imageSize";
+
 export type PreviewType =
   | { kind: "pdf" | "image"; contentType: string }
-  | { kind: "unsupported" };
+  | { kind: "unsupported" | "too-large" };
 
 const SIGNATURES = [
   {
@@ -21,12 +23,25 @@ const SIGNATURES = [
 
 const LONGEST = Math.max(...SIGNATURES.map((s) => s.bytes.length));
 
+// The page decodes an image at its full size, so the size its header declares
+// is checked first.
+async function imageType(
+  blob: Blob,
+  contentType: "image/png" | "image/jpeg",
+): Promise<PreviewType> {
+  const size = imageSize(await blob.arrayBuffer(), contentType);
+  if (!size) return { kind: "unsupported" };
+  return size.width * size.height > MAX_IMAGE_PIXELS
+    ? { kind: "too-large" }
+    : { kind: "image", contentType };
+}
+
 export async function previewKindOf(blob: Blob): Promise<PreviewType> {
   const head = new Uint8Array(await blob.slice(0, LONGEST).arrayBuffer());
   const match = SIGNATURES.find((s) =>
     s.bytes.every((byte, i) => head[i] === byte),
   );
-  return match
-    ? { kind: match.kind, contentType: match.contentType }
-    : { kind: "unsupported" };
+  if (!match) return { kind: "unsupported" };
+  if (match.kind === "pdf") return { kind: "pdf", contentType: match.contentType };
+  return imageType(blob, match.contentType);
 }

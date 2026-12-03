@@ -1,13 +1,8 @@
 import type { getDocument, PDFWorker } from "pdfjs-dist";
 
-type DocumentOptions = NonNullable<Parameters<typeof getDocument>[0]>;
+import { MAX_IMAGE_PIXELS } from "./imageSize";
 
-/**
- * Pixels in the largest image drawn, enough for a legal-size page scanned at
- * 600 dpi. pdf.js leaves a larger one out of the page instead of decoding it
- * into the worker's memory.
- */
-export const MAX_IMAGE_PIXELS = 2 ** 26;
+type DocumentOptions = NonNullable<Parameters<typeof getDocument>[0]>;
 
 /**
  * How pdf.js opens an uploaded document: from its bytes, never from an

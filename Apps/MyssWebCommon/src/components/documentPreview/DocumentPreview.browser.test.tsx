@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
+import { pngHeader } from "../../testing/imageFiles";
 import DocumentPreview from "./DocumentPreview";
 
 // A one-pixel PNG.
@@ -13,9 +14,9 @@ function png(type = "image/png") {
   return new Blob([bytes], { type });
 }
 
-// The PNG signature followed by bytes no decoder accepts.
+// A PNG's signature and header followed by bytes no decoder accepts.
 function brokenPng() {
-  const bytes = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4];
+  const bytes = [...pngHeader(1, 1), 1, 2, 3, 4];
   return new Blob([new Uint8Array(bytes)], { type: "image/png" });
 }
 
@@ -132,6 +133,24 @@ describe("DocumentPreview", () => {
       .element(s.getByRole("button", { name: "Download notes.pdf" }))
       .toBeVisible();
     await expect.element(s.getByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("offers only the alternative for an image too large to preview", async () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const { screen } = renderPreview(() =>
+      Promise.resolve(new Blob([pngHeader(20_000, 20_000)], { type: "image/png" })),
+    );
+    const s = await screen;
+
+    await expect
+      .element(s.getByRole("status"))
+      .toHaveTextContent("scan.png is too large to preview.");
+    await expect
+      .element(s.getByRole("button", { name: "Download scan.png" }))
+      .toBeVisible();
+    await expect.element(s.getByRole("img")).not.toBeInTheDocument();
+    expect(s.getByRole("button", { name: "Zoom in" }).query()).toBeNull();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("says the preview failed, and offers the alternative, when the fetch fails", async () => {

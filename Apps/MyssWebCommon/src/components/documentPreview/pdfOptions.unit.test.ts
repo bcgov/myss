@@ -1,7 +1,8 @@
 import type { PDFWorker } from "pdfjs-dist";
 import { describe, expect, it } from "vitest";
 
-import { documentOptions, MAX_IMAGE_PIXELS } from "./pdfOptions";
+import { MAX_IMAGE_PIXELS } from "./imageSize";
+import { documentOptions } from "./pdfOptions";
 
 const ASSETS = "https://staff.example/pdfjs/";
 

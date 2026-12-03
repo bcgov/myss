@@ -44,6 +44,7 @@ type Shown =
   | { status: "unsupported" }
   | { status: "protected" }
   | { status: "too-long" }
+  | { status: "too-large" }
   | { status: "failed" };
 
 const loadingMessage = (
@@ -81,7 +82,7 @@ export default function DocumentPreview({
         } else if (type.kind === "pdf") {
           setShown({ status: "pdf", data: blob });
         } else {
-          setShown({ status: "unsupported" });
+          setShown({ status: type.kind });
         }
       })
       .catch(() => {
@@ -139,6 +140,8 @@ export default function DocumentPreview({
         );
       case "too-long":
         return notice(`${fileName} has too many pages to preview.`);
+      case "too-large":
+        return notice(`${fileName} is too large to preview.`);
       case "failed":
         return (
           <InlineAlert

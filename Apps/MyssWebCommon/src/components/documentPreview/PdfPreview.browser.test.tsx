@@ -83,6 +83,7 @@ function colourAt(region: Element, x: number, y: number) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("PDF preview", () => {
@@ -311,19 +312,34 @@ describe("PDF preview", () => {
 
   it("ends pdf.js's workers, and releases the document's fonts, when it closes", async () => {
     const terminate = vi.spyOn(Worker.prototype, "terminate");
-    const fontsBefore = document.fonts.size;
+    // An earlier test's document may be released meanwhile, so only this
+    // test's workers and fonts count.
+    const created: Worker[] = [];
+    vi.stubGlobal(
+      "Worker",
+      class extends Worker {
+        constructor(...args: ConstructorParameters<typeof Worker>) {
+          super(...args);
+          created.push(this);
+        }
+      },
+    );
+    const fontsBefore = new Set(document.fonts);
+    const added = () => [...document.fonts].filter((face) => !fontsBefore.has(face));
     const s = await renderPdf(textPdf("First page"));
     await expect.element(s.getByText("Page 1 of 1"), SLOW).toBeVisible();
-    await expect.poll(() => document.fonts.size, SLOW).toBeGreaterThan(fontsBefore);
+    await expect.poll(() => added().length, SLOW).toBeGreaterThan(0);
+    const fonts = added();
     // The renderer is not left where another document would be given it.
     expect(GlobalWorkerOptions.rendererPorts).toHaveLength(0);
 
     await s.unmount();
 
     // One worker reads the file and one draws it.
+    expect(created).toHaveLength(2);
     await expect
-      .poll(() => new Set(terminate.mock.contexts).size, SLOW)
+      .poll(() => created.filter((w) => terminate.mock.contexts.includes(w)).length, SLOW)
       .toBe(2);
-    expect(document.fonts.size).toBe(fontsBefore);
+    expect(fonts.filter((face) => document.fonts.has(face))).toHaveLength(0);
   });
 });
