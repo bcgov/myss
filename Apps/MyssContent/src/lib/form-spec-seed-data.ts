@@ -21,6 +21,7 @@ import busPassFormSpecV6Json from "./bus-pass-specs/bus-pass-form-v6.json";
 import busPassFormSpecV7Json from "./bus-pass-specs/bus-pass-form-v7.json";
 import busPassFormSpecV8Json from "./bus-pass-specs/bus-pass-form-v8.json";
 import busPassFormSpecV9Json from "./bus-pass-specs/bus-pass-form-v9.json";
+import busPassV2FormSpecV1Json from "./bus-pass-specs/bus-pass-v2-form.json";
 
 export type Json =
   | string
@@ -85,6 +86,18 @@ export const busPassFormSpecV8 = busPassFormSpecV8Json as unknown as Json;
  * of the note that an account number can stand in for the SIN.
  */
 export const busPassFormSpecV9 = busPassFormSpecV9Json as unknown as Json;
+
+/**
+ * Bus Pass V2 (ADR-0011): its own form id and line of versions. MyssApi's
+ * BusPassV2Form.FormSpecId must match.
+ */
+export const BUS_PASS_V2_FORM_SPEC_ID = "bc-bus-pass-v2";
+
+/** The admin-panel title for Bus Pass V2. */
+export const BUS_PASS_V2_FORM_SPEC_TITLE = "BC Bus Pass V2";
+
+/** Bus Pass V2 v1: a copy of V1 v9, the version V2 starts from. */
+export const busPassV2FormSpecV1 = busPassV2FormSpecV1Json as unknown as Json;
 
 /** The logical identifier every seeded version shares. */
 export const POC_FORM_SPEC_ID = "poc-test-form";
@@ -2117,5 +2130,10 @@ export const seededForms: readonly SeededForm[] = [
       { version: 8, spec: busPassFormSpecV8 },
       { version: 9, spec: busPassFormSpecV9 },
     ],
+  },
+  {
+    formSpecId: BUS_PASS_V2_FORM_SPEC_ID,
+    title: BUS_PASS_V2_FORM_SPEC_TITLE,
+    versions: [{ version: 1, spec: busPassV2FormSpecV1 }],
   },
 ];

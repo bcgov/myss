@@ -203,6 +203,8 @@ jobs:
       - name: Restore .NET tools
         run: dotnet tool restore
 
+      # Bus Pass V2 starts as a deliberate copy of V1 so V2 changes never touch
+      # V1 (ADR-0011); its folders are excluded from duplication detection.
       - name: Begin MySS API analysis
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -214,6 +216,7 @@ jobs:
           /d:sonar.token="$SONAR_TOKEN"
           /d:sonar.sourceEncoding="UTF-8"
           /d:sonar.scanner.scanAll="false"
+          /d:sonar.cpd.exclusions="**/BusPassV2/**"
           /d:sonar.cs.opencover.reportsPaths="Apps/MyssApi.Tests/TestResults/**/coverage.opencover.xml,Apps/MyssFormSpec.Tests/TestResults/**/coverage.opencover.xml,Apps/MyssCommon.Tests/TestResults/**/coverage.opencover.xml,Apps/MyssAdminApi.Tests/TestResults/**/coverage.opencover.xml"
           /d:sonar.qualitygate.wait="true"
 
@@ -361,7 +364,8 @@ jobs:
           done
 
       # The admin webclient and the shared packages are analysed under the Web
-      # Client project: all were split out of it.
+      # Client project: all were split out of it. Bus Pass V2's files start as
+      # a deliberate copy of V1's (ADR-0011), so are left out of duplication.
       - name: Analyze MySS Web Client
         uses: SonarSource/sonarqube-scan-action@v8
         env:
@@ -376,6 +380,7 @@ jobs:
             -Dsonar.tests=Apps/MyssWebclient/src,Apps/MyssAdminWebclient/src,Apps/MyssFormio/src,Apps/MyssWebCommon/src
             -Dsonar.exclusions=Apps/*/src/**/*.unit.test.ts,Apps/*/src/**/*.browser.test.tsx,Apps/MyssWebclient/src/api/generated/**
             -Dsonar.test.inclusions=Apps/*/src/**/*.unit.test.ts,Apps/*/src/**/*.browser.test.tsx
+            -Dsonar.cpd.exclusions=Apps/MyssWebclient/src/**/*BusPassV2*,Apps/MyssWebclient/src/**/*busPassV2*
             -Dsonar.javascript.lcov.reportPaths=Apps/MyssWebclient/coverage/lcov.info,Apps/MyssAdminWebclient/coverage/lcov.info,Apps/MyssFormio/coverage/lcov.info,Apps/MyssWebCommon/coverage/lcov.info
             -Dsonar.qualitygate.wait=true
 

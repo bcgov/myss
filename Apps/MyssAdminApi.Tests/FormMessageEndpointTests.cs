@@ -161,8 +161,9 @@ namespace Myss.AdminApi.Tests
             using HttpResponseMessage response = await Client().SendAsync(Get("worker", ListPath));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            JsonElement summary = Assert.Single((await Payload(response)).EnumerateArray());
-            Assert.Equal("bc-bus-pass", summary.GetProperty("definition").GetProperty("formSpecId").GetString());
+            JsonElement summary = Assert.Single(
+                (await Payload(response)).EnumerateArray(),
+                s => s.GetProperty("definition").GetProperty("formSpecId").GetString() == "bc-bus-pass");
             Assert.Equal("confirmation", summary.GetProperty("definition").GetProperty("messageKey").GetString());
             Assert.Equal("JSMITH", summary.GetProperty("lastChangedBy").GetString());
         }
