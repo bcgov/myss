@@ -8,7 +8,8 @@
         "./auth": "./src/auth/index.ts",
         "./components": "./src/components/index.ts",
         "./components/ApplicationForm.module.css": "./src/components/ApplicationForm.module.css",
-        "./config": "./src/config.ts"
+        "./config": "./src/config.ts",
+        "./testing/pdfFiles": "./src/testing/pdfFiles.ts"
     },
     "scripts": {
         "build": "tsc -b",
@@ -23,6 +24,7 @@
         "@formio/react": "^6.2.1",
         "@tanstack/react-query": "5.107.1",
         "oidc-client-ts": "3.5.0",
+        "pdfjs-dist": "6.5.438",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "react-oidc-context": "3.3.1",
@@ -44,6 +46,7 @@
         "typescript": "5.9.3",
         "typescript-eslint": "8.72.2",
         "vite": "8.3.8",
+        "vite-plugin-static-copy": "4.1.1",
         "vitest": "4.1.11",
         "vitest-browser-react": "2.3.0"
     }

@@ -2,6 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { afterEach, expect, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { setAccessToken } from "@myss/web-common/auth";
+import { textPdf } from "@myss/web-common/testing/pdfFiles";
 
 import type { FormSpecPayload } from "@/api/forms";
 import type {
@@ -11,6 +15,8 @@ import type {
 import { REVIEW_KEYWORDS } from "@/api/review";
 import ReviewApplication from "@/widgets/review/ReviewApplication";
 import { registerBcgovComponents } from "@myss/formio";
+// The preview dialog's size is checked against the design tokens.
+import "@bcgov/design-tokens/css/variables.css";
 
 // One application under review: the submitted answers read-only, the buttons
 // the server allows the caller, internal notes for the assignee, the history,
@@ -138,6 +144,10 @@ interface Stub {
   holdNote?: Promise<void>;
   /** The supporting documents the applicant sent; none unless set. */
   documents?: ReviewAttachmentPayload[];
+  /** The content route's answer for a document; a small PDF unless set. */
+  content?: (attachmentId: string) => Response | Promise<Response>;
+  /** Receives each content request's options, as fetch was given them. */
+  contentRequests?: Array<RequestInit | undefined>;
 }
 
 function json(status: number, body: unknown) {
@@ -189,6 +199,11 @@ function stubApi(stub: Stub) {
     }
     if (url.includes(`${base}/attachments/`) && url.endsWith("/content")) {
       actions.push({ route: "download", body: url });
+      stub.contentRequests?.push(init);
+      const attachmentId = decodeURIComponent(
+        /\/attachments\/([^/]+)\/content$/.exec(url)?.[1] ?? "",
+      );
+      if (stub.content) return stub.content(attachmentId);
       return new Response(new Blob(["%PDF-1.7"], { type: "application/pdf" }));
     }
     if (url.endsWith(`${base}/notes`) && method === "POST") {
@@ -261,6 +276,7 @@ function renderReview() {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  setAccessToken(undefined);
 });
 
 test("shows the submission read-only with only the action the file allows", async () => {
@@ -682,36 +698,36 @@ test("the supporting documents are listed and download through the API", async (
   });
 });
 
+// One ID document the worker may open, and one that needs a role they lack.
+const ID_DOCUMENTS: ReviewAttachmentPayload[] = [
+  {
+    id: "id-a",
+    fileName: "licence.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 4096,
+    uploadedAt: "2026-11-20T10:00:00Z",
+    idPerson: "Applicant",
+    idSlot: "Primary",
+    idTypeLabel: "BC driver's licence",
+    canDownload: true,
+  },
+  {
+    id: "id-b",
+    fileName: "card.png",
+    contentType: "image/png",
+    sizeBytes: 2048,
+    uploadedAt: "2026-11-20T11:00:00Z",
+    idPerson: "Partner",
+    idSlot: "Secondary",
+    idTypeLabel: "Bank or credit card with name",
+    canDownload: false,
+  },
+];
+
 test("ID documents an AO worker uploaded are labelled, and need the role to download", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:document");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-  stubApi({
-    application: submitted(),
-    documents: [
-      {
-        id: "id-a",
-        fileName: "licence.pdf",
-        contentType: "application/pdf",
-        sizeBytes: 4096,
-        uploadedAt: "2026-11-20T10:00:00Z",
-        idPerson: "Applicant",
-        idSlot: "Primary",
-        idTypeLabel: "BC driver's licence",
-        canDownload: true,
-      },
-      {
-        id: "id-b",
-        fileName: "card.png",
-        contentType: "image/png",
-        sizeBytes: 2048,
-        uploadedAt: "2026-11-20T11:00:00Z",
-        idPerson: "Partner",
-        idSlot: "Secondary",
-        idTypeLabel: "Bank or credit card with name",
-        canDownload: false,
-      },
-    ],
-  });
+  stubApi({ application: submitted(), documents: ID_DOCUMENTS });
   const screen = await renderReview();
 
   const section = screen.getByRole("region", { name: "Supporting documents" });
@@ -740,6 +756,27 @@ test("ID documents an AO worker uploaded are labelled, and need the role to down
     .toHaveTextContent("Needs the AO or reviewer role");
 });
 
+test("an ID document opens in a preview named by its label, only for a worker who may open it", async () => {
+  stubApi({
+    application: submitted(),
+    documents: ID_DOCUMENTS,
+    content: contentOf,
+  });
+  const screen = await renderReview();
+
+  await previewButton(screen, "Primary ID (applicant): BC driver's licence").click();
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Preview of Primary ID (applicant): BC driver's licence",
+  });
+  await expect.element(dialog.getByText("Page 1 of 1"), SLOW).toBeVisible();
+  await expect
+    .element(
+      previewButton(screen, "Secondary ID (partner): Bank or credit card with name"),
+    )
+    .not.toBeInTheDocument();
+});
+
 test("an application without documents says so", async () => {
   stubApi({ application: submitted() });
   const screen = await renderReview();
@@ -754,4 +791,391 @@ test("the summary names the applicant", async () => {
   const screen = await renderReview();
 
   await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+});
+
+// Previewing a supporting document, in a dialog over the review page.
+
+// pdf.js starts its workers and reads the file before the first page shows.
+const SLOW = { timeout: 10_000 };
+
+// A one-pixel PNG.
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const PAYSTUB: ReviewAttachmentPayload = {
+  id: "doc-a",
+  fileName: "paystub.pdf",
+  contentType: "application/pdf",
+  sizeBytes: 2048,
+  uploadedAt: "2026-11-20T10:00:00Z",
+};
+
+const LEASE: ReviewAttachmentPayload = {
+  id: "doc-b",
+  fileName: "lease.png",
+  contentType: "image/png",
+  sizeBytes: 70,
+  uploadedAt: "2026-11-20T10:05:00Z",
+};
+
+const NOTES: ReviewAttachmentPayload = {
+  id: "doc-c",
+  fileName: "notes.pdf",
+  contentType: "application/pdf",
+  sizeBytes: 5,
+  uploadedAt: "2026-11-20T10:10:00Z",
+};
+
+/** The documents' contents, as the content route sends them. */
+function contentOf(attachmentId: string): Response {
+  if (attachmentId === LEASE.id) {
+    const bytes = Uint8Array.from(atob(PNG_BASE64), (c) => c.charCodeAt(0));
+    return new Response(new Blob([bytes], { type: "image/png" }));
+  }
+  return new Response(textPdf("Gross pay 1,090.00"));
+}
+
+function previewButton(
+  screen: Awaited<ReturnType<typeof renderReview>>,
+  fileName: string,
+) {
+  return screen.getByRole("button", { name: `Preview ${fileName}` });
+}
+
+test("Preview shows a PDF in a dialog named after it, fetched once with the worker's token", async () => {
+  setAccessToken("worker-token");
+  const contentRequests: Array<RequestInit | undefined> = [];
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB, LEASE],
+    content: contentOf,
+    contentRequests,
+  });
+  const screen = await renderReview();
+
+  await previewButton(screen, "paystub.pdf").click();
+
+  const dialog = screen.getByRole("dialog", { name: "Preview of paystub.pdf" });
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog.getByText("Page 1 of 1"), SLOW).toBeVisible();
+  await expect
+    .element(dialog.getByText("Gross pay 1,090.00"), SLOW)
+    .toBeInTheDocument();
+  expect(contentRequests).toHaveLength(1);
+  expect(contentRequests[0]?.headers).toEqual({
+    Authorization: "Bearer worker-token",
+  });
+});
+
+test("Preview shows an image, and after it closes, a second document's own preview", async () => {
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB, LEASE],
+    content: contentOf,
+  });
+  const screen = await renderReview();
+
+  await previewButton(screen, "lease.png").click();
+  const first = screen.getByRole("dialog", { name: "Preview of lease.png" });
+  await expect
+    .element(first.getByRole("img", { name: "Uploaded image: lease.png" }))
+    .toBeVisible();
+  await first.getByRole("button", { name: "Close" }).click();
+  await expect.element(first).not.toBeInTheDocument();
+  await expect.element(previewButton(screen, "lease.png")).toHaveFocus();
+
+  await previewButton(screen, "paystub.pdf").click();
+
+  const second = screen.getByRole("dialog", { name: "Preview of paystub.pdf" });
+  await expect.element(second.getByText("Page 1 of 1"), SLOW).toBeVisible();
+  await expect.element(screen.getByRole("img")).not.toBeInTheDocument();
+});
+
+test("Escape closes the preview and returns focus to its Preview button", async () => {
+  stubApi({
+    application: submitted(),
+    documents: [LEASE],
+    content: contentOf,
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "lease.png").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of lease.png" });
+  await expect.element(dialog.getByRole("img")).toBeVisible();
+  // The page behind the dialog cannot be reached.
+  expect(previewButton(screen, "lease.png").element().closest("[inert]")).not.toBeNull();
+
+  await userEvent.keyboard("{Escape}");
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(previewButton(screen, "lease.png")).toHaveFocus();
+  expect(previewButton(screen, "lease.png").element().closest("[inert]")).toBeNull();
+});
+
+test("closing the preview during a slow download stops the download", async () => {
+  const contentRequests: Array<RequestInit | undefined> = [];
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB],
+    content: () => new Promise<Response>(() => {}),
+    contentRequests,
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "paystub.pdf").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of paystub.pdf" });
+  await expect.element(dialog.getByText("Loading preview…")).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  await vi.waitFor(() => expect(contentRequests[0]?.signal?.aborted).toBe(true));
+});
+
+test("a document the API cannot send shows the failure and Download, and the page works once it closes", async () => {
+  const actions = stubApi({
+    application: underReview(),
+    documents: [PAYSTUB],
+    content: () => new Response("", { status: 404 }),
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "paystub.pdf").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of paystub.pdf" });
+
+  await expect
+    .element(dialog.getByRole("alert"))
+    .toHaveTextContent("The preview of paystub.pdf could not be loaded.");
+  await expect
+    .element(dialog.getByRole("button", { name: "Download paystub.pdf" }))
+    .toBeVisible();
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Deny" }))
+    .toBeEnabled();
+  await screen.getByRole("button", { name: "Accept" }).click();
+
+  await expect
+    .element(screen.getByRole("gridcell", { name: "Accepted" }))
+    .toBeVisible();
+  expect(actions).toContainEqual({
+    route: "accept",
+    body: { streamVersion: 2 },
+  });
+});
+
+test("Download in the preview saves the document, or says in the dialog that it failed", async () => {
+  const createObjectURL = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue("blob:document");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  let available = true;
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB],
+    content: () =>
+      available
+        ? new Response(new Blob(["Pay stub"], { type: "application/pdf" }))
+        : new Response("", { status: 404 }),
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "paystub.pdf").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of paystub.pdf" });
+  const download = dialog.getByRole("button", {
+    name: "Download paystub.pdf",
+  });
+  // A text file named as a PDF has no preview, only the alternative.
+  await expect.element(download).toBeVisible();
+
+  await download.click();
+  await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+
+  available = false;
+  await download.click();
+
+  await expect
+    .element(
+      dialog.getByText("paystub.pdf could not be downloaded. Try again."),
+    )
+    .toBeVisible();
+});
+
+test("Preview does not repeat a failed download of another document", async () => {
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB, LEASE],
+    content: (attachmentId) =>
+      attachmentId === PAYSTUB.id
+        ? new Response("", { status: 404 })
+        : contentOf(attachmentId),
+  });
+  const screen = await renderReview();
+  await screen.getByRole("button", { name: "Download paystub.pdf" }).click();
+  await expect
+    .element(screen.getByText("paystub.pdf could not be downloaded. Try again."))
+    .toBeVisible();
+
+  await previewButton(screen, "lease.png").click();
+
+  const dialog = screen.getByRole("dialog", { name: "Preview of lease.png" });
+  await expect.element(dialog.getByRole("img")).toBeVisible();
+  await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a failed download is not repeated when the document's preview opens again", async () => {
+  let available = false;
+  stubApi({
+    application: submitted(),
+    documents: [LEASE],
+    content: (attachmentId) =>
+      available ? contentOf(attachmentId) : new Response("", { status: 404 }),
+  });
+  const screen = await renderReview();
+  await previewButton(screen, "lease.png").click();
+  const dialog = screen.getByRole("dialog", { name: "Preview of lease.png" });
+  await dialog.getByRole("button", { name: "Download lease.png" }).click();
+  await expect
+    .element(dialog.getByText("lease.png could not be downloaded. Try again."))
+    .toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  available = true;
+  await previewButton(screen, "lease.png").click();
+
+  await expect.element(dialog.getByRole("img")).toBeVisible();
+  await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument();
+});
+
+test("a Download button shows that its download is running, each on its own", async () => {
+  const createObjectURL = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue("blob:document");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const release: Record<string, () => void> = {};
+  stubApi({
+    application: submitted(),
+    documents: [PAYSTUB, NOTES],
+    content: (attachmentId) =>
+      new Promise<Response>((resolve) => {
+        release[attachmentId] = () =>
+          resolve(new Response(new Blob(["Notes"], { type: "application/pdf" })));
+      }),
+  });
+  const screen = await renderReview();
+  const rowDownload = screen.getByRole("button", {
+    name: /^Download paystub\.pdf/,
+  });
+  await rowDownload.click();
+  await expect
+    .element(rowDownload.getByRole("progressbar", { name: "Downloading" }))
+    .toBeVisible();
+
+  // notes.pdf has no preview, so its dialog offers Download.
+  await previewButton(screen, "notes.pdf").click();
+  await vi.waitFor(() => expect(release[NOTES.id]).toBeDefined());
+  release[NOTES.id]();
+  const dialog = screen.getByRole("dialog", { name: "Preview of notes.pdf" });
+  const dialogDownload = dialog.getByRole("button", {
+    name: /^Download notes\.pdf/,
+  });
+  await expect.element(dialogDownload).toBeVisible();
+  await dialogDownload.click();
+  await expect
+    .element(dialogDownload.getByRole("progressbar", { name: "Downloading" }))
+    .toBeVisible();
+
+  release[PAYSTUB.id]();
+  await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
+
+  // The other download is still running.
+  await expect
+    .element(dialogDownload.getByRole("progressbar", { name: "Downloading" }))
+    .toBeVisible();
+});
+
+test("on a desktop the preview is 900 px wide and 90 % of the window high", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(1280, 800);
+  try {
+    stubApi({ application: submitted(), documents: [LEASE], content: contentOf });
+    const screen = await renderReview();
+    await previewButton(screen, "lease.png").click();
+    const heading = screen.getByRole("heading", { name: "Preview of lease.png" });
+    await expect.element(heading).toBeVisible();
+    const content = heading.element().parentElement!;
+    const modal = content.closest(".bcds-react-aria-Modal")!;
+    const margin = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--layout-margin-large",
+      ),
+    );
+
+    expect(modal.getBoundingClientRect().width).toBe(900);
+    expect(content.getBoundingClientRect().height).toBeCloseTo(
+      Math.min(0.9 * 800, 800 - 2 * (margin + 1)),
+      0,
+    );
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
+});
+
+test("on a phone the preview fills the window", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(375, 700);
+  try {
+    stubApi({ application: submitted(), documents: [LEASE], content: contentOf });
+    const screen = await renderReview();
+    await previewButton(screen, "lease.png").click();
+    const heading = screen.getByRole("heading", { name: "Preview of lease.png" });
+    await expect.element(heading).toBeVisible();
+    const content = heading.element().parentElement!;
+    const modal = content.closest(".bcds-react-aria-Modal")!;
+
+    expect(modal.getBoundingClientRect()).toMatchObject({
+      top: 0,
+      left: 0,
+      width: 375,
+      height: 700,
+    });
+    // Nothing of the dialog runs past the bottom of the window.
+    expect(content.getBoundingClientRect().bottom).toBeLessThanOrEqual(700);
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
+});
+
+test("on a phone the documents table scrolls sideways instead of widening the page", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(320, 640);
+  try {
+    stubApi({ application: submitted(), documents: [PAYSTUB, LEASE, NOTES] });
+    const screen = await renderReview();
+    const download = screen.getByRole("button", { name: "Download notes.pdf" });
+    await expect.element(download).toBeInTheDocument();
+
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+    const table = screen
+      .getByRole("region", { name: "Supporting documents" })
+      .getByRole("table")
+      .element();
+    const scroller = table.parentElement!;
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+
+    // A button that starts partly out of view is scrolled fully into it when
+    // Tab reaches it.
+    expect(download.element().getBoundingClientRect().right).toBeGreaterThan(
+      scroller.getBoundingClientRect().right,
+    );
+    (previewButton(screen, "notes.pdf").element() as HTMLElement).focus();
+    await userEvent.tab();
+
+    expect(document.activeElement).toBe(download.element());
+    expect(download.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+      scroller.getBoundingClientRect().right,
+    );
+  } finally {
+    await page.viewport(innerWidth, innerHeight);
+  }
 });
