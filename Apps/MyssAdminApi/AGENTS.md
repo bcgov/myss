@@ -27,7 +27,8 @@ The API behind the admin webclient, in two parts:
   which makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,
-  MYSS-322),
+  MYSS-322; `.../{id}/id-documents`: an Applicant Override worker uploads the applicant's
+  and partner's scanned primary and secondary ID, draft or submitted, see "ID documents" below),
   Support View client search (`GET v1/support/clients`, MYSS-275: first name, last
   name and BCeID user name match on any part, the SIN only in full; results show the
   SIN's last three digits only, at most 50),
@@ -36,6 +37,41 @@ The API behind the admin webclient, in two parts:
 
 `GET v1/auth/me` returns the caller with their effective roles, for the webclient to
 choose which screens to show. Every route is the one MyssApi served before the split.
+
+**Request channel.** `WorkerOverrideService` creates its rows with the `worker-override`
+channel and finds and lists them by that channel, not by form ID, so a worker never reaches
+a citizen's application on the same form. It resolves the pinned form for the row's channel
+(`PinnedSpecAsync`, `ChannelSpec.Resolve`) before it returns it or checks answers with
+`FormSpecValidator.Validate`, and resolves the start response too, which the staff app
+keeps as the draft's form. `ReviewService` resolves the form it returns with an
+application in the same way. A new caller of `Validate` on a stored application must
+resolve first. To create the client's account, `ReadClient` reads `firstName`, `lastName`,
+`email`, `phone` and `dateOfBirth`, all required, and `sin`, which may be left out: the
+account's SIN (`MyssUserProfile.Sin`) is then null.
+
+## ID documents
+
+`IdDocumentsController` / `IdDocumentsService` (ADR-0011). `GET .../{id}/id-documents` returns the
+panel (the current file per person and slot, the ID type lists in `IdDocumentTypes`, `canUpload`);
+`POST` (multipart: `person`, `slot`, `idType`, `file`) uploads; `GET .../{attachmentId}/content`
+downloads. Upload takes `ApplicantOverrideWithIdir` (APPLICANT_OVERRIDE); read and download take
+`IdDocumentReaderWithIdir` (APPLICANT_OVERRIDE or REVIEWER). Uploads run the shared pipeline in
+`Apps/MyssCommon/Attachments` (the same rules and ClamAV scan as a citizen's) with the
+application's owner (the client's worker override subject) as owner and the worker's IDIR in
+`uploaded_by_idir`. The release runs in one Postgres transaction (the pipeline's `BeforeRelease` hook) that
+writes the `platform.audit` record (`IAuditLog`, joined to the transaction), marks the slot's
+old file `Superseded` (`superseded_by_id`), then releases the new one; nothing is deleted. If
+any step fails, all of it rolls back, the stored copy is removed and the row stays quarantined.
+The partial unique index `ux_attachments_current_id_document` allows one released file per
+application, person and slot, so of two uploads racing into one slot the second gets 409
+`DOC.ID.SLOT_CONFLICT`. A download is audited once the file is found and before it is served.
+Uploads are open while the application is a draft, submitted, under review, returned,
+resubmitted or escalated; withdrawn and decided ones refuse them (409). `IdDocumentsPostgresTests`
+(run with `MYSS_TEST_POSTGRES`) cover the race, the replacement and the rolled-back audit
+record against a real database. The review screen lists
+the current ID documents with the applicant's own files, whatever the submit recorded. Each
+one carries `idPerson`, `idSlot`, `idTypeLabel` and `canDownload`. Downloading one there
+takes the same roles (403 otherwise) and is audited the same way.
 
 ## Database
 
@@ -79,7 +115,9 @@ and findOne): `Startup` registers `StrapiReadOptions` with this setting. On Form
 the token has `find`, `findOne` and `create` only, never `update` or `delete`, so the
 form message history cannot be rewritten through this API.
 The supporting-document download reads the object store MyssApi uploads to, with the
-same `ObjectStorage:ServiceUrl`, `Bucket`, `AccessKey` and `SecretKey` keys (read-only use).
+same `ObjectStorage:ServiceUrl`, `Bucket`, `AccessKey` and `SecretKey` keys; ID document
+uploads write to it, so the credentials must allow writes. Those uploads also need
+`ClamAv:Host`/`Port` (deployed: `ClamAv__Host=clamav`) and the same `Attachments` rules as MyssApi.
 Without them the API still starts and only a download fails, naming the missing settings,
 the same way the CDOGS settings are checked at the first render.
 `AllowOrigins` lists the admin webclient's origins (`*` is refused). The bus pass PDF needs `Cdogs:BaseUrl`, `Cdogs:TokenEndpoint`,

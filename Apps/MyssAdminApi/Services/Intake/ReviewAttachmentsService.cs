@@ -7,7 +7,9 @@ namespace Myss.AdminApi.Intake
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.EntityFrameworkCore;
+    using System.Text.Json.Serialization;
     using Microsoft.Extensions.Logging;
+    using Myss.AdminApi.Configuration;
     using Myss.Common.Auth;
     using Myss.Common.Storage;
     using Myss.Data.Attachments;
@@ -31,8 +33,28 @@ namespace Myss.AdminApi.Intake
         /// <summary>Gets or sets the content size in bytes.</summary>
         public required long SizeBytes { get; set; }
 
-        /// <summary>Gets or sets when the applicant added it.</summary>
+        /// <summary>Gets or sets when it was added.</summary>
         public required DateTimeOffset UploadedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets whose ID this is, when it is an ID document an AO worker
+        /// uploaded (null for the applicant's own supporting documents).
+        /// </summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<IdDocumentPerson>))]
+        public IdDocumentPerson? IdPerson { get; set; }
+
+        /// <summary>Gets or sets the ID document slot, set with <see cref="IdPerson"/>.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<IdDocumentSlot>))]
+        public IdDocumentSlot? IdSlot { get; set; }
+
+        /// <summary>Gets or sets the ID type's label, set with <see cref="IdPerson"/>.</summary>
+        public string? IdTypeLabel { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether the caller may download it: always for a supporting
+        /// document, only with the AO or REVIEWER role for an ID document.
+        /// </summary>
+        public required bool CanDownload { get; set; }
     }
 
     /// <summary>
@@ -42,6 +64,15 @@ namespace Myss.AdminApi.Intake
     /// <param name="ContentType">The content type.</param>
     /// <param name="Content">The content; the caller disposes it.</param>
     public sealed record ReviewAttachmentContent(string FileName, string ContentType, Stream Content);
+
+    /// <summary>What opening a document came to.</summary>
+    /// <param name="Content">The document, when it may be served.</param>
+    /// <param name="Forbidden">True when it is an ID document and the caller lacks the role.</param>
+    public sealed record ReviewAttachmentOpenResult(ReviewAttachmentContent? Content, bool Forbidden = false)
+    {
+        /// <summary>Gets the result for no such document.</summary>
+        public static ReviewAttachmentOpenResult NotFound { get; } = new(Content: null);
+    }
 
     /// <summary>
     /// The supporting documents an applicant added to a submitted
@@ -63,17 +94,19 @@ namespace Myss.AdminApi.Intake
         /// <param name="applicationId">The application.</param>
         /// <param name="attachmentId">The document.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The document, or null when there is no such document a worker can see.</returns>
-        Task<ReviewAttachmentContent?> OpenAsync(Guid applicationId, Guid attachmentId, CancellationToken cancellationToken);
+        /// <returns>The document, or why not.</returns>
+        Task<ReviewAttachmentOpenResult> OpenAsync(Guid applicationId, Guid attachmentId, CancellationToken cancellationToken);
     }
 
     /// <summary>
     /// Reads the attachments schema (shared model in MyssData, migrated by
     /// MyssApi) and the object store. Read-only: workers never change an
-    /// applicant's documents. Only released (scanned clean) files are listed,
-    /// and only on applications that have been submitted and are in a form
-    /// the review queue takes, so a draft's files stay private to the
-    /// applicant.
+    /// applicant's documents here. Only released (scanned clean) files are
+    /// listed, and only on applications that have been submitted and are in a
+    /// form the review queue takes, so a draft's files stay private to the
+    /// applicant. ID documents an AO worker uploaded on a worker override
+    /// application are listed with them; downloading one takes the AO or
+    /// REVIEWER role and writes an audit record first.
     /// </summary>
     public class ReviewAttachmentsService : IReviewAttachmentsService
     {
@@ -83,6 +116,7 @@ namespace Myss.AdminApi.Intake
         private readonly IEventStore _eventStore;
         private readonly IFileStorageProvider _fileStorageProvider;
         private readonly ICurrentUserAccessor _currentUserAccessor;
+        private readonly IAuditLog _auditLog;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ReviewAttachmentsService"/> class.
@@ -93,13 +127,15 @@ namespace Myss.AdminApi.Intake
         /// <param name="eventStore">Injected event store.</param>
         /// <param name="fileStorageProvider">Injected object store.</param>
         /// <param name="currentUserAccessor">Injected caller accessor.</param>
+        /// <param name="auditLog">Injected audit log.</param>
         public ReviewAttachmentsService(
             ILogger<ReviewAttachmentsService> logger,
             IntakeDbContext intakeDbContext,
             AttachmentsDbContext attachmentsDbContext,
             IEventStore eventStore,
             IFileStorageProvider fileStorageProvider,
-            ICurrentUserAccessor currentUserAccessor)
+            ICurrentUserAccessor currentUserAccessor,
+            IAuditLog auditLog)
         {
             _logger = logger;
             _intakeDbContext = intakeDbContext;
@@ -107,6 +143,7 @@ namespace Myss.AdminApi.Intake
             _eventStore = eventStore;
             _fileStorageProvider = fileStorageProvider;
             _currentUserAccessor = currentUserAccessor;
+            _auditLog = auditLog;
         }
 
         /// <inheritdoc/>
@@ -121,20 +158,33 @@ namespace Myss.AdminApi.Intake
             }
 
             List<Attachment> attachments = await Released(found.Value.Row, found.Value.State)
-                .OrderBy(a => a.UploadedAt)
                 .ToListAsync(cancellationToken);
-            return attachments.Select(a => new ReviewAttachmentModel
-            {
-                Id = a.Id,
-                FileName = a.FileName,
-                ContentType = a.ContentType,
-                SizeBytes = a.SizeBytes,
-                UploadedAt = a.UploadedAt,
-            }).ToList();
+            bool readsIds = ReadsIdDocuments();
+
+            // ID documents first (applicant, then partner; primary, then
+            // secondary), then the applicant's own documents in the order added.
+            return attachments
+                .OrderBy(a => a.IdSlot is null)
+                .ThenBy(a => a.IdPerson)
+                .ThenBy(a => a.IdSlot)
+                .ThenBy(a => a.UploadedAt)
+                .Select(a => new ReviewAttachmentModel
+                {
+                    Id = a.Id,
+                    FileName = a.FileName,
+                    ContentType = a.ContentType,
+                    SizeBytes = a.SizeBytes,
+                    UploadedAt = a.UploadedAt,
+                    IdPerson = a.IdPerson,
+                    IdSlot = a.IdSlot,
+                    IdTypeLabel = a.IdSlot is null ? null : IdDocumentTypes.LabelOf(a.IdType),
+                    CanDownload = a.IdSlot is null || readsIds,
+                })
+                .ToList();
         }
 
         /// <inheritdoc/>
-        public async Task<ReviewAttachmentContent?> OpenAsync(
+        public async Task<ReviewAttachmentOpenResult> OpenAsync(
             Guid applicationId,
             Guid attachmentId,
             CancellationToken cancellationToken)
@@ -142,14 +192,20 @@ namespace Myss.AdminApi.Intake
             (ApplicationAnswers Row, ApplicationState State)? found = await FindSubmittedAsync(applicationId, cancellationToken);
             if (found is null)
             {
-                return null;
+                return ReviewAttachmentOpenResult.NotFound;
             }
 
             Attachment? attachment = await Released(found.Value.Row, found.Value.State)
                 .SingleOrDefaultAsync(a => a.Id == attachmentId, cancellationToken);
             if (attachment is null)
             {
-                return null;
+                return ReviewAttachmentOpenResult.NotFound;
+            }
+
+            string? idir = _currentUserAccessor.User.IdirUsername;
+            if (attachment.IdSlot is not null && (!ReadsIdDocuments() || string.IsNullOrWhiteSpace(idir)))
+            {
+                return new ReviewAttachmentOpenResult(null, Forbidden: true);
             }
 
             Stream? content = await _fileStorageProvider.GetAsync(attachment.StorageKey, cancellationToken);
@@ -159,7 +215,28 @@ namespace Myss.AdminApi.Intake
                     "Attachment {AttachmentId} on application {ApplicationId} is released but its content is missing",
                     attachment.Id,
                     applicationId);
-                return null;
+                return ReviewAttachmentOpenResult.NotFound;
+            }
+
+            if (attachment.IdSlot is not null)
+            {
+                // Audited once the file is found and before it is served: a
+                // missing file is not a download, and a download that cannot
+                // be recorded does not happen.
+                try
+                {
+                    await _auditLog.RecordAsync(
+                        idir!,
+                        AuditActions.IdDocumentDownloaded,
+                        applicationId,
+                        attachment.Id,
+                        cancellationToken);
+                }
+                catch
+                {
+                    await content.DisposeAsync();
+                    throw;
+                }
             }
 
             // Who opened which applicant document is worth an audit line.
@@ -168,7 +245,8 @@ namespace Myss.AdminApi.Intake
                 _currentUserAccessor.User.IdirUsername,
                 attachment.Id,
                 applicationId);
-            return new ReviewAttachmentContent(attachment.FileName, attachment.ContentType, content);
+            return new ReviewAttachmentOpenResult(
+                new ReviewAttachmentContent(attachment.FileName, attachment.ContentType, content));
         }
 
         private IQueryable<Attachment> Released(ApplicationAnswers row, ApplicationState state)
@@ -182,10 +260,16 @@ namespace Myss.AdminApi.Intake
                     && a.Status == AttachmentStatus.Released);
 
             // Only the files the latest submit recorded. Events written before
-            // documents were recorded have no list; those show every file.
+            // documents were recorded have no list; those show every file. ID
+            // documents are not the applicant's to submit: an AO worker adds
+            // them during or after the submit, and the current one in each
+            // slot (released, not superseded) always shows.
             IReadOnlyList<Guid>? recorded = state.Submitted?.AttachmentIds;
-            return recorded is null ? query : query.Where(a => recorded.Contains(a.Id));
+            return recorded is null ? query : query.Where(a => a.IdSlot != null || recorded.Contains(a.Id));
         }
+
+        private bool ReadsIdDocuments() =>
+            IdDocumentRoles.Read.Any(_currentUserAccessor.User.Roles.Contains);
 
         private async Task<(ApplicationAnswers Row, ApplicationState State)?> FindSubmittedAsync(
             Guid id,

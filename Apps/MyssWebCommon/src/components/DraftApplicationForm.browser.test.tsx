@@ -412,16 +412,16 @@ describe("DraftApplicationForm", () => {
       application: draft({ answers: { firstName: "Ada" } }),
     });
 
-    await screen.getByRole("textbox", { name: /First name/ }).fill("Grace");
+    const firstName = screen.getByRole("textbox", { name: /First name/ });
+    await expect.element(firstName).toHaveValue("Ada");
+    await firstName.fill("Grace");
     // A refetch after a save brings new answers and a new version; the form
     // must not push them back over what is on screen.
     await screen.rerender(
       tree(draft({ version: 4, answers: { firstName: "Ada" } })),
     );
 
-    await expect
-      .element(screen.getByRole("textbox", { name: /First name/ }))
-      .toHaveValue("Grace");
+    await expect.element(firstName).toHaveValue("Grace");
   });
 
   it("sends the newest version after a refetch", async () => {

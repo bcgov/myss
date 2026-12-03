@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 
 import { paths } from "@/routes/paths";
 import ApplicationForm from "@/widgets/intake/ApplicationForm";
+import styles from "./ApplicationPage.module.css";
 
 /**
  * One Income Assistance application: editable while it is a draft, read-only
@@ -15,7 +16,7 @@ export default function ApplicationPage() {
       <nav aria-label="Breadcrumb">
         <Link to={paths.dashboard}>← My applications</Link>
       </nav>
-      <h1>Income Assistance application</h1>
+      <h1 className={styles.title}>Income Assistance application</h1>
       <ApplicationForm applicationId={id!} />
     </div>
   );

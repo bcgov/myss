@@ -1,6 +1,7 @@
 namespace Myss.Api
 {
     using Myss.Common.Storage;
+    using Myss.Common.Attachments;
     using Myss.Data.Attachments;
     using System;
     using Microsoft.AspNetCore.Authentication;
@@ -126,18 +127,17 @@ namespace Myss.Api
             services.AddTransient<IFormMessageProvider, StrapiFormMessageProvider>();
 
             // Configure the attachments module: validate -> quarantined row ->
-            // ClamAV scan -> object store -> release. Protected behind
+            // ClamAV scan -> object store -> release. The pipeline itself is in
+            // MyssCommon, shared with MyssAdminApi's ID document uploads. Protected behind
             // authentication (see AttachmentsController [Authorize]).
             IConfiguration configuration = this.startupConfig.Configuration;
-            services.Configure<AttachmentsConfig>(configuration.GetSection("Attachments"));
-            services.Configure<ClamAvConfig>(configuration.GetSection("ClamAv"));
+            services.AddAttachmentPipeline(configuration);
             services.Configure<ObjectStorageConfig>(configuration.GetSection("ObjectStorage"));
             services.AddDbContext<AttachmentsDbContext>(options =>
                 options.UseNpgsql(
                     configuration.GetConnectionString("AttachmentsDb")
                         ?? configuration.GetConnectionString(FormsDbConnection),
                     npgsql => MyssMigrations.Configure(npgsql, "attachments")));
-            services.AddSingleton<IVirusScanProvider, ClamAvScanProvider>();
 
             // No storage config, no startup — same fail-closed idea as the
             // mock-auth gate. Silently accepting files we can't store would be

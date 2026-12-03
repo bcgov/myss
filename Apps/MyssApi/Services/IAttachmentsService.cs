@@ -5,7 +5,7 @@ namespace Myss.Api.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
-    using Myss.Api.Models;
+    using Myss.Common.Attachments;
 
     /// <summary>
     /// The attachments module service: validates, scans and stores files for
@@ -32,7 +32,7 @@ namespace Myss.Api.Services
         /// stored copy and refuses the upload as <see cref="AttachmentRejectionReason.NoLongerAccepted"/>.
         /// </param>
         /// <returns>The stored attachment, or the rejection reason.</returns>
-        /// <exception cref="Providers.VirusScanUnavailableException">
+        /// <exception cref="VirusScanUnavailableException">
         /// Thrown when no scan verdict could be obtained; the file is not
         /// stored, and its row stays quarantined for reconciliation.
         /// </exception>

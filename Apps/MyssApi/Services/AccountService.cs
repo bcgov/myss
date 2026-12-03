@@ -112,6 +112,18 @@ namespace Myss.Api.Services
                 return await InvalidAsync([tooMany], cancellationToken);
             }
 
+            // An account always keeps at least one phone number (MYSS-320). The
+            // list replaces the stored one, so an empty list would delete the
+            // last number; the stored numbers stay as they are.
+            if (request.Phones.Count == 0)
+            {
+                ValidationErrorModel required = Error(
+                    "phones",
+                    ValidationKeywords.PhoneRequired,
+                    "At least one phone number is required.");
+                return await InvalidAsync([required], cancellationToken);
+            }
+
             // The check above already guarantees this equals the list length.
             // The loop bound still goes through Math.Min so it is bounded by
             // construction, which is what the taint analysis can see.

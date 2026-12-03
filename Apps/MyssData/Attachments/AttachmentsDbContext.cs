@@ -43,8 +43,21 @@ namespace Myss.Data.Attachments
             attachment.Property(a => a.ScanSignature).HasColumnName("scan_signature").HasMaxLength(255);
             attachment.Property(a => a.SubmissionId).HasColumnName("submission_id");
             attachment.Property(a => a.UploadedAt).HasColumnName("uploaded_at");
+            attachment.Property(a => a.UploadedByIdir).HasColumnName("uploaded_by_idir").HasMaxLength(255);
+            attachment.Property(a => a.IdSlot).HasColumnName("id_slot").HasConversion<string>().HasMaxLength(32);
+            attachment.Property(a => a.IdPerson).HasColumnName("id_person").HasConversion<string>().HasMaxLength(32);
+            attachment.Property(a => a.IdType).HasColumnName("id_type").HasMaxLength(64);
+            attachment.Property(a => a.SupersededById).HasColumnName("superseded_by_id");
             attachment.HasIndex(a => a.OwnerSubject);
             attachment.HasIndex(a => a.SubmissionId);
+
+            // One current ID document per person and slot on an application:
+            // two uploads racing into one slot cannot both be released. A
+            // replacement supersedes the old file before releasing the new one.
+            attachment.HasIndex(a => new { a.SubmissionId, a.IdPerson, a.IdSlot })
+                .IsUnique()
+                .HasFilter("status = 'Released' AND id_slot IS NOT NULL")
+                .HasDatabaseName("ux_attachments_current_id_document");
         }
     }
 }

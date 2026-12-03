@@ -1,7 +1,8 @@
 import { Button } from "@bcgov/design-system-react-components";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import { StatusPill } from "@myss/web-common/components";
+import LinkButton from "@/components/LinkButton";
 import {
   useAfaApplications,
   useAfaPublished,
@@ -82,16 +83,18 @@ export default function ServiceRequestsPage() {
                       <p>Submitted: {formatDate(request.submittedAt)}</p>
                     )}
                   </div>
-                  <Link to={afaServiceRequestPath(request.id)}>
-                    {request.status === "DRAFT"
-                      ? "Continue application"
-                      : "View application"}
-                    <span className={styles.visuallyHidden}>
-                      {" "}
-                      {request.referenceNumber}
-                    </span>
-                  </Link>
-                  <WithdrawApplication application={request} />
+                  <div className={styles.actions}>
+                    <LinkButton to={afaServiceRequestPath(request.id)}>
+                      {request.status === "DRAFT"
+                        ? "Continue application"
+                        : "View application"}
+                      <span className={styles.visuallyHidden}>
+                        {" "}
+                        {request.referenceNumber}
+                      </span>
+                    </LinkButton>
+                    <WithdrawApplication application={request} />
+                  </div>
                 </li>
               ))}
             </ul>
