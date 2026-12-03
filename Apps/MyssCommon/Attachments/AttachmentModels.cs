@@ -1,9 +1,8 @@
-namespace Myss.Api.Models
+namespace Myss.Common.Attachments
 {
     using Myss.Data.Attachments;
     using System;
     using System.Text.Json.Serialization;
-    using Myss.Api.Data;
 
     /// <summary>
     /// A stored attachment's metadata. The API doesn't return file content in
@@ -49,6 +48,26 @@ namespace Myss.Api.Models
         /// Gets or sets the upload timestamp.
         /// </summary>
         public required DateTimeOffset UploadedAt { get; set; }
+
+        /// <summary>
+        /// Builds the response from a stored row.
+        /// </summary>
+        /// <param name="attachment">The row.</param>
+        /// <returns>The response.</returns>
+        public static AttachmentResponseModel From(Attachment attachment)
+        {
+            ArgumentNullException.ThrowIfNull(attachment);
+            return new AttachmentResponseModel
+            {
+                Id = attachment.Id,
+                FileName = attachment.FileName,
+                ContentType = attachment.ContentType,
+                SizeBytes = attachment.SizeBytes,
+                Status = attachment.Status,
+                SubmissionId = attachment.SubmissionId,
+                UploadedAt = attachment.UploadedAt,
+            };
+        }
     }
 
     /// <summary>

@@ -34,3 +34,8 @@
     white-space: nowrap;
     border: 0;
 }
+
+.fileName {
+    color: var(--typography-color-secondary);
+    font-size: var(--typography-font-size-small-body);
+}

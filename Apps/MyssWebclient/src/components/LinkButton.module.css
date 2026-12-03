@@ -1,0 +1,28 @@
+/* On a phone, the design system's link button (.bcds-react-aria-Button.link,
+   medium) on an anchor: 40px tall, no side padding (MYSS-324), the link
+   colour and underline, and the design system Link's hover colour and focus
+   ring. Wider screens keep the site's ordinary link. */
+@media (max-width: 767px) {
+    .linkButton {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--layout-margin-xxlarge);
+        padding: 0;
+        font: var(--typography-regular-body);
+        color: var(--typography-color-link);
+        text-decoration: underline;
+        /* The design system button's own offset; there is no token for it. */
+        text-underline-offset: 0.3em;
+    }
+
+    .linkButton:hover {
+        color: var(--surface-color-border-active);
+    }
+
+    .linkButton:focus-visible {
+        outline: solid var(--layout-border-width-medium)
+            var(--surface-color-border-active);
+        outline-offset: var(--layout-margin-hair);
+        border-radius: var(--layout-border-radius-small);
+    }
+}

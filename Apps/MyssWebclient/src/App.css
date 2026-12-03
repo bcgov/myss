@@ -21,6 +21,12 @@
     margin: 0 auto;
 }
 
+/* 24px from the breadcrumb to the page title, as the flex pages' gap gives;
+   headings have no space above of their own (MYSS-324). */
+.form-page > nav[aria-label="Breadcrumb"] {
+    margin-bottom: var(--layout-margin-large);
+}
+
 main {
     flex: 1 1 auto;
     padding: var(--layout-padding-xlarge);

@@ -12,28 +12,23 @@ import {
   listReviewAttachments,
   type ReviewAttachmentPayload,
 } from "@/api/review";
+import { formatFileSize, idDocumentLabel, saveBlob } from "@/lib/idDocuments";
 import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 
-// The supporting documents the applicant sent with a submitted application.
-// Each one downloads through the API (it needs the worker's token), then
-// saves from an object URL under its original name, or opens in a preview.
+// The documents on a submitted application: the ID documents an Applicant
+// Override worker uploaded (labelled "Primary ID (applicant)" and so on, and
+// listed first), then the supporting documents the applicant sent. Each one
+// downloads through the API (it needs the worker's token), then saves from an
+// object URL under its original name, or opens in a preview. An ID document
+// opens only for the AO and REVIEWER roles; the API says which the caller may
+// download.
 
-function formatSize(sizeBytes: number): string {
-  if (sizeBytes < 1024) return `${sizeBytes} bytes`;
-  if (sizeBytes < 1024 * 1024) return `${Math.round(sizeBytes / 1024)} KB`;
-  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function save(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // After the click has handed the URL to the download.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+function describe(doc: ReviewAttachmentPayload): string {
+  if (doc.idPerson && doc.idSlot) {
+    const kind = doc.idTypeLabel ? `: ${doc.idTypeLabel}` : "";
+    return `${idDocumentLabel(doc.idPerson, doc.idSlot)}${kind}`;
+  }
+  return doc.fileName;
 }
 
 // Shown inside a Download button while its download runs; React Aria's Button
@@ -74,7 +69,10 @@ export default function ReviewDocuments({
     setDownloading((ids) => new Set(ids).add(doc.id));
     setFailed(null);
     try {
-      save(await downloadReviewAttachment(applicationId, doc.id), doc.fileName);
+      saveBlob(
+        await downloadReviewAttachment(applicationId, doc.id),
+        doc.fileName,
+      );
     } catch {
       setFailed({
         documentId: doc.id,
@@ -124,30 +122,44 @@ export default function ReviewDocuments({
             <tbody>
               {data.map((doc) => (
                 <tr key={doc.id}>
-                  <td>{doc.fileName}</td>
-                  <td>{formatSize(doc.sizeBytes)}</td>
+                  <td>
+                    {describe(doc)}
+                    {doc.idSlot && (
+                      <>
+                        <br />
+                        <span className={styles.fileName}>{doc.fileName}</span>
+                      </>
+                    )}
+                  </td>
+                  <td>{formatFileSize(doc.sizeBytes)}</td>
                   <td>{new Date(doc.uploadedAt).toLocaleString()}</td>
                   <td>
-                    <div className={styles.actions}>
-                      <Button
-                        variant="tertiary"
-                        size="small"
-                        aria-label={`Preview ${doc.fileName}`}
-                        onPress={() => openPreview(doc)}
-                      >
-                        Preview
-                      </Button>
-                      <Button
-                        variant="tertiary"
-                        size="small"
-                        isPending={downloading.has(doc.id)}
-                        aria-label={`Download ${doc.fileName}`}
-                        onPress={() => void download(doc)}
-                      >
-                        {downloading.has(doc.id) && <Downloading />}
-                        Download
-                      </Button>
-                    </div>
+                    {doc.canDownload === false ? (
+                      <span className={styles.fileName}>
+                        Needs the AO or reviewer role
+                      </span>
+                    ) : (
+                      <div className={styles.actions}>
+                        <Button
+                          variant="tertiary"
+                          size="small"
+                          aria-label={`Preview ${describe(doc)}`}
+                          onPress={() => openPreview(doc)}
+                        >
+                          Preview
+                        </Button>
+                        <Button
+                          variant="tertiary"
+                          size="small"
+                          isPending={downloading.has(doc.id)}
+                          aria-label={`Download ${describe(doc)}`}
+                          onPress={() => void download(doc)}
+                        >
+                          {downloading.has(doc.id) && <Downloading />}
+                          Download
+                        </Button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -159,7 +171,7 @@ export default function ReviewDocuments({
       {previewing && (
         <DocumentPreviewDialog
           documentId={previewing.id}
-          fileName={previewing.fileName}
+          fileName={describe(previewing)}
           load={(signal) =>
             downloadReviewAttachment(applicationId, previewing.id, signal)
           }
@@ -171,7 +183,7 @@ export default function ReviewDocuments({
               onPress={() => void download(previewing)}
             >
               {downloading.has(previewing.id) && <Downloading />}
-              Download {previewing.fileName}
+              Download {describe(previewing)}
             </Button>
           }
           onClose={() => setPreviewing(null)}

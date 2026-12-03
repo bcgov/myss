@@ -19,6 +19,32 @@ namespace Myss.AdminApi.Configuration
         /// with those endpoints, unchanged.
         /// </summary>
         public const string WorkerWithIdir = "WorkerWithIdir";
+
+        /// <summary>
+        /// Uploading an applicant's ID documents on a worker override application: the
+        /// APPLICANT_OVERRIDE role and a government (IDIR) identity.
+        /// </summary>
+        public const string ApplicantOverrideWithIdir = "ApplicantOverrideWithIdir";
+
+        /// <summary>
+        /// Reading ID documents: the APPLICANT_OVERRIDE or REVIEWER role and a
+        /// government (IDIR) identity.
+        /// </summary>
+        public const string IdDocumentReaderWithIdir = "IdDocumentReaderWithIdir";
+    }
+
+    /// <summary>
+    /// Who may do what with ID documents. Shared by the policies above and by the
+    /// review download, which serves ID documents next to ordinary ones and so checks
+    /// the role itself.
+    /// </summary>
+    public static class IdDocumentRoles
+    {
+        /// <summary>The roles that may upload ID documents.</summary>
+        public static readonly string[] Upload = [MyssRoles.ApplicantOverride];
+
+        /// <summary>The roles that may download ID documents.</summary>
+        public static readonly string[] Read = [MyssRoles.ApplicantOverride, MyssRoles.Reviewer];
     }
 
     /// <summary>
@@ -47,6 +73,18 @@ namespace Myss.AdminApi.Configuration
                     policy => policy
                         .RequireAuthenticatedUser()
                         .RequireRole(MyssRoles.Worker, MyssRoles.Admin)
+                        .RequireClaim(KeycloakClaims.IdirUsernameClaimType))
+                .AddPolicy(
+                    MyssPolicies.ApplicantOverrideWithIdir,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(IdDocumentRoles.Upload)
+                        .RequireClaim(KeycloakClaims.IdirUsernameClaimType))
+                .AddPolicy(
+                    MyssPolicies.IdDocumentReaderWithIdir,
+                    policy => policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(IdDocumentRoles.Read)
                         .RequireClaim(KeycloakClaims.IdirUsernameClaimType));
 
             return services;

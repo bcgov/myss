@@ -1,5 +1,6 @@
 namespace Myss.Api.Tests.Providers
 {
+    using Myss.Common.Attachments;
     using System.Buffers.Binary;
     using System.Net;
     using System.Net.Sockets;

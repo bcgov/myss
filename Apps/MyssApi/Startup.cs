@@ -1,6 +1,7 @@
 namespace Myss.Api
 {
     using Myss.Common.Storage;
+    using Myss.Common.Attachments;
     using Myss.Data.Attachments;
     using System;
     using Microsoft.AspNetCore.Authentication;
@@ -13,6 +14,7 @@ namespace Myss.Api
     using Microsoft.Extensions.Logging;
     using Microsoft.FeatureManagement;
     using Myss.Api.Configuration;
+    using Myss.Api.BusPassV2;
     using Myss.Api.Configuration.Models;
     using Myss.Api.Data;
     using Myss.Api.Intake;
@@ -125,18 +127,17 @@ namespace Myss.Api
             services.AddTransient<IFormMessageProvider, StrapiFormMessageProvider>();
 
             // Configure the attachments module: validate -> quarantined row ->
-            // ClamAV scan -> object store -> release. Protected behind
+            // ClamAV scan -> object store -> release. The pipeline itself is in
+            // MyssCommon, shared with MyssAdminApi's ID document uploads. Protected behind
             // authentication (see AttachmentsController [Authorize]).
             IConfiguration configuration = this.startupConfig.Configuration;
-            services.Configure<AttachmentsConfig>(configuration.GetSection("Attachments"));
-            services.Configure<ClamAvConfig>(configuration.GetSection("ClamAv"));
+            services.AddAttachmentPipeline(configuration);
             services.Configure<ObjectStorageConfig>(configuration.GetSection("ObjectStorage"));
             services.AddDbContext<AttachmentsDbContext>(options =>
                 options.UseNpgsql(
                     configuration.GetConnectionString("AttachmentsDb")
                         ?? configuration.GetConnectionString(FormsDbConnection),
                     npgsql => MyssMigrations.Configure(npgsql, "attachments")));
-            services.AddSingleton<IVirusScanProvider, ClamAvScanProvider>();
 
             // No storage config, no startup — same fail-closed idea as the
             // mock-auth gate. Silently accepting files we can't store would be
@@ -235,6 +236,7 @@ namespace Myss.Api
                 .AddStandardResilienceHandler(options => IcmApiResilience.Configure(options, icmApi));
             services.AddSingleton<IBusPassSubmissionProvider, IcmApiBusPassSubmissionProvider>();
             services.AddScoped<IBusPassSubmissionService, BusPassSubmissionService>();
+            services.AddScoped<IBusPassV2SubmissionService, BusPassV2SubmissionService>();
 
             // The submit route is anonymous and every accepted call files a service
             // request in ICM, so it is throttled per client address (see

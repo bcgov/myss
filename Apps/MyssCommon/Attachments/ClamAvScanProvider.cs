@@ -1,4 +1,4 @@
-namespace Myss.Api.Providers
+namespace Myss.Common.Attachments
 {
     using System;
     using System.Buffers.Binary;
@@ -9,7 +9,6 @@ namespace Myss.Api.Providers
     using System.Threading.Tasks;
     using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Options;
-    using Myss.Api.Configuration.Models;
 
     /// <summary>
     /// Scans content against clamd using its INSTREAM command over TCP:

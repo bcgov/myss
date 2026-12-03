@@ -698,6 +698,85 @@ test("the supporting documents are listed and download through the API", async (
   });
 });
 
+// One ID document the worker may open, and one that needs a role they lack.
+const ID_DOCUMENTS: ReviewAttachmentPayload[] = [
+  {
+    id: "id-a",
+    fileName: "licence.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 4096,
+    uploadedAt: "2026-11-20T10:00:00Z",
+    idPerson: "Applicant",
+    idSlot: "Primary",
+    idTypeLabel: "BC driver's licence",
+    canDownload: true,
+  },
+  {
+    id: "id-b",
+    fileName: "card.png",
+    contentType: "image/png",
+    sizeBytes: 2048,
+    uploadedAt: "2026-11-20T11:00:00Z",
+    idPerson: "Partner",
+    idSlot: "Secondary",
+    idTypeLabel: "Bank or credit card with name",
+    canDownload: false,
+  },
+];
+
+test("ID documents an AO worker uploaded are labelled, and need the role to download", async () => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:document");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  stubApi({ application: submitted(), documents: ID_DOCUMENTS });
+  const screen = await renderReview();
+
+  const section = screen.getByRole("region", { name: "Supporting documents" });
+  await expect
+    .element(section)
+    .toHaveTextContent("Primary ID (applicant): BC driver's licence");
+  await expect
+    .element(section)
+    .toHaveTextContent("Secondary ID (partner): Bank or credit card with name");
+  await expect
+    .element(
+      screen.getByRole("button", {
+        name: "Download Primary ID (applicant): BC driver's licence",
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      screen.getByRole("button", {
+        name: "Download Secondary ID (partner): Bank or credit card with name",
+      }),
+    )
+    .not.toBeInTheDocument();
+  await expect
+    .element(section)
+    .toHaveTextContent("Needs the AO or reviewer role");
+});
+
+test("an ID document opens in a preview named by its label, only for a worker who may open it", async () => {
+  stubApi({
+    application: submitted(),
+    documents: ID_DOCUMENTS,
+    content: contentOf,
+  });
+  const screen = await renderReview();
+
+  await previewButton(screen, "Primary ID (applicant): BC driver's licence").click();
+
+  const dialog = screen.getByRole("dialog", {
+    name: "Preview of Primary ID (applicant): BC driver's licence",
+  });
+  await expect.element(dialog.getByText("Page 1 of 1"), SLOW).toBeVisible();
+  await expect
+    .element(
+      previewButton(screen, "Secondary ID (partner): Bank or credit card with name"),
+    )
+    .not.toBeInTheDocument();
+});
+
 test("an application without documents says so", async () => {
   stubApi({ application: submitted() });
   const screen = await renderReview();

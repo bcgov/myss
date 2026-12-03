@@ -32,11 +32,30 @@
     margin: 0 0 var(--layout-margin-small);
 }
 
-/* On a phone the status, the details and the link stack in that order. */
+/* Wider than a phone, the actions are items of the card's row, as before. */
+.actions {
+    display: contents;
+}
+
+/* On a phone the status, the details and the actions stack in that order,
+   24px apart; Continue (or View) sits above Withdraw,
+   left-aligned, 16px apart (MYSS-324). */
 @media (max-width: 767px) {
     .request {
         align-items: flex-start;
         flex-direction: column;
+        gap: var(--layout-margin-large);
+    }
+
+    .details > :last-child {
+        margin-bottom: 0;
+    }
+
+    .actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--layout-margin-medium);
     }
 
     .details {

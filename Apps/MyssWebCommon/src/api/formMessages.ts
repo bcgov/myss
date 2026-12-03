@@ -50,8 +50,18 @@ export const BUS_PASS_CONFIRMATION: Readonly<FormMessageTexts> = {
     "We may contact you if we need further information for your request.",
 };
 
+/** The Bus Pass V2 page's built-in confirmation; starts as V1's wording. */
+export const BUS_PASS_V2_CONFIRMATION: Readonly<FormMessageTexts> = {
+  heading: "Bus Pass Request is complete",
+  title: "Request submitted",
+  body:
+    "The BC Bus Pass Program has received your request. Your reference number is {referenceNumber}. Keep it for your records.\n" +
+    "We may contact you if we need further information for your request.",
+};
+
 const BUILT_IN = new Map<string, Readonly<FormMessageTexts>>([
   ["bc-bus-pass/confirmation", BUS_PASS_CONFIRMATION],
+  ["bc-bus-pass-v2/confirmation", BUS_PASS_V2_CONFIRMATION],
 ]);
 
 /** A form message's built-in texts, or undefined when it has none. */

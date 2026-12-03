@@ -203,5 +203,47 @@ describe("layout", () => {
     expect(link.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
       number.getBoundingClientRect().right,
     );
+    // MYSS-324's mobile changes stay on phones: Withdraw is still beside the
+    // link.
+    const withdraw = screen.getByRole("button", {
+      name: `Withdraw application ${draft.referenceNumber}`,
+    });
+    expect(
+      withdraw.element().getBoundingClientRect().left,
+    ).toBeGreaterThanOrEqual(link.element().getBoundingClientRect().right);
+  });
+
+  // MYSS-324: the status, the title and the actions 24px apart, the title
+  // with no space of its own above it; Continue as the design system's link
+  // button (40px tall, no side padding, underlined) above Withdraw, both
+  // left-aligned, 16px apart (layout/margin/medium).
+  test("spaces a request's card as the mobile design does", async () => {
+    await page.viewport(375, 812);
+    stubOneDraft();
+    const screen = await renderPage();
+    const link = screen.getByRole("link", { name: /Continue application/ });
+    const withdraw = screen.getByRole("button", {
+      name: `Withdraw application ${draft.referenceNumber}`,
+    });
+    await expect.element(withdraw).toBeVisible();
+
+    const title = screen
+      .getByRole("heading", { name: "Application for Assistance" })
+      .element();
+    const status = title.closest("li")!.firstElementChild!;
+    expect(getComputedStyle(title).paddingTop).toBe("0px");
+    expect(
+      title.getBoundingClientRect().top - status.getBoundingClientRect().bottom,
+    ).toBeCloseTo(24, 0);
+
+    const linkBox = link.element().getBoundingClientRect();
+    const withdrawBox = withdraw.element().getBoundingClientRect();
+    expect(withdrawBox.top - linkBox.bottom).toBeCloseTo(16, 0);
+    expect(withdrawBox.left).toBeCloseTo(linkBox.left, 0);
+    expect(linkBox.height).toBeCloseTo(40, 0);
+    const linkStyle = getComputedStyle(link.element());
+    expect(linkStyle.paddingLeft).toBe("0px");
+    expect(linkStyle.paddingRight).toBe("0px");
+    expect(linkStyle.textDecorationLine).toBe("underline");
   });
 });

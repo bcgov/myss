@@ -18,6 +18,32 @@ namespace Myss.Data.Attachments
 
         /// <summary>Flagged by the scan. Row kept for audit, content never stored.</summary>
         Rejected,
+
+        /// <summary>
+        /// Replaced by a later upload into the same ID document slot. Kept,
+        /// content and all, for the record; no longer listed or served.
+        /// </summary>
+        Superseded,
+    }
+
+    /// <summary>Which of a person's two ID document slots a file fills.</summary>
+    public enum IdDocumentSlot
+    {
+        /// <summary>Primary ID.</summary>
+        Primary,
+
+        /// <summary>Secondary ID.</summary>
+        Secondary,
+    }
+
+    /// <summary>Whose ID a file is, on an application with a partner.</summary>
+    public enum IdDocumentPerson
+    {
+        /// <summary>The applicant.</summary>
+        Applicant,
+
+        /// <summary>The applicant's partner (spouse).</summary>
+        Partner,
     }
 
     /// <summary>
@@ -87,5 +113,34 @@ namespace Myss.Data.Attachments
         /// Gets or sets the upload timestamp.
         /// </summary>
         public DateTimeOffset UploadedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets the IDIR user name of the worker who uploaded the file
+        /// for the owner (applicant override). Null when the owner uploaded it.
+        /// </summary>
+        public string? UploadedByIdir { get; set; }
+
+        /// <summary>
+        /// Gets or sets the ID document slot the file fills, or null for an
+        /// ordinary supporting document.
+        /// </summary>
+        public IdDocumentSlot? IdSlot { get; set; }
+
+        /// <summary>
+        /// Gets or sets whose ID the file is. Set together with <see cref="IdSlot"/>.
+        /// </summary>
+        public IdDocumentPerson? IdPerson { get; set; }
+
+        /// <summary>
+        /// Gets or sets the kind of ID (a code from the ID type list, such as
+        /// <c>BC_DRIVERS_LICENCE</c>). Set together with <see cref="IdSlot"/>.
+        /// </summary>
+        public string? IdType { get; set; }
+
+        /// <summary>
+        /// Gets or sets the attachment that replaced this one in its slot.
+        /// Set together with <see cref="AttachmentStatus.Superseded"/>.
+        /// </summary>
+        public Guid? SupersededById { get; set; }
     }
 }

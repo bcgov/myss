@@ -1,9 +1,9 @@
-import { Link } from "react-router";
 import { StatusPill } from "@myss/web-common/components";
 
 import styles from "./ApplicationsList.module.css";
 import WithdrawApplication from "./WithdrawApplication";
 
+import LinkButton from "@/components/LinkButton";
 import { useApplications } from "@/hooks/useIntake";
 import { applicationPath } from "@/routes/paths";
 
@@ -72,14 +72,16 @@ export default function ApplicationsList() {
               {formatDate(application.submittedAt)}
             </td>
             <td role="cell">
-              <Link to={applicationPath(application.id)}>
-                {LINK_TEXT[application.status] ?? "View"}
-                <span className={styles.visuallyHidden}>
-                  {" "}
-                  application {application.referenceNumber}
-                </span>
-              </Link>
-              <WithdrawApplication application={application} />
+              <div className={styles.actions}>
+                <LinkButton to={applicationPath(application.id)}>
+                  {LINK_TEXT[application.status] ?? "View"}
+                  <span className={styles.visuallyHidden}>
+                    {" "}
+                    application {application.referenceNumber}
+                  </span>
+                </LinkButton>
+                <WithdrawApplication application={application} />
+              </div>
             </td>
           </tr>
         ))}

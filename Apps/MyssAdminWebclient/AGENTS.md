@@ -59,13 +59,15 @@ adds what is specific to the admin app.
 `FormMessagePage`), the rates panel, the application review queue and review
 page, worker override's start page, unsubmitted drafts list and application
 page, Support View client search) · `hooks/` (`useForms`, `useEstimatorRates`,
-`useFormMessages`, `useReview`, `useWorkerOverride`, `useClientSearch`) · `api/`
+`useFormMessages`, `useReview`, `useWorkerOverride`, `useIdDocuments`, `useClientSearch`) · `api/`
 (raw fetches to MyssAdminApi; no generated client) · `auth/` · `lib/` (rate
-column metadata, `bcTime`, `formSpecId`, `formVersions`) · `components/`
+column metadata, `bcTime`, `formSpecId`, `formVersions`, `idDocuments`: the ID document
+labels, refusal wording and blob save) · `components/`
 (`ErrorSummary`) · `routes/` (`paths.ts`, every URL) · `widgets/admin/` (the
 form JSON dialog) · `widgets/formio/` (the form preview) ·
 `widgets/review/` (queue, application, history, notes, documents and their
 preview dialog) ·
-`widgets/workerOverride/` (the worker override form and drafts list) ·
+`widgets/workerOverride/` (the worker override form, drafts list and the ID documents
+panel, shown to the APPLICANT_OVERRIDE and REVIEWER roles; `useRoles().canReadIdDocuments`) ·
 `widgets/support/` (the client search) ·
 `constants.ts` (runtime config).

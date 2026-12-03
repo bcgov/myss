@@ -15,7 +15,7 @@ import VerifyEmailPage from "@/pages/VerifyEmailPage";
 import SimpleLoginPage from "@/pages/SimpleLoginPage";
 import TechDemos from "@/pages/TechDemos";
 import FormsTechDemo from "@/pages/FormsTechDemo";
-import BusPassPage from "@/pages/BusPassPage";
+import BusPassV2Page from "@/pages/BusPassV2Page";
 import AttachmentsTechDemo from "@/pages/AttachmentsTechDemo";
 import DesignSystemTechDemo from "@/pages/DesignSystemTechDemo";
 import ApplicationPage from "@/pages/ApplicationPage";
@@ -23,6 +23,7 @@ import AfaServiceRequestPage from "@/pages/AfaServiceRequestPage";
 import ServiceRequestsPage from "@/pages/ServiceRequestsPage";
 import RequireAuth from "@/auth/RequireAuth";
 import { paths } from "@/routes/paths";
+import BusPassRoute from "@/routes/BusPassRoute";
 import FeatureRoute from "@/routes/FeatureRoute";
 import HomeRoute from "@/routes/HomeRoute";
 
@@ -60,9 +61,13 @@ export const router = createBrowserRouter([
       },
       {
         path: paths.busPass,
+        element: <BusPassRoute />,
+      },
+      {
+        path: paths.busPassV2,
         element: (
-          <FeatureRoute feature="BusPass">
-            <BusPassPage />
+          <FeatureRoute feature="BusPassV2">
+            <BusPassV2Page />
           </FeatureRoute>
         ),
       },

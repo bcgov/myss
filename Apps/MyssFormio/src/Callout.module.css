@@ -50,12 +50,9 @@
     text-decoration: underline;
 }
 
-/* The theme's h1-h3 rule adds 20px of padding above every heading, which
-   leaves a gap at the top of the box. Size, weight and colour still come from
-   the site heading styles. */
+/* Size, weight and colour come from the site heading styles. */
 .title {
     margin: 0 0 var(--layout-margin-small);
-    padding-top: 0;
 }
 
 /* Nothing nested should add space below the box's own padding. A form's

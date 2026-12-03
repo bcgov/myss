@@ -1,0 +1,9 @@
+/* On a phone, 24px from the title to what follows it, the Withdraw action
+   when the application can be withdrawn (MYSS-324). The page is in normal
+   flow, so this replaces the heading's own smaller margin rather than adding
+   to it. */
+@media (max-width: 767px) {
+    .title {
+        margin-bottom: var(--layout-margin-large);
+    }
+}

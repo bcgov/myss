@@ -25,7 +25,12 @@ describe("useRoles", () => {
     });
 
     it("is loading while a signed-in caller's roles are on their way, and grants nothing yet", () => {
-        expect(useRoles()).toEqual({ roles: [], isLoading: true, canReview: false });
+        expect(useRoles()).toEqual({
+            roles: [],
+            isLoading: true,
+            canReview: false,
+            canReadIdDocuments: false,
+        });
     });
 
     it("is not loading for a signed-out caller (the query never runs)", () => {
@@ -46,5 +51,20 @@ describe("useRoles", () => {
 
         state.me = { data: { roles: [] }, isPending: false };
         expect(useRoles().canReview).toBe(false);
+    });
+
+    it.each([["APPLICANT_OVERRIDE"], ["REVIEWER"]])(
+        "lets %s open ID documents, as the API's IdDocumentReaderWithIdir policy does",
+        (role) => {
+            state.me = { data: { roles: ["WORKER", role] }, isPending: false };
+
+            expect(useRoles().canReadIdDocuments).toBe(true);
+        },
+    );
+
+    it.each([["WORKER"], ["ADMIN"]])("does not let a plain %s open ID documents", (role) => {
+        state.me = { data: { roles: [role] }, isPending: false };
+
+        expect(useRoles().canReadIdDocuments).toBe(false);
     });
 });

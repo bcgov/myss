@@ -29,10 +29,11 @@ h6 {
     letter-spacing: 0;
     color: var(--typography-color-primary, #2d2d2d);
 }
+/* No space above a heading of its own: the layout around it (a column's
+   gap, a margin from the spacing tokens) places it (MYSS-324). */
 h1,
 h2,
 h3 {
-    padding-top: 20px;
     margin-top: 0;
     line-height: 1.3;
 }
@@ -62,7 +63,6 @@ h6 {
 h1.jumbo {
     font-size: 42px;
     font-weight: 400;
-    padding-top: 35px;
 }
 /* ===== Form fields =====
  * The design system styles each field with its own classes. Its stylesheet
@@ -90,6 +90,20 @@ body .bcds-react-aria-CheckboxGroup--label {
     color: var(--typography-color-secondary, #474543);
     padding-bottom: 0;
     margin-bottom: 0;
+}
+/* On a phone, label lines 24px apart, not the token's 27px: the design
+ * team's updated text field label, so a question that wraps reads as one
+ * label (MYSS-324). No token holds 24px. */
+@media (max-width: 767px) {
+    body .bcds-react-aria-TextField--Label,
+    body .bcds-react-aria-TextArea--Label,
+    body .bcds-react-aria-NumberField--Label,
+    body .bcds-react-aria-Select--Label,
+    body .bcds-react-aria-TimeField--Label,
+    body .bcds-react-aria-RadioGroup--label,
+    body .bcds-react-aria-CheckboxGroup--label {
+        line-height: 1.5rem;
+    }
 }
 /* The "(required)" after a label: 14px regular in the primary colour, so the
  * label text stands out. It carries the label's class too, hence the list. */

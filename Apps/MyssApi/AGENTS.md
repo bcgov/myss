@@ -41,6 +41,13 @@ permissive fallbacks.
   (`StrapiEligibilityRateProvider`, cached five minutes).
 - **Form messages** — `FormMessagesController` serves per-form messages from Strapi
   (`StrapiFormMessageProvider`); edited in MyssAdminApi.
+- **Intake (citizen)** — `IntakeService`: a citizen's application is created with the
+  `client` channel. Read, save and submit take the form version pinned on the row and
+  resolve it for the row's channel (`PinnedSpecAsync`, `ChannelSpec.Resolve`) before they
+  return it or check answers with `FormSpecValidator.Validate`. A new caller of `Validate`
+  on a stored application must resolve first: the base form still has the fields a channel
+  hides and the requirements it lifts. Applications are found by owner, not by channel;
+  a worker override row's owner is a `worker-override:` subject, which no sign-in has.
 - **Demo** — `DemoController`/`DemoService`, behind `TechDemos`.
 
 Forms, intake and attachments are covered below and in the root AGENTS.md.
@@ -68,7 +75,10 @@ A production-named environment with either flag set throws at startup. Enable it
 ## Attachments
 
 `validate → insert quarantined row → ClamAV INSTREAM scan → object store → release`.
-The row is written before the scan on purpose, so a crash leaves a findable quarantined
+The pipeline itself (`IAttachmentPipeline`, `ClamAvScanProvider`, `AttachmentsConfig`,
+`ClamAvConfig`, the result and keyword types) is in `Apps/MyssCommon/Attachments`, shared
+with MyssAdminApi's ID document uploads (ADR-0011); `AttachmentsService` here runs it with
+the caller as owner and keeps the citizen's list and remove. The row is written before the scan on purpose, so a crash leaves a findable quarantined
 row instead of an orphaned object; a flagged file keeps its row as an audit record and
 its content never reaches the store. `Attachments:MaxSizeBytes` must stay at or below
 clamd's `StreamMaxLength`.
