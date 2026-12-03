@@ -38,18 +38,13 @@
 }
 
 /* On a phone the status, the details and the actions stack in that order,
-   24px apart; the title has no theme padding above it, as the design
-   system's mobile H3 has none; Continue (or View) sits above Withdraw,
+   24px apart; Continue (or View) sits above Withdraw,
    left-aligned, 16px apart (MYSS-324). */
 @media (max-width: 767px) {
     .request {
         align-items: flex-start;
         flex-direction: column;
         gap: var(--layout-margin-large);
-    }
-
-    .details h3 {
-        padding-top: 0;
     }
 
     .details > :last-child {
