@@ -125,7 +125,7 @@ namespace Myss.AdminApi.Tests.Intake
             {
                 Id = id,
                 OwnerSubject = Owner(id),
-                FormSpecId = IntakeFormSpecIds.WorkerOverrideAfa,
+                FormSpecId = IntakeFormSpecIds.ApplicationForAssistance,
                 Channel = RequestChannels.WorkerOverride,
                 FormSpecVersion = 1,
                 Answers = JsonDocument.Parse("{}"),

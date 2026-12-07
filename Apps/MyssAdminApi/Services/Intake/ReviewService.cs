@@ -30,8 +30,9 @@ namespace Myss.AdminApi.Intake
         /// <summary>
         /// The forms whose submissions come to the worker queue: the income
         /// assistance application, the citizen's own Application for
-        /// Assistance, and the worker override Application for Assistance
-        /// (MYSS-321).
+        /// Assistance (which worker override applications use too, MYSS-345),
+        /// and the earlier worker override Application for Assistance
+        /// (MYSS-321), for the applications already made on it.
         /// </summary>
         internal static readonly string[] QueuedForms =
         [
