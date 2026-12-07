@@ -64,8 +64,8 @@ namespace Myss.AdminApi.Tests.Intake
         public IdDocumentsEndpointTests(WebApplicationFactory<Startup> factory)
         {
             _factory = factory;
-            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.WorkerOverrideAfa, 1, Spec);
-            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.WorkerOverrideAfa, 1, Spec);
+            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.ApplicationForAssistance, 1, Spec);
+            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.ApplicationForAssistance, 1, Spec);
         }
 
         [Fact]

@@ -14,8 +14,9 @@ namespace Myss.AdminApi.Tests.Intake
     using Myss.FormSpec.Domain;
 
     /// <summary>
-    /// Worker override (MYSS-321) over real HTTP: a worker starts the simplified
-    /// Application for Assistance for a client, any worker may open and save the
+    /// Worker override (MYSS-321) over real HTTP: a worker starts the
+    /// Application for Assistance for a client (MYSS-345: the citizen's form,
+    /// resolved for the worker override channel), any worker may open and save the
     /// draft, and the submit makes the client's worker override account and puts
     /// the application in the worker queue, with the worker as its actor.
     /// </summary>
@@ -80,8 +81,8 @@ namespace Myss.AdminApi.Tests.Intake
         public WorkerOverrideEndpointTests(WebApplicationFactory<Startup> factory)
         {
             _factory = factory;
-            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.WorkerOverrideAfa, 1, Spec);
-            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.WorkerOverrideAfa, 1, Spec);
+            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.ApplicationForAssistance, 1, Spec);
+            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeFormSpecIds.ApplicationForAssistance, 1, Spec);
         }
 
         [Fact]
@@ -95,7 +96,7 @@ namespace Myss.AdminApi.Tests.Intake
             JsonElement draft = await Payload(response);
             Assert.Equal(ApplicationStatusCodes.Draft, draft.GetProperty("status").GetString());
             Assert.Equal(1, draft.GetProperty("version").GetInt32());
-            Assert.Equal(IntakeFormSpecIds.WorkerOverrideAfa, draft.GetProperty("formSpecId").GetString());
+            Assert.Equal(IntakeFormSpecIds.ApplicationForAssistance, draft.GetProperty("formSpecId").GetString());
             Assert.Equal(1, draft.GetProperty("spec").GetProperty("version").GetInt32());
             Assert.Equal(JsonValueKind.Null, draft.GetProperty("accountId").ValueKind);
             Assert.Equal(RequestChannels.WorkerOverride, await host.RowChannel(draft.GetProperty("id").GetGuid()));
@@ -567,7 +568,7 @@ namespace Myss.AdminApi.Tests.Intake
         {
             using CitizenAndStaffTestHost host = NewHost(["alice"]);
             Guid citizens = await host.InsertApplication(
-                MockAuthenticationHandler.Personas["alice"].Subject, IntakeFormSpecIds.WorkerOverrideAfa, RequestChannels.Client);
+                MockAuthenticationHandler.Personas["alice"].Subject, IntakeFormSpecIds.ApplicationForAssistance, RequestChannels.Client);
 
             using HttpResponseMessage list = await host.Send("worker", HttpMethod.Get, DraftsRoute);
             using HttpResponseMessage read = await host.Send("worker", HttpMethod.Get, $"{Route}/{citizens}");
@@ -582,18 +583,18 @@ namespace Myss.AdminApi.Tests.Intake
         }
 
         [Fact]
-        public async Task AWorkerOverrideOnAnotherForm_IsListedAndOpened()
+        public async Task ADraftOnTheEarlierWorkerOverrideForm_IsListedAndOpened()
         {
             using CitizenAndStaffTestHost host = NewHost();
             Guid id = await host.InsertApplication(
-                ProfileOrigins.WorkerOverrideSubject(Guid.NewGuid()), IntakeFormSpecIds.ApplicationForAssistance, RequestChannels.WorkerOverride);
+                ProfileOrigins.WorkerOverrideSubject(Guid.NewGuid()), IntakeFormSpecIds.WorkerOverrideAfa, RequestChannels.WorkerOverride);
 
             using HttpResponseMessage list = await host.Send("worker", HttpMethod.Get, DraftsRoute);
             using HttpResponseMessage read = await host.Send("worker", HttpMethod.Get, $"{Route}/{id}");
 
             Assert.Equal(id, Assert.Single((await Payload(list)).EnumerateArray()).GetProperty("id").GetGuid());
             Assert.Equal(HttpStatusCode.OK, read.StatusCode);
-            Assert.Equal(IntakeFormSpecIds.ApplicationForAssistance, (await Payload(read)).GetProperty("formSpecId").GetString());
+            Assert.Equal(IntakeFormSpecIds.WorkerOverrideAfa, (await Payload(read)).GetProperty("formSpecId").GetString());
         }
 
         [Theory]
@@ -687,7 +688,7 @@ namespace Myss.AdminApi.Tests.Intake
 
         private void UseChannelRules(string spec = ChannelRulesSpec)
         {
-            FormSpecModel form = FakeFormSpecProvider.Spec(IntakeFormSpecIds.WorkerOverrideAfa, 1, spec);
+            FormSpecModel form = FakeFormSpecProvider.Spec(IntakeFormSpecIds.ApplicationForAssistance, 1, spec);
             _provider.LatestResult = form;
             _provider.VersionResult = form;
         }

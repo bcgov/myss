@@ -16,7 +16,9 @@ namespace Myss.Data.Intake
         /// <summary>
         /// The simplified Application for Assistance a worker submits for a client
         /// who cannot submit their own (MYSS-321): the client's demographics only.
-        /// Like the citizen's AFA, it goes to the worker queue.
+        /// Like the citizen's AFA, it goes to the worker queue. New worker override
+        /// drafts start on <see cref="ApplicationForAssistance"/> instead (MYSS-345);
+        /// this ID stays for the drafts and submissions already made on it.
         /// </summary>
         public const string WorkerOverrideAfa = "worker-override-afa";
     }

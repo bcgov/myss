@@ -27,7 +27,7 @@ const application: WorkerOverrideApplicationPayload = {
   referenceNumber: "IA-11111111",
   status: "DRAFT",
   version: 1,
-  formSpecId: "worker-override-afa",
+  formSpecId: "application-for-assistance",
   formSpecVersion: 1,
   createdAt: "2026-11-03T10:00:00Z",
   updatedAt: "2026-11-03T10:00:00Z",
