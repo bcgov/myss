@@ -4,6 +4,7 @@ import { Given, Then, When } from "../fixtures";
 import { escapeRegExp } from "../pages/fieldName";
 import {
   Acknowledgement,
+  EligibilityCategory,
   Note,
   Question,
   ServiceRequest,
@@ -95,6 +96,17 @@ Then("I am not told {string}", async ({ busPass }, text: string) => {
   await expect(busPass.text(text).filter({ visible: true })).toHaveCount(0);
 });
 
+Then(
+  "I am asked to confirm I have read the eligibility criteria",
+  async ({ busPass }) => {
+    await expect(busPass.checkbox(Acknowledgement.eligibility)).toBeVisible();
+  },
+);
+
+Then("I am asked for my eligibility category", async ({ busPass }) => {
+  await expect(busPass.question(Question.eligibilityCategory)).toBeVisible();
+});
+
 // --- Answers ---------------------------------------------------------------
 
 When("I confirm I have read the eligibility criteria", async ({ busPass }) => {
@@ -138,6 +150,13 @@ When(
   },
 );
 
+When(
+  /^I leave the (residential|mailing) (street|city|province|postal code) blank$/,
+  async ({ busPass }, kind: AddressKind, part: keyof typeof addressLabels) => {
+    await busPass.enter(busPass.addressField(addressLabels[part], kind), "");
+  },
+);
+
 When("I say my mailing address is different", async ({ busPass }) => {
   await busPass.sayMailingAddressIsDifferent();
 });
@@ -147,7 +166,7 @@ When(
   async ({ busPass }) => {
     await busPass.chooseAddressSuggestion(
       "residential",
-      busPassClient.residentialAddress.street,
+      busPassClient.residentialAddress,
     );
   },
 );
@@ -204,8 +223,22 @@ Then("the request sent carries my personal details", async ({ busPassApi }) => {
     socialInsuranceNumber: busPassClient.sin,
     firstName: busPassClient.firstName,
     lastName: busPassClient.lastName,
+    dateOfBirth: busPassClient.dateOfBirthSent,
+    phoneNumber: busPassClient.phoneShown,
+    preferredCommunication: "phone",
   });
 });
+
+Then(
+  /^the request sent carries my eligibility answers for "(over 65|First Nations reserve|neither)"$/,
+  async ({ busPassApi }, name: EligibilityCategoryName) => {
+    const sent = await busPassApi.lastSent();
+    expect(sent.answers).toMatchObject({
+      eligibilityAcknowledged: true,
+      eligibilityCategory: EligibilityCategory[name].value,
+    });
+  },
+);
 
 Then(
   /^the request sent carries my (residential|mailing) address$/,

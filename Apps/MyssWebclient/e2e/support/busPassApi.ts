@@ -174,20 +174,26 @@ export class BusPassApi {
     );
     // As for the API: any Canada Post call the two stubs below do not answer.
     await this.page.route(CANADA_POST, (route) => route.abort());
-    await this.page.route(CANADA_POST_FIND, (route) =>
-      route.fulfill({
-        json: {
-          Items: [
-            {
-              Id: "CA|E2E|1",
-              Text: address.street,
-              Description: `${address.city}, ${address.province}, ${address.postalCode}`,
-              Next: "Retrieve",
-            },
-          ],
-        },
-      }),
-    );
+    const place = `${address.city}, ${address.province}, ${address.postalCode}`;
+    // As Canada Post lists a building with units: first the building, which
+    // opens a second list (LastId), then the unit to retrieve.
+    await this.page.route(CANADA_POST_FIND, (route) => {
+      const lastId = new URL(route.request().url()).searchParams.get("LastId");
+      const item = lastId
+        ? {
+            Id: "CA|E2E|UNIT",
+            Text: address.street,
+            Description: place,
+            Next: "Retrieve",
+          }
+        : {
+            Id: "CA|E2E|BUILDING",
+            Text: address.street,
+            Description: `${place} - 2 Addresses`,
+            Next: "Find",
+          };
+      return route.fulfill({ json: { Items: [item] } });
+    });
     await this.page.route(CANADA_POST_RETRIEVE, (route) =>
       route.fulfill({
         json: {

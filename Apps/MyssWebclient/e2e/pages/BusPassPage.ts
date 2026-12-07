@@ -46,13 +46,19 @@ export const ServiceRequest = {
 } as const;
 export type ServiceRequestName = keyof typeof ServiceRequest;
 
-/** The new applicant's eligibility categories, by the name the features give them. */
+/** The new applicant's eligibility categories by the name the features give them: the option's label, and the value sent. */
 export const EligibilityCategory = {
-  "over 65":
-    "I am over 65 years old and immigrated to Canada within the last 10 years or have a 10 year residency extension.",
-  "First Nations reserve":
-    "I am living on a First Nations reserve and receive assistance from the band office. (Indigenous Services Canada applicants)",
-  neither: "Neither of the above apply to me.",
+  "over 65": {
+    label:
+      "I am over 65 years old and immigrated to Canada within the last 10 years or have a 10 year residency extension.",
+    value: "over65",
+  },
+  "First Nations reserve": {
+    label:
+      "I am living on a First Nations reserve and receive assistance from the band office. (Indigenous Services Canada applicants)",
+    value: "firstNations",
+  },
+  neither: { label: "Neither of the above apply to me.", value: "neither" },
 } as const;
 export type EligibilityCategoryName = keyof typeof EligibilityCategory;
 
@@ -131,11 +137,16 @@ export class BusPassPage {
   }
 
   /**
-   * Picks an option by clicking its visible label, as a person does; the
-   * radio input itself is visually hidden inside the label.
+   * Picks an option by clicking its visible label, as a person does (the
+   * radio input itself is visually hidden inside the label), and waits until
+   * it is selected.
    */
   async answer(label: string, option: string): Promise<void> {
-    await this.question(label).getByText(option, { exact: true }).click();
+    const question = this.question(label);
+    await question.getByText(option, { exact: true }).click();
+    await expect(
+      question.getByRole("radio", { name: option, exact: true }),
+    ).toBeChecked();
   }
 
   async chooseService(name: ServiceRequestName): Promise<void> {
@@ -145,7 +156,10 @@ export class BusPassPage {
   async chooseEligibilityCategory(
     name: EligibilityCategoryName,
   ): Promise<void> {
-    await this.answer(Question.eligibilityCategory, EligibilityCategory[name]);
+    await this.answer(
+      Question.eligibilityCategory,
+      EligibilityCategory[name].label,
+    );
   }
 
   checkbox(label: string): Locator {
@@ -232,21 +246,31 @@ export class BusPassPage {
   }
 
   /**
-   * Types the street and chooses Canada Post's suggestion for it. Canada Post
-   * may answer in capitals, so the suggestion is matched in any case.
+   * Types the street and chooses Canada Post's suggestion for it in the
+   * address's city, in any case (Canada Post may answer in capitals). A
+   * building with several units is listed as one entry that opens a list of
+   * its units, so a suggestion is chosen until the city is filled in.
    */
   async chooseAddressSuggestion(
     kind: AddressKind,
-    street: string,
+    address: Address,
   ): Promise<void> {
-    await this.addressField(Question.street, kind).fill(street);
-    await this.page
+    await this.addressField(Question.street, kind).fill(address.street);
+    const suggestion = this.page
       .getByRole("option", {
-        name: new RegExp(`^${escapeRegExp(street)}`, "i"),
+        name: new RegExp(
+          `${escapeRegExp(address.street)}.*${escapeRegExp(address.city)}`,
+          "i",
+        ),
       })
-      .first()
-      .click();
-    await expect(this.addressField(Question.city, kind)).not.toHaveValue("");
+      .first();
+    const city = this.addressField(Question.city, kind);
+    await expect(async () => {
+      if ((await city.inputValue()) === "") {
+        await suggestion.click({ timeout: 5_000 });
+      }
+      await expect(city).not.toHaveValue("", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
   }
 
   async sayMailingAddressIsDifferent(): Promise<void> {
