@@ -1,0 +1,150 @@
+/* The preview fills whatever holds it: a dialog, a panel. */
+.preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+    height: 100%;
+    min-height: 0;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--layout-margin-small);
+}
+
+.toolbarEnd {
+    margin-inline-start: auto;
+}
+
+.readout {
+    min-width: 5ch;
+    text-align: center;
+    white-space: nowrap;
+    font: var(--typography-regular-small-body);
+    color: var(--typography-color-secondary);
+}
+
+.visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.message {
+    font: var(--typography-regular-body);
+}
+
+/* The gutter is kept, so a scroll bar appearing does not narrow the pages,
+   which would change their height and could hide the bar again. */
+.viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: var(--layout-border-width-small) solid var(--surface-color-border-default);
+    background-color: var(--surface-color-background-light-gray);
+}
+
+.viewport:focus-visible {
+    outline: var(--layout-border-width-medium) solid var(--surface-color-border-active);
+    outline-offset: var(--layout-border-width-medium);
+}
+
+/* Width comes from the zoom level; a global max-width would cap it at 100%. */
+.image {
+    display: block;
+    max-width: none;
+    height: auto;
+    margin-inline: auto;
+}
+
+.pages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-medium);
+    padding: var(--layout-padding-medium);
+}
+
+/* Auto margins centre a page, and let one wider than the view overflow to the
+   right, where it can be scrolled to. */
+.page {
+    position: relative;
+    flex: none;
+    margin-inline: auto;
+    background-color: var(--surface-color-background-white);
+    box-shadow: var(--surface-shadow-small);
+    --scale-round-x: 1px;
+    --scale-round-y: 1px;
+}
+
+.canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* pdf.js's text layer: transparent text over the drawn page. pdf.js sets the
+   custom properties on each piece of text. */
+.textLayer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+    --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer span,
+.textLayer br {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+}
+
+.textLayer > span {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+        scale(var(--min-font-size-inv));
+}
+
+/* Selected text stays transparent over the drawn page. */
+.textLayer ::selection {
+    background: rgb(0 0 255 / 0.25);
+    background: color-mix(in srgb, AccentColor, transparent 50%);
+    color: transparent;
+}
+
+.textLayer br::selection {
+    background: transparent;
+}
+
+.textLayer[data-main-rotation="90"] {
+    transform: rotate(90deg) translateY(-100%);
+}
+
+.textLayer[data-main-rotation="180"] {
+    transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.textLayer[data-main-rotation="270"] {
+    transform: rotate(270deg) translateX(-100%);
+}

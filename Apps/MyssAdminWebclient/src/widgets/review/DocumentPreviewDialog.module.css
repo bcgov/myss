@@ -1,0 +1,61 @@
+/* BCDS's modal box is 600 px wide, too narrow to read a page of a document.
+   It takes no class of ours, so it is found by the content it holds. */
+:global(.bcds-react-aria-Modal):has(.content) {
+    width: min(
+        900px,
+        calc(100vw - 2 * var(--layout-margin-large))
+    );
+}
+
+/* A fixed height rather than one that follows the document: the preview
+   fills it, so a zoomed document scrolls inside the preview while its toolbar
+   stays in view. When a short window cannot fit everything, the dialog
+   scrolls instead. */
+.content {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+    height: min(
+        90vh,
+        calc(
+            100vh - 2 *
+                (var(--layout-margin-large) + var(--layout-border-width-small))
+        )
+    );
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    padding: var(--layout-padding-medium) var(--layout-padding-large);
+}
+
+.title {
+    color: var(--typography-color-primary);
+    font: var(--typography-bold-h5);
+    margin: 0;
+}
+
+.preview {
+    flex: 1;
+    min-height: min(16rem, 50vh);
+}
+
+/* On a phone the dialog takes the whole visible window. The overlay is
+   100vh high, which on a phone reaches under the browser's own toolbars, so
+   it is held to the visible height too (body outranks BCDS's own rule). */
+@media (max-width: 576px) {
+    body :global(.react-aria-ModalOverlay):has(.content) {
+        height: 100dvh;
+    }
+
+    :global(.bcds-react-aria-Modal):has(.content) {
+        width: 100vw;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .content {
+        height: 100dvh;
+        padding: var(--layout-padding-medium);
+    }
+}
