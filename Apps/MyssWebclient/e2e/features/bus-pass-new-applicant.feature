@@ -107,3 +107,31 @@ Feature: Submit a Bus Pass Request
     And I enter my residential address
     And I submit the request
     Then my request is accepted with a reference number
+
+  @NA13 @a11y
+  Scenario: Application is accessible
+    Automated rules cover part of WCAG 2.1 AA. Testing with assistive
+    technology is still done by a person. The form has no uploads, so none
+    are checked.
+
+    When I choose the eligibility category "First Nations reserve"
+    Then I see the band office documentation note
+    And the page passes the automated WCAG 2.1 AA checks
+    When I submit the request using the keyboard
+    Then the error summary has focus
+    And the page passes the automated WCAG 2.1 AA checks
+    When I go to the problem "Social Insurance Number (SIN) is required" using the keyboard
+    Then the "Social Insurance Number (SIN)" field has focus
+
+  @NA13 @a11y @submits
+  Scenario: Confirmation of an application is accessible
+    This checks the page's built-in confirmation. A confirmation message
+    published in MySS Administration is checked by a person.
+
+    When I confirm I have read the eligibility criteria
+    And I choose the eligibility category "over 65"
+    And I enter my personal details
+    And I enter my residential address
+    And I submit the request
+    Then my request is accepted with a reference number
+    And the page passes the automated WCAG 2.1 AA checks

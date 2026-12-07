@@ -202,6 +202,25 @@ Then(
   },
 );
 
+When("I submit the request using the keyboard", async ({ busPass }) => {
+  await busPass.submitWithKeyboard();
+});
+
+Then("the error summary has focus", async ({ busPass }) => {
+  await expect(busPass.errorSummary()).toBeFocused();
+});
+
+When(
+  "I go to the problem {string} using the keyboard",
+  async ({ busPass }, message: string) => {
+    await busPass.goToProblemWithKeyboard(message);
+  },
+);
+
+Then("the {string} field has focus", async ({ busPass }, label: string) => {
+  await expect(busPass.textField(label)).toBeFocused();
+});
+
 // Waits for the refusal to show, so the count is not read before Form.io has
 // decided whether to send.
 Then("no request is sent", async ({ busPass, busPassApi }) => {

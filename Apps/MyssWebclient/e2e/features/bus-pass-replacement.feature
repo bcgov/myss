@@ -44,3 +44,28 @@ Feature: Request Replacement Bus Pass
     And I submit the request
     Then my request is accepted with a reference number
     And I am told "We may contact you if we need further information for your request."
+
+  @RP5 @a11y
+  Scenario: Accessible replacement request service
+    Automated rules cover part of WCAG 2.1 AA. Testing with assistive
+    technology is still done by a person.
+
+    Then I see the replacement cost note
+    And the page passes the automated WCAG 2.1 AA checks
+    When I submit the request using the keyboard
+    Then the error summary has focus
+    And the page passes the automated WCAG 2.1 AA checks
+    When I go to the problem "A last name is required" using the keyboard
+    Then the "Last name" field has focus
+
+  @RP5 @a11y @submits
+  Scenario: Confirmation of a replacement request is accessible
+    This checks the page's built-in confirmation. A confirmation message
+    published in MySS Administration is checked by a person.
+
+    When I acknowledge that my lost or stolen pass will be cancelled
+    And I enter my personal details
+    And I enter my residential address
+    And I submit the request
+    Then my request is accepted with a reference number
+    And the page passes the automated WCAG 2.1 AA checks

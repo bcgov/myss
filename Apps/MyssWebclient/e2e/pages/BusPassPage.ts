@@ -9,6 +9,9 @@ export const BUS_PASS_ROUTE = "/buspass";
 const FORM_SPEC_PATH = /\/v1\/forms\/[^/]+\/spec$/;
 const FORM_SPEC_TIMEOUT_MS = 15_000;
 
+/** More presses than the error summary has entries, so an entry Tab skips fails. */
+const MAX_TABS_TO_PROBLEM = 20;
+
 // The labels as the seeded spec words them. Steps speak in these so a feature
 // reads like the form, and a relabelled question fails in one place.
 export const Question = {
@@ -277,16 +280,49 @@ export class BusPassPage {
     await this.answer(Question.mailingAddressDifferent, "Yes");
   }
 
+  submitButton(): Locator {
+    return this.page.getByRole("button", { name: "Submit", exact: true });
+  }
+
   async submit(): Promise<void> {
     this.api.startSubmit();
-    await this.page
-      .getByRole("button", { name: "Submit", exact: true })
-      .click();
+    await this.submitButton().click();
+  }
+
+  /** Presses Enter on the Submit button instead of clicking it. */
+  async submitWithKeyboard(): Promise<void> {
+    this.api.startSubmit();
+    await this.submitButton().focus();
+    await this.page.keyboard.press("Enter");
   }
 
   /** The summary shown above the form when a Submit is refused. */
   errorSummary(): Locator {
     return this.page.getByRole("heading", { name: "There is a problem" });
+  }
+
+  /**
+   * Tabs forward from wherever focus is to the summary's entry for a
+   * problem, and opens it with Enter.
+   */
+  async goToProblemWithKeyboard(message: string): Promise<void> {
+    const problem = this.page
+      .getByRole("alert")
+      .filter({ has: this.errorSummary() })
+      .getByRole("button", { name: message, exact: true })
+      .first();
+    await expect(problem).toBeVisible();
+    const hasFocus = () =>
+      problem.evaluate((entry) => entry === document.activeElement);
+    for (let presses = 0; !(await hasFocus()); presses++) {
+      if (presses === MAX_TABS_TO_PROBLEM) {
+        throw new Error(
+          `Tab did not reach "${message}" in the error summary within ${MAX_TABS_TO_PROBLEM} presses.`,
+        );
+      }
+      await this.page.keyboard.press("Tab");
+    }
+    await this.page.keyboard.press("Enter");
   }
 
   /** The confirmation's heading, which takes focus when it appears. */

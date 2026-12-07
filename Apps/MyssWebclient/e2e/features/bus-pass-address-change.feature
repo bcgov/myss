@@ -92,3 +92,28 @@ Feature: Update Mailing Address for Existing Bus Pass Program Clients
     And I submit the request
     Then my request is accepted with a reference number
     And I am told "We may contact you if we need further information for your request."
+
+  @AC9 @a11y
+  Scenario: Accessible address change service
+    Automated rules cover part of WCAG 2.1 AA. Testing with assistive
+    technology is still done by a person.
+
+    When I say my mailing address is different
+    Then I see the section "Mailing address"
+    And the page passes the automated WCAG 2.1 AA checks
+    When I submit the request using the keyboard
+    Then the error summary has focus
+    And the page passes the automated WCAG 2.1 AA checks
+    When I go to the problem "Phone number is invalid" using the keyboard
+    Then the "Phone number" field has focus
+
+  @AC9 @a11y @submits
+  Scenario: Confirmation of an address change is accessible
+    This checks the page's built-in confirmation. A confirmation message
+    published in MySS Administration is checked by a person.
+
+    When I enter my personal details
+    And I enter my residential address
+    And I submit the request
+    Then my request is accepted with a reference number
+    And the page passes the automated WCAG 2.1 AA checks
