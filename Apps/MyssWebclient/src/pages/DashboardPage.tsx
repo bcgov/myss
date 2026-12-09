@@ -18,10 +18,12 @@ export default function DashboardPage() {
   const name = user?.name ?? user?.email ?? "there";
   return (
     <div className={styles.page}>
-      <h1>Hello {name}</h1>
-      {hasProfile && profileFirstName && (
-        <p>Your MySS account profile is registered to {profileFirstName}.</p>
-      )}
+      <div className={styles.intro}>
+        <h1>Hello {name}</h1>
+        {hasProfile && profileFirstName && (
+          <p>Your MySS account profile is registered to {profileFirstName}.</p>
+        )}
+      </div>
 
       {intake && (
         <section aria-labelledby="my-applications">

@@ -23,7 +23,9 @@ The API behind the admin webclient, in two parts:
   Assistance and the worker override AFA; list and file carry the applicant's name from
   their profile; a decision may carry a `comment`, saved as a note in the same append), worker override
   (`v1/intake/worker-override/applications...`, MYSS-321: a worker submits the
-  simplified Application for Assistance for a client who cannot submit their own,
+  Application for Assistance for a client who cannot submit their own; new drafts
+  start on the citizen's `application-for-assistance` resolved for the worker override
+  channel (MYSS-345), earlier ones stay on `worker-override-afa`,
   which makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,

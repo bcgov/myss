@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vitest.config.ts"]
+  "include": ["vitest.config.ts", "pdfjsAssets.ts"]
 }

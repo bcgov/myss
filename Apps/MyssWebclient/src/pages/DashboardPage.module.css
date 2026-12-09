@@ -6,6 +6,21 @@
     width: 100%;
 }
 
+/* The greeting and the profile line under it, one item of the page's column:
+   the column's 24px gap comes after the pair, not between them. Bootstrap 3's
+   10px under a heading and a paragraph is dropped, so the small token alone
+   spaces the two (MYSS-364). */
+.intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+}
+
+.intro > h1,
+.intro > p {
+    margin-bottom: 0;
+}
+
 /* On a phone, a title spaced by the column's gap alone (24px to the
    Withdraw action on the AFA page, MYSS-324), not the gap plus the heading's
    own margin. */

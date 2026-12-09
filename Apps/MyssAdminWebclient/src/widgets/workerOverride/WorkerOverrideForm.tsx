@@ -20,8 +20,9 @@ import {
   type WorkerOverrideApplicationPayload,
 } from "@/hooks/useWorkerOverride";
 
-// One worker override Application for Assistance (MYSS-321): the client's six
-// details, filled in by a worker for a client who cannot submit their own.
+// One worker override Application for Assistance (MYSS-321): the citizen's
+// form as the worker override channel gets it (MYSS-345), filled in by a
+// worker for a client who cannot submit their own.
 // While it is a draft, or once returned for more information, it renders in
 // the shared DraftApplicationForm (as the citizen's ApplicationForm does).
 // Once submitted it renders read-only, with the request number and status.

@@ -25,10 +25,13 @@ namespace Myss.AdminApi.Intake
     /// owner is the client's worker override subject, given to the draft when
     /// it starts so the submit has nothing to move; any worker may open any
     /// draft; and the submit's actor is the worker.
+    /// A new draft starts on the citizen's own Application for Assistance
+    /// (MYSS-345), resolved for the worker override channel; drafts started
+    /// before that stay pinned to <see cref="IntakeFormSpecIds.WorkerOverrideAfa"/>.
     /// </summary>
     public class WorkerOverrideService : IWorkerOverrideService
     {
-        private const string FormSpecId = IntakeFormSpecIds.WorkerOverrideAfa;
+        private const string FormSpecId = IntakeFormSpecIds.ApplicationForAssistance;
 
         private readonly ILogger<WorkerOverrideService> _logger;
         private readonly IntakeDbContext _dbContext;

@@ -15,7 +15,6 @@ import VerifyEmailPage from "@/pages/VerifyEmailPage";
 import SimpleLoginPage from "@/pages/SimpleLoginPage";
 import TechDemos from "@/pages/TechDemos";
 import FormsTechDemo from "@/pages/FormsTechDemo";
-import BusPassV2Page from "@/pages/BusPassV2Page";
 import AttachmentsTechDemo from "@/pages/AttachmentsTechDemo";
 import DesignSystemTechDemo from "@/pages/DesignSystemTechDemo";
 import ApplicationPage from "@/pages/ApplicationPage";
@@ -62,14 +61,6 @@ export const router = createBrowserRouter([
       {
         path: paths.busPass,
         element: <BusPassRoute />,
-      },
-      {
-        path: paths.busPassV2,
-        element: (
-          <FeatureRoute feature="BusPassV2">
-            <BusPassV2Page />
-          </FeatureRoute>
-        ),
       },
       { path: paths.signIn, element: <SignInPage /> },
       {

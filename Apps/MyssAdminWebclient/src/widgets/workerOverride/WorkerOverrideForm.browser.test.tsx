@@ -19,7 +19,7 @@ const ACCOUNT = "99999999-8888-7777-6666-555555555555";
 // Two of the seeded form's fields are enough for the widget; the API's tests
 // cover the six.
 const spec = {
-  formSpecId: "worker-override-afa",
+  formSpecId: "application-for-assistance",
   version: 1,
   title: "Worker override: Application for Assistance",
   spec: {
@@ -58,7 +58,7 @@ function draft(
     referenceNumber: "IA-11111111",
     status: "DRAFT",
     version: 1,
-    formSpecId: "worker-override-afa",
+    formSpecId: "application-for-assistance",
     formSpecVersion: 1,
     createdAt: "2026-11-03T10:00:00Z",
     updatedAt: "2026-11-03T10:00:00Z",
