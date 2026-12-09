@@ -4,7 +4,8 @@ Gherkin features run by Playwright Test through
 [playwright-bdd](https://vitalets.github.io/playwright-bdd/). The browser
 drives the real app served by Vite. Only the API and the Canada Post address
 lookup are stubbed, and the API answers from the Strapi seed, so the
-scenarios exercise the form citizens are actually served.
+scenarios exercise the form citizens are actually served. An API call the
+stubs do not answer is aborted, so a stubbed run never reaches a real API.
 
 ```
 e2e/
@@ -38,8 +39,10 @@ Two tags mark what a scenario does:
   submission a live run lets through files a real service request in ICM, so
   set `MYSS_E2E_LIVE_SUBMIT=1` only on a run started by hand, after telling
   the ICM team.
-- `@a11y`: the scenario has a step that checks the page with axe's automated
-  WCAG 2.1 A and AA rules (`support/accessibility.ts`). Those rules cover only
+- `@a11y`: the scenario checks accessibility. In the bus pass features it has
+  a step that checks the page with axe's automated WCAG 2.1 A and AA rules
+  (`support/accessibility.ts`); in the estimator it checks that focus moves
+  into the form when questions are left unanswered. The axe rules cover only
   part of WCAG 2.1 AA; the rest is checked by a person. Defects already known
   in shared components are listed in that file and skipped on their elements
   only. The check fails once such a defect is fixed, so that its entry is
@@ -92,6 +95,16 @@ A trace opens from the Playwright report once it is served, which needs
 Playwright installed (`npm ci` in `Apps`): from `Apps/MyssWebclient`, run
 `npx playwright show-report <unzipped folder>/playwright-report`.
 
+## Pull request run
+
+The job _E2E scenarios (stubbed)_ in `.github/workflows/tests-dev.yml` runs
+the stubbed scenarios on every pull request into `dev`, and on the
+workflow's daily schedule. It typechecks the e2e code
+(`npm run typecheck:e2e`), then runs `npm run test:e2e` with `CI` set (see
+Reports). A scenario that fails on every attempt fails the pull request's
+checks; one that passes on a retry is reported as flaky. The run's artifact,
+`e2e-stubbed`, holds `playwright-report` and `e2e-report` for 14 days.
+
 ## Nightly integration run
 
 `.github/workflows/e2e-integration.yml` runs the same scenarios against a
@@ -108,6 +121,8 @@ E2E_BASE_URL=https://myss-webclient-e07f31-dev.apps.gold.devops.gov.bc.ca \
 npm run test:e2e
 ```
 
-The reports, with any traces, are uploaded as the run's artifact. Because the scenarios assert the seeded copy, labels and
-rates, content published on the target environment that differs from the
-seed fails them.
+The reports, with any traces, are uploaded as the run's artifact. Because the
+scenarios assert the seeded copy, labels and rates, content published on the
+target environment that differs from the seed fails them. The bus pass
+scenarios test V1, so on an environment where the `BusPassV2` flag is on,
+`/buspass` serves V2 and they fail at their page check.

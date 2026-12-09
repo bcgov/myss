@@ -130,9 +130,6 @@ export class BusPassApi {
     }
     const page = this.page;
 
-    // Registered first, so it runs only for an API call no stub below answers:
-    // nothing in the stubbed run may reach a real API.
-    await page.route("**/v1/**", (route) => route.abort());
     await stubAppShell(page, BUS_PASS_FEATURES);
     await page.route(`**/v1/forms/${BUS_PASS_FORM_ID}/spec`, (route) =>
       route.fulfill({ json: { payload: latestSeededSpec(BUS_PASS_FORM_ID) } }),

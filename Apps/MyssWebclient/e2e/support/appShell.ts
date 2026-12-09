@@ -20,11 +20,16 @@ export const seededErrorMessageCatalogue = Object.fromEntries(
   seededErrorMessages.map((row) => [row.keyword, row.message]),
 );
 
-/** Answer the shell's two reads, with only `features` switched on. */
+/**
+ * Answer the shell's two reads, with only `features` switched on, and abort
+ * every other API call. Routes registered after this one answer the page's
+ * own reads: nothing in a stubbed run may reach a real API.
+ */
 export async function stubAppShell(
   page: Page,
   features: FeatureFlags,
 ): Promise<void> {
+  await page.route("**/v1/**", (route) => route.abort());
   await page.route(FEATURES_ROUTE, (route) =>
     route.fulfill({ json: { payload: features } }),
   );

@@ -3,11 +3,12 @@ name: E2E integration tests
 # The webclient's Gherkin scenarios (Apps/MyssWebclient/e2e) run against a
 # deployed environment: no local Vite server and no API stubs, so the
 # deployed config.js, MyssApi and MyssContent are what the scenarios exercise.
-# The PR runs of the same scenarios (stubbed, from the seed) are in
-# tests-dev.yml.
+# The same scenarios run stubbed, from the seed, on every pull request
+# (job e2e-stubbed in tests-dev.yml).
 on:
   schedule:
-    # Cron is UTC: 10:00 UTC is 02:00 PST (03:00 during daylight time).
+    # Cron is UTC: 10:00 UTC is 03:00 in British Columbia, which keeps UTC-7
+    # all year.
     - cron: "0 10 * * *"
   workflow_dispatch:
     inputs:
@@ -85,5 +86,4 @@ jobs:
           path: |
             Apps/MyssWebclient/playwright-report
             Apps/MyssWebclient/e2e-report
-            Apps/MyssWebclient/test-results
           retention-days: 14
