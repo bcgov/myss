@@ -460,7 +460,7 @@
             "key": "postalCode",
             "type": "textfield",
             "input": true,
-            "label": "Post code",
+            "label": "Postal code",
             "errors": {
                 "pattern": "Invalid postal code format",
                 "required": "A postal code is required"
