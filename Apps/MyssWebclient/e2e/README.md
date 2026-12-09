@@ -1,38 +1,106 @@
 # Webclient end-to-end scenarios
 
 Gherkin features run by Playwright Test through
-[playwright-bdd](https://vitest-dev.github.io/playwright-bdd/). The browser
-drives the real app served by Vite; only the API is stubbed, from the Strapi
-seed, so the scenarios exercise the form citizens are actually served.
+[playwright-bdd](https://vitalets.github.io/playwright-bdd/). The browser
+drives the real app served by Vite. Only the API and the Canada Post address
+lookup are stubbed, and the API answers from the Strapi seed, so the
+scenarios exercise the form citizens are actually served.
 
 ```
 e2e/
   features/   *.feature — one per journey, scenarios tagged with the business rules they prove
   steps/      step definitions, speaking in questions and answers, never in selectors
   pages/      page objects that own the selectors and the page's vocabulary
-  support/    API stubs built from the MyssContent seed
+  support/    API stubs built from the MyssContent seed, the test client, the accessibility check
   fixtures.ts the Playwright test instance the steps run on
 ```
 
+## Features
+
+- `eligibility-estimator.feature` (`@estimator`): the public eligibility
+  estimator, each scenario tagged with the business rules it proves.
+- `bus-pass-new-applicant.feature`, `bus-pass-address-change.feature` and
+  `bus-pass-replacement.feature` (`@bus-pass`, with `@new-applicant`,
+  `@address-change` or `@replacement`): the three bus pass requests at
+  `/buspass`, each scenario tagged with the id of the scenario it automates
+  (`@NA1`, `@AC3`, `@RP2`, …). The page check fails at the start if the page
+  loads a form other than `bc-bus-pass`. Every scenario uses the one fictitious
+  client in `support/busPassClient.ts`.
+
+Two tags mark what a scenario does:
+
+- `@submits`: the scenario presses Submit and expects the request to be
+  accepted. In the stubbed run the stub accepts it. A live run leaves these
+  scenarios out, and the browser blocks every bus pass submission, unless
+  `MYSS_E2E_LIVE_SUBMIT=1` is set (`playwright.config.ts`,
+  `support/busPassApi.ts`). A submitting scenario without the tag still never
+  reaches ICM in a live run, and fails if it waits for the answer. Each
+  submission a live run lets through files a real service request in ICM, so
+  set `MYSS_E2E_LIVE_SUBMIT=1` only on a run started by hand, after telling
+  the ICM team.
+- `@a11y`: the scenario has a step that checks the page with axe's automated
+  WCAG 2.1 A and AA rules (`support/accessibility.ts`). Those rules cover only
+  part of WCAG 2.1 AA; the rest is checked by a person. Defects already known
+  in shared components are listed in that file and skipped on their elements
+  only. The check fails once such a defect is fixed, so that its entry is
+  removed.
+
+## Running
+
+From `Apps/MyssWebclient`:
+
 ```bash
-npm run test:e2e            # bddgen + playwright test (starts Vite on 5174)
-npm run test:e2e:ui         # the same, in Playwright's UI mode
-npm run test:e2e:report     # open the last Playwright report
-MYSS_E2E_LIVE_API=1 npm run test:e2e   # no stubs: run against the configured API
+npm run test:e2e                                 # bddgen + playwright test (starts Vite on 5174)
+npm run test:e2e -- --grep @replacement          # one journey
+npm run test:e2e -- --headed --workers=1         # watch the browser
+npm run test:e2e:ui                              # the same, in Playwright's UI mode
+npm run test:e2e:report                          # open the last Playwright report
+MYSS_E2E_LIVE_API=1 npm run test:e2e             # no stubs: run against the configured API
 ```
 
-`bddgen` writes the generated specs to `.features-gen/` (ignored). The
-cucumber-style report lands in `e2e-report/index.html`.
+UI mode runs nothing until a scenario, a feature or "Run all" is started
+with ▷. It shows a snapshot of the page at each step; to also watch the
+browser itself, start it with `npm run test:e2e:ui -- --headed`.
+
+Outside CI, Playwright reuses whatever already answers on port 5174. The
+admin webclient's dev server also uses 5174, so stop it first, or the
+scenarios run against the admin app.
+
+`bddgen` writes the generated specs to `.features-gen/` (ignored).
+
+## Reports
+
+- `e2e-report/index.html`: the cucumber-style report, grouped by feature and
+  scenario. It shows each scenario's Gherkin steps with their results. This
+  is the report to read the scenarios in. It shows the last attempt of a
+  scenario that was retried.
+- `playwright-report/`: Playwright's own report (`npm run test:e2e:report`),
+  with the same steps, every attempt of a retried scenario, the error context
+  of a failure and the trace of a first retry.
+
+Neither report keeps screenshots or video. To watch the browser, run with
+`--headed` or in UI mode (see Running). In CI a failing scenario is retried,
+and its first retry records a trace: the page at each step, with its network
+requests and console messages.
+
+`CI=1 npm run test:e2e` runs as CI does: it retries a failure twice and
+starts its own Vite server, failing if port 5174 is taken.
+
+To read a run's artifact, download and unzip it and open
+`e2e-report/index.html`, or `playwright-report/index.html`, in a browser.
+A trace opens from the Playwright report once it is served, which needs
+Playwright installed (`npm ci` in `Apps`): from `Apps/MyssWebclient`, run
+`npx playwright show-report <unzipped folder>/playwright-report`.
 
 ## Nightly integration run
 
 `.github/workflows/e2e-integration.yml` runs the same scenarios against a
-deployed environment every day at 10:00 UTC (02:00 PST, 03:00 PDT), and on
-demand from the Actions tab ("Run workflow", choosing `dev` or `test`). It sets
-`MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the environment's webclient route,
-so no Vite server is started and nothing is stubbed: the deployed `config.js`,
-MyssApi and MyssContent are what the scenarios exercise. Reproduce a run
-locally with:
+deployed environment every day at 10:00 UTC (03:00 in British Columbia), and
+on demand from the Actions tab ("Run workflow", choosing `dev` or `test`). It
+sets `MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the environment's webclient
+route, so no Vite server is started and nothing is stubbed: the deployed
+`config.js`, MyssApi, MyssContent and the Canada Post lookup are what the
+scenarios exercise. Reproduce a run locally with:
 
 ```bash
 MYSS_E2E_LIVE_API=1 \
@@ -40,6 +108,6 @@ E2E_BASE_URL=https://myss-webclient-e07f31-dev.apps.gold.devops.gov.bc.ca \
 npm run test:e2e
 ```
 
-The reports (HTML, cucumber and traces) are uploaded as the run's artifact.
-Because the scenarios assert the seeded copy and rates, content published on
-the target environment that differs from the seed fails them.
+The reports, with any traces, are uploaded as the run's artifact. Because the scenarios assert the seeded copy, labels and
+rates, content published on the target environment that differs from the
+seed fails them.

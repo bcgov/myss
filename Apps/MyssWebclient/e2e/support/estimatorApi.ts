@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 
 import { eligibilityRateOctober2026 } from "../../../MyssContent/src/lib/eligibility-rate-seed-data";
 import { ELIGIBILITY_ESTIMATOR_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
-import { isLiveApi, stubAppShell } from "./appShell";
+import { stubAppShell } from "./appShell";
+import { isLiveApi } from "./runMode";
 import { latestSeededSpec } from "./seededForms";
 
 // The two anonymous reads the estimator page makes (src/api/eligibility.ts),

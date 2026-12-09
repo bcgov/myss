@@ -20,10 +20,6 @@ export const seededErrorMessageCatalogue = Object.fromEntries(
   seededErrorMessages.map((row) => [row.keyword, row.message]),
 );
 
-export function isLiveApi(): boolean {
-  return Boolean(process.env.MYSS_E2E_LIVE_API);
-}
-
 /** Answer the shell's two reads, with only `features` switched on. */
 export async function stubAppShell(
   page: Page,

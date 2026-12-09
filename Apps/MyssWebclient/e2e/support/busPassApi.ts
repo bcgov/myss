@@ -6,8 +6,9 @@ import {
 } from "@playwright/test";
 
 import { BUS_PASS_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
-import { isLiveApi, stubAppShell } from "./appShell";
+import { stubAppShell } from "./appShell";
 import { busPassClient } from "./busPassClient";
+import { isLiveApi, isLiveSubmitAllowed } from "./runMode";
 import { latestSeededSpec } from "./seededForms";
 
 // The bus pass page's requests, answered from the Strapi seed so the stubbed
@@ -54,10 +55,6 @@ function isSubmission(request: Request): boolean {
     request.method() === "POST" &&
     new URL(request.url()).pathname.endsWith(SUBMIT_PATH)
   );
-}
-
-function isLiveSubmitAllowed(): boolean {
-  return Boolean(process.env.MYSS_E2E_LIVE_SUBMIT);
 }
 
 /** The bus pass page's traffic: stubs for the stubbed run, and a record of what was sent. */

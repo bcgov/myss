@@ -24,9 +24,19 @@ const KNOWN_DEFECTS: readonly KnownDefect[] = [
   },
 ];
 
+/**
+ * Runs axe inside the page. By default axe finishes each run in a new blank
+ * page, which slows the accessibility scenarios to the edge of the test
+ * timeout. Run this way, axe skips frames from other origins, so the check
+ * refuses a page with frames.
+ */
+function axe(page: Page): AxeBuilder {
+  return new AxeBuilder({ page }).setLegacyMode();
+}
+
 async function noteKnownDefect(page: Page, defect: KnownDefect): Promise<void> {
   if ((await page.locator(defect.elements).count()) === 0) return;
-  const { violations } = await new AxeBuilder({ page })
+  const { violations } = await axe(page)
     .withRules([defect.rule])
     .include(defect.elements)
     .analyze();
@@ -46,9 +56,13 @@ async function noteKnownDefect(page: Page, defect: KnownDefect): Promise<void> {
  * each rule with the elements that break it.
  */
 export async function expectNoWcagViolations(page: Page): Promise<void> {
+  expect(
+    page.frames(),
+    "The page has frames, which these checks do not cover",
+  ).toHaveLength(1);
   const knownRules = [...new Set(KNOWN_DEFECTS.map((defect) => defect.rule))];
   const results = [
-    await new AxeBuilder({ page })
+    await axe(page)
       .withTags(WCAG_21_AA_TAGS)
       .disableRules(knownRules)
       .analyze(),
@@ -58,7 +72,7 @@ export async function expectNoWcagViolations(page: Page): Promise<void> {
       (defect) => defect.rule === rule,
     ).map((defect) => defect.elements);
     results.push(
-      await new AxeBuilder({ page })
+      await axe(page)
         .withRules([rule])
         .exclude(knownElements.join(", "))
         .analyze(),

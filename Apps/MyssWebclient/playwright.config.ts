@@ -1,11 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 import { cucumberReporter, defineBddConfig } from "playwright-bdd";
 
+import { isLiveApi, isLiveSubmitAllowed } from "./e2e/support/runMode";
+
 // End-to-end scenarios written in Gherkin (e2e/features) and run by Playwright
 // Test through playwright-bdd: `bddgen` turns each feature into a spec under
 // .features-gen, then `playwright test` runs them like any other spec. The
-// browser drives the real app served by Vite; only the API is stubbed, from
-// the Strapi seed (see e2e/support). `npm run test:e2e`.
+// browser drives the real app served by Vite; only the API, from the Strapi
+// seed, and the Canada Post lookup are stubbed (see e2e/support).
+// `npm run test:e2e`.
 
 const testDir = defineBddConfig({
   features: "e2e/features/**/*.feature",
@@ -24,6 +27,8 @@ const liveBaseUrl = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir,
+  // A live run leaves out the scenarios that submit unless it may submit.
+  grepInvert: isLiveApi() && !isLiveSubmitAllowed() ? /@submits/ : undefined,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
