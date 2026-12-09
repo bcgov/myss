@@ -13,7 +13,6 @@ export const FEATURE_NAMES = [
   "EligibilityEstimator",
   "BusPass",
   "BusPassV2",
-  "BusPassV2Default",
   "Notifications",
   "Messages",
   "ServiceRequests",

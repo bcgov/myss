@@ -40,17 +40,11 @@ namespace Myss.Api.Configuration
         public const string BusPass = "BusPass";
 
         /// <summary>
-        /// Bus Pass V2 (ADR-0012): its submit endpoint, its spec read anonymously
-        /// and the webclient's <c>/buspass/v2</c>. Off, all three answer as if
-        /// V2 did not exist.
+        /// Bus Pass V2 (ADR-0012): its submit endpoint, its spec read anonymously,
+        /// and which form the webclient's <c>/buspass</c> shows (V2 on, V1 off).
+        /// Off, V2 answers as if it did not exist.
         /// </summary>
         public const string BusPassV2 = "BusPassV2";
-
-        /// <summary>
-        /// The webclient's <c>/buspass</c> serves V2 instead of V1. Read only by
-        /// the browser; each version's endpoint is gated by its own flag.
-        /// </summary>
-        public const string BusPassV2Default = "BusPassV2Default";
 
         /// <summary>The dashboard's Notifications section.</summary>
         public const string Notifications = "Notifications";
@@ -82,7 +76,6 @@ namespace Myss.Api.Configuration
             EligibilityEstimator,
             BusPass,
             BusPassV2,
-            BusPassV2Default,
             Notifications,
             Messages,
             ServiceRequests,
