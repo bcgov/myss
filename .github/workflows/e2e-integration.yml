@@ -16,8 +16,8 @@ on:
         type: choice
         options: [dev, test]
         default: dev
-      include-submissions:
-        description: Include the scenarios that submit. Each files a real service request in ICM, so tell the ICM team first.
+      submit-to-icm:
+        description: Run only the three scenarios that submit, one per journey. Each files a real service request in ICM, so tell the ICM team first.
         type: boolean
         default: false
 
@@ -34,6 +34,6 @@ jobs:
     with:
       # A scheduled run has no inputs, so it tests dev without submissions.
       environment: ${{ inputs.environment || 'dev' }}
-      include-submissions: ${{ inputs.include-submissions == true }}
+      submit-to-icm: ${{ inputs.submit-to-icm == true }}
       artifact-name: e2e-integration-${{ inputs.environment || 'dev' }}
       retention-days: 14

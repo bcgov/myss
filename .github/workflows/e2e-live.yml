@@ -11,8 +11,8 @@ on:
         description: dev or test
         type: string
         required: true
-      include-submissions:
-        description: Include the @submits scenarios and let their submissions through to ICM
+      submit-to-icm:
+        description: Run only the scenarios tagged @live-submit, which file real service requests in ICM
         type: boolean
         default: false
       artifact-name:
@@ -84,7 +84,7 @@ jobs:
           MYSS_E2E_LIVE_API: "1"
           E2E_BASE_URL: https://myss-webclient-e07f31-${{ inputs.environment }}.apps.gold.devops.gov.bc.ca
           # Only "1" lets submissions through (e2e/support/runMode.ts).
-          MYSS_E2E_LIVE_SUBMIT: ${{ inputs.include-submissions && '1' || '' }}
+          MYSS_E2E_LIVE_SUBMIT: ${{ inputs.submit-to-icm && '1' || '' }}
 
       - name: Upload reports
         if: always()

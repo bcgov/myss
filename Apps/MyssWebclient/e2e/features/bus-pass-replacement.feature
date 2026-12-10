@@ -11,7 +11,7 @@ Feature: Request Replacement Bus Pass
     Given I open the bus pass request page
     And I choose the replacement service
 
-  @RP1 @RP3 @submits
+  @RP1 @RP3 @submits @live-submit
   Scenario: Successfully request a replacement bus pass
     This also covers "Submit replacement request", which describes the same journey.
 

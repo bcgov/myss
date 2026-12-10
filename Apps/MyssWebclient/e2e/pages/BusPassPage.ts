@@ -1,10 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { BUS_PASS_FORM_ID, type BusPassApi } from "../support/busPassApi";
+import { BUS_PASS_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
+import type { BusPassApi } from "../support/busPassApi";
 import type { Address } from "../support/busPassClient";
 import { escapeRegExp, fieldName } from "./fieldName";
 
-export const BUS_PASS_ROUTE = "/buspass";
+const BUS_PASS_ROUTE = "/buspass";
 
 const FORM_SPEC_PATH = /\/v1\/forms\/[^/]+\/spec$/;
 const FORM_SPEC_TIMEOUT_MS = 15_000;
@@ -126,9 +127,9 @@ export class BusPassPage {
       this.page.goto(BUS_PASS_ROUTE),
     ]);
     const specPath = new URL(specRequest.url()).pathname;
-    if (!specPath.endsWith(`/v1/forms/${BUS_PASS_FORM_ID}/spec`)) {
+    if (!specPath.endsWith(`/v1/forms/${BUS_PASS_FORM_SPEC_ID}/spec`)) {
       throw new Error(
-        `${BUS_PASS_ROUTE} read the form spec at ${specPath}, not the ${BUS_PASS_FORM_ID} form these scenarios test.`,
+        `${BUS_PASS_ROUTE} read the form spec at ${specPath}, not the ${BUS_PASS_FORM_SPEC_ID} form these scenarios test.`,
       );
     }
     await expect(this.question(Question.serviceRequestType)).toBeVisible();
@@ -213,10 +214,14 @@ export class BusPassPage {
     const group = this.page.getByRole("group", {
       name: fieldName(Question.dateOfBirth),
     });
-    await group.getByRole("button", { name: /Month/ }).click();
-    await this.page
-      .getByRole("option", { name: date.month, exact: true })
-      .click();
+    const month = group.getByRole("button", { name: /Month/ });
+    await expect(async () => {
+      await month.click();
+      await this.page
+        .getByRole("option", { name: date.month, exact: true })
+        .click({ timeout: 2_000 });
+      await expect(month).toContainText(date.month, { timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
     await this.enter(group.getByRole("textbox", { name: "Day" }), date.day);
     await this.enter(group.getByRole("textbox", { name: "Year" }), date.year);
   }
@@ -252,13 +257,14 @@ export class BusPassPage {
    * Types the street and chooses Canada Post's suggestion for it in the
    * address's city, in any case (Canada Post may answer in capitals). A
    * building with several units is listed as one entry that opens a list of
-   * its units, so a suggestion is chosen until the city is filled in.
+   * its units, so a suggestion is chosen until the city is filled in. The
+   * street is typed again if a validation redraw has dropped it.
    */
   async chooseAddressSuggestion(
     kind: AddressKind,
     address: Address,
   ): Promise<void> {
-    await this.addressField(Question.street, kind).fill(address.street);
+    const street = this.addressField(Question.street, kind);
     const suggestion = this.page
       .getByRole("option", {
         name: new RegExp(
@@ -270,6 +276,10 @@ export class BusPassPage {
     const city = this.addressField(Question.city, kind);
     await expect(async () => {
       if ((await city.inputValue()) === "") {
+        const typed = (await street.inputValue()).toLowerCase();
+        if (!typed.includes(address.street.toLowerCase())) {
+          await street.fill(address.street);
+        }
         await suggestion.click({ timeout: 5_000 });
       }
       await expect(city).not.toHaveValue("", { timeout: 2_000 });

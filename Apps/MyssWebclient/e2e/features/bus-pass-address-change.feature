@@ -11,7 +11,7 @@ Feature: Update Mailing Address for Existing Bus Pass Program Clients
     Given I open the bus pass request page
     And I choose the address change service
 
-  @AC1 @submits
+  @AC1 @submits @live-submit
   Scenario: Submit an address change request successfully
     When I enter my personal details
     And I enter my residential address

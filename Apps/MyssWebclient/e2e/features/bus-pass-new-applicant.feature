@@ -20,7 +20,7 @@ Feature: Submit a Bus Pass Request
     And I see the section "Enter your address information"
     And I do not see the replacement cost note
 
-  @NA2 @submits
+  @NA2 @submits @live-submit
   Scenario: Complete the application successfully
     The form is a single page, so there are no sections to move through.
 

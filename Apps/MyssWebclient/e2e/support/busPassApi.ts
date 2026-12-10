@@ -17,8 +17,6 @@ import { latestSeededSpec } from "./seededForms";
 // and a submission is blocked unless MYSS_E2E_LIVE_SUBMIT=1: every accepted
 // one files a service request in ICM.
 
-/** The form these scenarios test. */
-export const BUS_PASS_FORM_ID = BUS_PASS_FORM_SPEC_ID;
 const SUBMIT_PATH = "/v1/bus-pass/submissions";
 
 /** `/buspass` serves this form when only its own flag is on. */
@@ -131,12 +129,14 @@ export class BusPassApi {
     const page = this.page;
 
     await stubAppShell(page, BUS_PASS_FEATURES);
-    await page.route(`**/v1/forms/${BUS_PASS_FORM_ID}/spec`, (route) =>
-      route.fulfill({ json: { payload: latestSeededSpec(BUS_PASS_FORM_ID) } }),
+    await page.route(`**/v1/forms/${BUS_PASS_FORM_SPEC_ID}/spec`, (route) =>
+      route.fulfill({
+        json: { payload: latestSeededSpec(BUS_PASS_FORM_SPEC_ID) },
+      }),
     );
     // No published message, so the page shows its built-in confirmation.
     await page.route(
-      `**/v1/forms/${BUS_PASS_FORM_ID}/messages/confirmation`,
+      `**/v1/forms/${BUS_PASS_FORM_SPEC_ID}/messages/confirmation`,
       (route) => route.fulfill({ status: 404 }),
     );
     await page.route(`**${SUBMIT_PATH}`, (route) => {
@@ -145,7 +145,7 @@ export class BusPassApi {
         json: {
           payload: {
             submissionId: "00000000-0000-4000-8000-000000000001",
-            formSpecId: BUS_PASS_FORM_ID,
+            formSpecId: BUS_PASS_FORM_SPEC_ID,
             formSpecVersion: sent.formSpecVersion,
             referenceNumber: STUB_REFERENCE_NUMBER,
             outcome: "Accepted",

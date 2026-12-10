@@ -54,6 +54,17 @@ function anyCase(text: string): RegExp {
   return new RegExp(`^${escapeRegExp(text)}$`, "i");
 }
 
+/** A step pattern's group matching one of `names`, for a step parameter. */
+function oneOf(names: readonly string[]): string {
+  return `(${names.map(escapeRegExp).join("|")})`;
+}
+
+const serviceName = oneOf(Object.keys(ServiceRequest));
+const categoryName = oneOf(Object.keys(EligibilityCategory));
+const noteName = oneOf(Object.keys(notes));
+const addressKind = oneOf(Object.keys(addressAnswerKeys));
+const addressPart = oneOf(Object.keys(addressLabels));
+
 // --- Getting there ---------------------------------------------------------
 
 // The busPass fixture installs the stubs (none in a live run) before this runs.
@@ -64,7 +75,7 @@ Given("I open the bus pass request page", async ({ busPass }) => {
 // --- What the form shows ---------------------------------------------------
 
 When(
-  /^I choose the (new applicant|address change|replacement) service$/,
+  new RegExp(`^I choose the ${serviceName} service$`),
   async ({ busPass }, name: ServiceRequestName) => {
     await busPass.chooseService(name);
   },
@@ -75,7 +86,7 @@ Then("I see the section {string}", async ({ busPass }, name: string) => {
 });
 
 Then(
-  /^I (see|do not see) the (eligibility criteria|replacement cost|band office documentation) note$/,
+  new RegExp(`^I (see|do not see) the ${noteName} note$`),
   async ({ busPass }, seen: string, name: keyof typeof notes) => {
     const note = busPass.note(notes[name]);
     if (seen === "see") {
@@ -90,10 +101,6 @@ Then("I am told {string}", async ({ busPass }, text: string) => {
   await expect(
     busPass.text(text).filter({ visible: true }).first(),
   ).toBeVisible();
-});
-
-Then("I am not told {string}", async ({ busPass }, text: string) => {
-  await expect(busPass.text(text).filter({ visible: true })).toHaveCount(0);
 });
 
 Then(
@@ -114,7 +121,7 @@ When("I confirm I have read the eligibility criteria", async ({ busPass }) => {
 });
 
 When(
-  /^I choose the eligibility category "(over 65|First Nations reserve|neither)"$/,
+  new RegExp(`^I choose the eligibility category "${categoryName}"$`),
   async ({ busPass }, name: EligibilityCategoryName) => {
     await busPass.chooseEligibilityCategory(name);
   },
@@ -132,14 +139,14 @@ When("I enter my personal details", async ({ busPass }) => {
 });
 
 When(
-  /^I enter my (residential|mailing) address$/,
+  new RegExp(`^I enter my ${addressKind} address$`),
   async ({ busPass }, kind: AddressKind) => {
     await busPass.enterAddress(kind, clientAddress(kind));
   },
 );
 
 When(
-  /^I enter the (residential|mailing) (street|city|province|postal code) "([^"]*)"$/,
+  new RegExp(`^I enter the ${addressKind} ${addressPart} "([^"]*)"$`),
   async (
     { busPass },
     kind: AddressKind,
@@ -151,7 +158,7 @@ When(
 );
 
 When(
-  /^I leave the (residential|mailing) (street|city|province|postal code) blank$/,
+  new RegExp(`^I leave the ${addressKind} ${addressPart} blank$`),
   async ({ busPass }, kind: AddressKind, part: keyof typeof addressLabels) => {
     await busPass.enter(busPass.addressField(addressLabels[part], kind), "");
   },
@@ -229,7 +236,7 @@ Then("no request is sent", async ({ busPass, busPassApi }) => {
 });
 
 Then(
-  /^the request sent is for the (new applicant|address change|replacement) service$/,
+  new RegExp(`^the request sent is for the ${serviceName} service$`),
   async ({ busPassApi }, name: ServiceRequestName) => {
     const sent = await busPassApi.lastSent();
     expect(sent.answers.serviceRequestType).toBe(ServiceRequest[name].value);
@@ -249,7 +256,9 @@ Then("the request sent carries my personal details", async ({ busPassApi }) => {
 });
 
 Then(
-  /^the request sent carries my eligibility answers for "(over 65|First Nations reserve|neither)"$/,
+  new RegExp(
+    `^the request sent carries my eligibility answers for "${categoryName}"$`,
+  ),
   async ({ busPassApi }, name: EligibilityCategoryName) => {
     const sent = await busPassApi.lastSent();
     expect(sent.answers).toMatchObject({
@@ -260,7 +269,7 @@ Then(
 );
 
 Then(
-  /^the request sent carries my (residential|mailing) address$/,
+  new RegExp(`^the request sent carries my ${addressKind} address$`),
   async ({ busPassApi }, kind: AddressKind) => {
     const sent = await busPassApi.lastSent();
     const keys = addressAnswerKeys[kind];

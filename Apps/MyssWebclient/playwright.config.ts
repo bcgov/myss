@@ -19,17 +19,23 @@ const testDir = defineBddConfig({
 // Its own port so a developer's `npm run dev` on 5173 is left alone.
 const PORT = 5174;
 
-// E2E_BASE_URL points the scenarios at a deployed webclient instead (the
-// nightly integration run, .github/workflows/e2e-integration.yml): no local
-// server is started, and with MYSS_E2E_LIVE_API=1 nothing is stubbed, so the
+// E2E_BASE_URL points the scenarios at a deployed webclient instead
+// (.github/workflows/e2e-live.yml): no local server is started, and with MYSS_E2E_LIVE_API=1 nothing is stubbed, so the
 // deployed config.js, API and content are what the scenarios exercise.
 const liveBaseUrl = process.env.E2E_BASE_URL;
 const submitsToIcm = isLiveApi() && isLiveSubmitAllowed();
 
 export default defineConfig({
   testDir,
-  // A live run leaves out the scenarios that submit unless it may submit.
+  // A live run leaves out the scenarios that submit. Only a run started by hand
+  // with MYSS_E2E_LIVE_SUBMIT=1 submits, and it runs nothing but the one
+  // scenario per journey tagged @live-submit, one at a time: each files a
+  // service request in ICM, and the API takes five a minute from one address.
+  grep: submitsToIcm ? /@live-submit/ : undefined,
   grepInvert: isLiveApi() && !submitsToIcm ? /@submits/ : undefined,
+  workers: submitsToIcm ? 1 : undefined,
+  // ICM may take up to a minute to answer a submission.
+  timeout: submitsToIcm ? 120_000 : undefined,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   // A retried submission would file another service request in ICM.

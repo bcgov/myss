@@ -53,7 +53,6 @@ export const busPassClient = {
   // 555-01xx numbers are reserved for fiction; the field shows and sends them formatted.
   phone: "2505550100",
   phoneShown: "(250) 555-0100",
-  email: "myss-e2e@example.com",
   residentialAddress,
   mailingAddress,
 };

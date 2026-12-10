@@ -28,17 +28,29 @@ e2e/
   loads a form other than `bc-bus-pass`. Every scenario uses the one fictitious
   client in `support/busPassClient.ts`.
 
-Two tags mark what a scenario does:
+Some of the analyst's bus pass scenarios are deliberately not automated, so
+their ids are missing from the features: NA5, NA6, NA14, AC10 and RP6, and the
+document parts of NA4 and NA9, describe document upload and automatic saving,
+which the form does not have; NA8 needs a review page the form does not have
+yet; and NA12 and AC8, on data protection, are covered by the privacy impact
+assessment.
+
+Three tags mark what a scenario does:
 
 - `@submits`: the scenario presses Submit and expects the request to be
   accepted. In the stubbed run the stub accepts it. A live run leaves these
   scenarios out, and the browser blocks every bus pass submission, unless
   `MYSS_E2E_LIVE_SUBMIT=1` is set (`playwright.config.ts`,
   `support/busPassApi.ts`). A submitting scenario without the tag still never
-  reaches ICM in a live run, and fails if it waits for the answer. Each
-  submission a live run lets through files a real service request in ICM, so
-  set `MYSS_E2E_LIVE_SUBMIT=1`, or select _Include the scenarios that submit_
-  in a manual integration run, only after telling the ICM team.
+  reaches ICM in a live run, and fails if it waits for the answer.
+- `@live-submit`: no scheduled or automatic run ever submits. Only a live run
+  started by hand with `MYSS_E2E_LIVE_SUBMIT=1` does, and it runs nothing but
+  these, the one submitting scenario per journey, one at a time, without
+  retries and with two minutes each, since ICM may take a minute to answer.
+  Such a run files exactly three real service requests in ICM, within the
+  API's limit of five a minute from one address. Set it, or select _Run only
+  the three scenarios that submit_ in a manual integration run, only after
+  telling the ICM team.
 - `@a11y`: the scenario checks accessibility. In the bus pass features it has
   a step that checks the page with axe's automated WCAG 2.1 A and AA rules
   (`support/accessibility.ts`); in the estimator it checks that focus moves
@@ -87,9 +99,8 @@ and its first retry records a trace: the page at each step, with its network
 requests and console messages.
 
 `CI=1 npm run test:e2e` runs as CI does: it retries a failure twice and
-starts its own Vite server, failing if port 5174 is taken. A live run that
-may submit is never retried, since a retried submission would file another
-service request in ICM.
+starts its own Vite server, failing if port 5174 is taken. The run started by
+hand to submit is never retried (see `@live-submit`).
 
 To read a run's artifact, download and unzip it and open
 `e2e-report/index.html`, or `playwright-report/index.html`, in a browser.
@@ -119,9 +130,9 @@ detail if one does not. Two workflows use it:
 
 - **Nightly and by hand:** `.github/workflows/e2e-integration.yml` tests dev
   every day at 10:00 UTC (03:00 in British Columbia). From the Actions tab
-  ("Run workflow") it tests `dev` or `test`. Selecting _Include the scenarios
-  that submit_ sets `MYSS_E2E_LIVE_SUBMIT=1` for that run only; tell the ICM
-  team first. Its artifact, `e2e-integration-<environment>`, is kept for 14
+  ("Run workflow") it tests `dev` or `test`. Selecting _Run only the three
+  scenarios that submit_ sets `MYSS_E2E_LIVE_SUBMIT=1` for that run, which
+  then runs only the `@live-submit` scenarios; tell the ICM team first. Its artifact, `e2e-integration-<environment>`, is kept for 14
   days.
 - **After each deployment to dev:** `.github/workflows/e2e-dev-deploy.yml`
   starts on every push to `dev`. It works out which apps the push builds
