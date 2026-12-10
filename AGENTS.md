@@ -158,7 +158,8 @@ CI (`.github/workflows/tests-dev.yml`, on PRs into `dev` and daily) runs a Trivy
 scan; the API, form spec, shared API library (MyssCommon), admin API, ICM client and ICM
 middleware tests; MyssContent's build and `test:coverage`; `npm run test:coverage` (both
 suites) for each npm workspace (MyssFormio, MyssWebCommon, MyssWebclient,
-MyssAdminWebclient); and the SonarQube Cloud analyses. `dev` is the main branch.
+MyssAdminWebclient); the webclient's Gherkin scenarios, stubbed (`npm run test:e2e`);
+and the SonarQube Cloud analyses. `dev` is the main branch.
 
 After changing an API contract, regenerate the typed client: with the API running,
 `cd Apps/MyssWebclient && npm run generate:schema` (writes `src/api/generated/`, never

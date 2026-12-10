@@ -5,7 +5,7 @@ on:
     branches:
       - dev
   schedule:
-    - cron: "0 8 * * *" # Daily at midnight PST
+    - cron: "0 8 * * *" # Daily at 01:00 in British Columbia (UTC-7)
 
 permissions:
   contents: read
@@ -182,6 +182,51 @@ jobs:
           name: webclient-coverage-${{ matrix.workspace }}
           path: Apps/${{ matrix.workspace }}/coverage/lcov.info
           retention-days: 1
+
+  e2e-stubbed:
+    name: E2E scenarios (stubbed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Runs the webclient's Gherkin scenarios (Apps/MyssWebclient/e2e) against
+    # the app served by Vite, with the API answered from the seed and the
+    # Canada Post lookup stubbed.
+    defaults:
+      run:
+        working-directory: Apps
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Apps/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Playwright strips types without checking them.
+      - name: Typecheck scenarios
+        run: npm run typecheck:e2e --workspace MyssWebclient
+
+      - name: Run scenarios
+        run: npm run test:e2e --workspace MyssWebclient
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-stubbed
+          path: |
+            Apps/MyssWebclient/playwright-report
+            Apps/MyssWebclient/e2e-report
+          retention-days: 14
 
   sonarcloud-api:
     name: SonarQube Cloud - MySS API
