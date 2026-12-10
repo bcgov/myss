@@ -24,14 +24,16 @@ const PORT = 5174;
 // server is started, and with MYSS_E2E_LIVE_API=1 nothing is stubbed, so the
 // deployed config.js, API and content are what the scenarios exercise.
 const liveBaseUrl = process.env.E2E_BASE_URL;
+const submitsToIcm = isLiveApi() && isLiveSubmitAllowed();
 
 export default defineConfig({
   testDir,
   // A live run leaves out the scenarios that submit unless it may submit.
-  grepInvert: isLiveApi() && !isLiveSubmitAllowed() ? /@submits/ : undefined,
+  grepInvert: isLiveApi() && !submitsToIcm ? /@submits/ : undefined,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  // A retried submission would file another service request in ICM.
+  retries: process.env.CI && !submitsToIcm ? 2 : 0,
   reporter: [
     ["list"],
     ["html", { open: "never", outputFolder: "playwright-report" }],

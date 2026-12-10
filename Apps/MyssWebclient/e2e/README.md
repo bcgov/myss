@@ -37,8 +37,8 @@ Two tags mark what a scenario does:
   `support/busPassApi.ts`). A submitting scenario without the tag still never
   reaches ICM in a live run, and fails if it waits for the answer. Each
   submission a live run lets through files a real service request in ICM, so
-  set `MYSS_E2E_LIVE_SUBMIT=1` only on a run started by hand, after telling
-  the ICM team.
+  set `MYSS_E2E_LIVE_SUBMIT=1`, or select _Include the scenarios that submit_
+  in a manual integration run, only after telling the ICM team.
 - `@a11y`: the scenario checks accessibility. In the bus pass features it has
   a step that checks the page with axe's automated WCAG 2.1 A and AA rules
   (`support/accessibility.ts`); in the estimator it checks that focus moves
@@ -87,7 +87,9 @@ and its first retry records a trace: the page at each step, with its network
 requests and console messages.
 
 `CI=1 npm run test:e2e` runs as CI does: it retries a failure twice and
-starts its own Vite server, failing if port 5174 is taken.
+starts its own Vite server, failing if port 5174 is taken. A live run that
+may submit is never retried, since a retried submission would file another
+service request in ICM.
 
 To read a run's artifact, download and unzip it and open
 `e2e-report/index.html`, or `playwright-report/index.html`, in a browser.
@@ -105,15 +107,41 @@ Reports). A scenario that fails on every attempt fails the pull request's
 checks; one that passes on a retry is reported as flaky. The run's artifact,
 `e2e-stubbed`, holds `playwright-report` and `e2e-report` for 14 days.
 
-## Nightly integration run
+## Runs against a deployed environment
 
-`.github/workflows/e2e-integration.yml` runs the same scenarios against a
-deployed environment every day at 10:00 UTC (03:00 in British Columbia), and
-on demand from the Actions tab ("Run workflow", choosing `dev` or `test`). It
-sets `MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the environment's webclient
-route, so no Vite server is started and nothing is stubbed: the deployed
-`config.js`, MyssApi, MyssContent and the Canada Post lookup are what the
-scenarios exercise. Reproduce a run locally with:
+`.github/workflows/e2e-live.yml` runs the same scenarios against a deployed
+environment. It sets `MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the
+environment's webclient route, so no Vite server is started and nothing is
+stubbed: the deployed `config.js`, MyssApi, MyssContent and the Canada Post
+lookup are what the scenarios exercise. It first waits up to five minutes for
+the webclient and `/v1/features` to answer 200, and fails with the connection
+detail if one does not. Two workflows use it:
+
+- **Nightly and by hand:** `.github/workflows/e2e-integration.yml` tests dev
+  every day at 10:00 UTC (03:00 in British Columbia). From the Actions tab
+  ("Run workflow") it tests `dev` or `test`. Selecting _Include the scenarios
+  that submit_ sets `MYSS_E2E_LIVE_SUBMIT=1` for that run only; tell the ICM
+  team first. Its artifact, `e2e-integration-<environment>`, is kept for 14
+  days.
+- **After each deployment to dev:** `.github/workflows/e2e-dev-deploy.yml`
+  starts on every push to `dev`. It works out which apps the push builds
+  (`.github/scripts/release.sh latest`). If none, it reports "Nothing
+  deployed" and runs no scenario. Otherwise it waits until Tekton has built
+  and deployed those apps, and until other builds started in the last hour
+  have finished (`.github/scripts/wait-for-dev-builds.sh`), then runs the
+  scenarios against dev, without submissions. It fails without running them
+  if a build of the commit fails, naming the failed task, or if an expected
+  build has not started within five minutes. If a newer push's builds have
+  started by then, it leaves the test to that push's run, which tests the
+  newer code. If other builds are still running after 30 minutes, it warns
+  and tests anyway. Its artifact, `e2e-dev-deploy`, is kept for 30 days. The wait reads Tekton's
+  PipelineRuns with a read-only token, `OPENSHIFT_WATCH_TOKEN` in the
+  `dev-e2e` GitHub environment, which only `dev` may use. It can also be run
+  by hand on `dev` for a recent commit on `dev` whose PipelineRuns still
+  exist; the scenarios then test whatever dev runs at the time.
+
+A failed run after a deployment marks the pushed commit as failed. Reproduce
+a run locally with:
 
 ```bash
 MYSS_E2E_LIVE_API=1 \

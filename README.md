@@ -155,7 +155,8 @@ compose Postgres.
   port 5174, with the API answered from the Strapi seed. `npm run
   test:e2e:report` opens the last run; `MYSS_E2E_LIVE_API=1` runs the same
   scenarios against the configured API instead. CI runs them stubbed on every
-  pull request into `dev`. See `Apps/MyssWebclient/e2e/README.md`.
+  pull request into `dev`, and against dev every night and after each
+  deployment. See `Apps/MyssWebclient/e2e/README.md`.
 
 ## SonarQube Cloud
 
