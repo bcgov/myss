@@ -25,7 +25,7 @@ namespace Myss.AdminApi.Controllers
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}/EligibilityRates")]
     [ApiController]
-    [Authorize(Policy = MyssPolicies.AdminIdir)]
+    [Authorize(Policy = MyssPolicies.AdminWithIdir)]
     public class EligibilityRatesController : ControllerBase
     {
         private readonly ILogger<EligibilityRatesController> _logger;

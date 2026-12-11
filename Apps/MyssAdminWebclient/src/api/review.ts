@@ -193,7 +193,7 @@ export interface ReviewAttachmentPayload {
   idPerson?: "Applicant" | "Partner" | null;
   idSlot?: "Primary" | "Secondary" | null;
   idTypeLabel?: string | null;
-  /** False for an ID document when the caller lacks the AO or REVIEWER role. */
+  /** False for an ID document when the caller lacks the AO, REVIEWER or ADMIN role. */
   canDownload?: boolean;
 }
 

@@ -25,7 +25,7 @@ namespace Myss.AdminApi.Controllers
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}")]
     [ApiController]
-    [Authorize(Policy = MyssPolicies.AdminIdir)]
+    [Authorize(Policy = MyssPolicies.AdminWithIdir)]
     public class FormMessagesController : ControllerBase
     {
         private readonly ILogger<FormMessagesController> _logger;

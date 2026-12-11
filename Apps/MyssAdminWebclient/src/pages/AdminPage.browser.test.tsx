@@ -10,6 +10,7 @@ const roles = vi.hoisted(
             roles: [],
             isLoading: false,
             canReview: false,
+            canManageForms: false,
             canReadIdDocuments: false,
         }) as Roles,
 );
@@ -31,10 +32,15 @@ function renderPage() {
 describe("AdminPage", () => {
     beforeEach(() => {
         roles.roles = [];
+        roles.isLoading = false;
         roles.canReview = false;
+        roles.canManageForms = false;
     });
 
-    it("links to form management", async () => {
+    it("links to form management for an administrator", async () => {
+        roles.roles = ["ADMIN"];
+        roles.canManageForms = true;
+
         const screen = await renderPage();
 
         await expect
@@ -75,10 +81,44 @@ describe("AdminPage", () => {
             .toHaveAttribute("href", "/support/clients");
     });
 
+    it("does not offer form management to a worker", async () => {
+        roles.roles = ["WORKER"];
+        roles.canReview = true;
+
+        const screen = await renderPage();
+
+        await expect
+            .element(screen.getByRole("link", { name: "Applications to review" }))
+            .toBeVisible();
+        await expect
+            .element(screen.getByText("Form management"))
+            .not.toBeInTheDocument();
+    });
+
+    it("explains that nothing is assigned to an IDIR user without a role", async () => {
+        const screen = await renderPage();
+
+        await expect
+            .element(screen.getByRole("status"))
+            .toHaveTextContent(/No administration function is assigned/);
+        await expect
+            .element(screen.getByText("Form management"))
+            .not.toBeInTheDocument();
+    });
+
+    it("does not say nothing is assigned while the roles are still loading", async () => {
+        roles.isLoading = true;
+
+        const screen = await renderPage();
+
+        await expect
+            .element(screen.getByText(/No administration function/))
+            .not.toBeInTheDocument();
+    });
+
     it("does not offer the review queue to an IDIR user without the worker role", async () => {
         const screen = await renderPage();
 
-        await expect.element(screen.getByText("Form management")).toBeVisible();
         await expect
             .element(screen.getByText("Applications to review"))
             .not.toBeInTheDocument();

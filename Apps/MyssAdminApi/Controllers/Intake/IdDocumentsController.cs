@@ -85,7 +85,7 @@ namespace Myss.AdminApi.Intake
         /// <param name="file">The file.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost]
-        [Authorize(Policy = MyssPolicies.ApplicantOverrideWithIdir)]
+        [Authorize(Policy = MyssPolicies.IdDocumentUploaderWithIdir)]
         [Consumes("multipart/form-data")]
         [Produces("application/json")]
         [RequestSizeLimit(TransportLimitBytes)]

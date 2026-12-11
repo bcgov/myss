@@ -12,9 +12,10 @@ adds what is specific to the admin app.
   keep a logout from silently signing the user back in.
   The session comes from the id token alone (`auth/useSession.ts`). Roles are
   asked for only where they matter: `auth/useRoles.ts` reads MyssAdminApi's
-  `/auth/me`, and `RequireWorker` (inside `RequireIdir`) gates the review pages
-  on WORKER or ADMIN. Authorization is the API's job (`AdminIdir`,
-  `WorkerWithIdir`); the app's checks only decide what to show.
+  `/auth/me`, `RequireWorker` (inside `RequireIdir`) gates the review pages on
+  WORKER or ADMIN, and `RequireAdmin` gates form management on ADMIN.
+  Authorization is the API's job (`AdminWithIdir`, `WorkerWithIdir`); the
+  app's checks only decide what to show.
 - **One API.** Every call goes to MyssAdminApi (`API_URL`) with
   `authHeaders()`. Do not call the citizen MyssApi from here.
 - **Form.io comes from `@myss/formio`** (`Apps/MyssFormio`), the same code the
@@ -68,6 +69,6 @@ form JSON dialog) · `widgets/formio/` (the form preview) ·
 `widgets/review/` (queue, application, history, notes, documents and their
 preview dialog) ·
 `widgets/workerOverride/` (the worker override form, drafts list and the ID documents
-panel, shown to the APPLICANT_OVERRIDE and REVIEWER roles; `useRoles().canReadIdDocuments`) ·
+panel, shown to the APPLICANT_OVERRIDE, REVIEWER and ADMIN roles; `useRoles().canReadIdDocuments`) ·
 `widgets/support/` (the client search) ·
 `constants.ts` (runtime config).

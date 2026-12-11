@@ -35,7 +35,7 @@ export function idDocumentRefusal(
 ): string {
   if (keyword && REFUSALS[keyword]) return REFUSALS[keyword];
   if (status === 403)
-    return "You need the Applicant Override role to upload ID documents.";
+    return "You need the Applicant Override or administrator role to upload ID documents.";
   return "The file could not be uploaded. Try again.";
 }
 

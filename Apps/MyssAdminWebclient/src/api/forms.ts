@@ -98,7 +98,7 @@ export class FormLoadError extends Error {
   }
 }
 
-// The endpoints behind MyssAdminApi's `AdminIdir` policy. A 409 or 422 from a
+// The endpoints behind MyssAdminApi's `AdminWithIdir` policy. A 409 or 422 from a
 // write carries the full error collection, surfaced as a typed
 // SpecRejectedError.
 

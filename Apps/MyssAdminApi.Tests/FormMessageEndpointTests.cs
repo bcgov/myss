@@ -51,7 +51,9 @@ namespace Myss.AdminApi.Tests
         [InlineData("alice")]
         [InlineData("bceid")]
         [InlineData("workernoidir")]
-        public async Task ACallerWithoutAnIdirIdentity_Is403_OnEveryRoute(string persona)
+        [InlineData("worker")]
+        [InlineData("idironly")]
+        public async Task ACallerWithoutTheAdminRoleAndAnIdirIdentity_Is403_OnEveryRoute(string persona)
         {
             HttpClient client = Client();
 
@@ -65,12 +67,11 @@ namespace Myss.AdminApi.Tests
             Assert.Empty(_provider.Creates);
         }
 
-        [Theory]
-        [InlineData("admin", "MADMIN")]
-        [InlineData("worker", "MWORKER")]
-        public async Task AnIdirUser_SavesTheMessage_AndIsRecordedAsItsAuthor(string persona, string idirUsername)
+        [Fact]
+        public async Task AnAdmin_SavesTheMessage_AndIsRecordedAsItsAuthor()
         {
-            using HttpResponseMessage response = await Client().SendAsync(Post(Valid(basedOn: null), persona));
+            const string idirUsername = "MADMIN";
+            using HttpResponseMessage response = await Client().SendAsync(Post(Valid(basedOn: null), "admin"));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             JsonElement current = (await Payload(response)).GetProperty("current");
@@ -80,12 +81,12 @@ namespace Myss.AdminApi.Tests
         }
 
         [Fact]
-        public async Task AnIdirUser_ReadsTheLiveMessageAndTheHistory()
+        public async Task AnAdmin_ReadsTheLiveMessageAndTheHistory()
         {
             _provider.Seed();
             _provider.Seed("JSMITH");
 
-            using HttpResponseMessage response = await Client().SendAsync(Get("worker"));
+            using HttpResponseMessage response = await Client().SendAsync(Get("admin"));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             JsonElement payload = await Payload(response);
@@ -153,12 +154,12 @@ namespace Myss.AdminApi.Tests
         }
 
         [Fact]
-        public async Task AnIdirUser_ListsTheDefinedMessages_WithTheirLastChange()
+        public async Task AnAdmin_ListsTheDefinedMessages_WithTheirLastChange()
         {
             _provider.Seed();
             _provider.Seed("JSMITH");
 
-            using HttpResponseMessage response = await Client().SendAsync(Get("worker", ListPath));
+            using HttpResponseMessage response = await Client().SendAsync(Get("admin", ListPath));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             JsonElement summary = Assert.Single(

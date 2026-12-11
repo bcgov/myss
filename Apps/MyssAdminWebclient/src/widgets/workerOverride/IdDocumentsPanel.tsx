@@ -20,10 +20,11 @@ import styles from "./IdDocumentsPanel.module.css";
 
 // The ID documents panel of a worker override application, draft or
 // submitted: a Primary ID and a Secondary ID slot for the applicant and for
-// their partner, if they have one. An Applicant Override (AO) worker picks the
-// ID type, then the file; a file already in the slot is replaced (the API
-// keeps it as superseded). Reviewers see the files and download them. The
-// API decides who may do what; this only chooses what to show.
+// their partner, if they have one. An Applicant Override (AO) worker or an
+// administrator picks the ID type, then the file; a file already in the slot
+// is replaced (the API keeps it as superseded). Reviewers see the files and
+// download them. The API decides who may do what; this only chooses what to
+// show.
 
 const PEOPLE: { person: IdDocumentPerson; heading: string; hint?: string }[] = [
   { person: "Applicant", heading: "Applicant" },

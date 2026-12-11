@@ -18,8 +18,8 @@ namespace Myss.AdminApi.Controllers
     /// The staff reads of stored form submissions, moved from MyssApi with the
     /// rest of the worker side. Same routes as before, under <c>v1/forms</c> beside
     /// the form editor's <see cref="FormsController"/>, but a separate controller:
-    /// the editor is open to any IDIR user (AdminIdir), while submissions hold
-    /// citizens' answers and need the WORKER or ADMIN role as well (WorkerWithIdir).
+    /// the editor needs the ADMIN role (AdminWithIdir), while submissions hold
+    /// citizens' answers and need the WORKER or ADMIN role (WorkerWithIdir).
     /// </summary>
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}/forms")]

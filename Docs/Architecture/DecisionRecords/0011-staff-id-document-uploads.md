@@ -72,7 +72,8 @@ Superseded files:
 - **Roles:** `APPLICANT_OVERRIDE` (upload and download) and `REVIEWER` (download), each
   held with `WORKER`. `RoleCalculator` strips both from citizen sign-ins, like `WORKER`.
   ID documents are listed to every worker on the review screen, but downloading one there
-  takes one of the two roles.
+  takes one of the two roles. *Amended 2026-12-11:* `ADMIN` may also upload and download
+  (see Amendments below).
 
 ## Consequences
 
@@ -87,3 +88,12 @@ Superseded files:
 - The ID type lists (`IdDocumentTypes`) are a starting set to confirm with the business area.
 - Still open: what happens to rejected or long-quarantined files (the "files that fail
   scanning" follow-up story).
+
+## Amendments
+
+- **2026-12-11 — `ADMIN` may upload and download ID documents.** The team decided that the
+  `ADMIN` role has access to every function of the admin site for now, ID documents
+  included. `IdDocumentRoles.Upload` is `APPLICANT_OVERRIDE` or `ADMIN`, and
+  `IdDocumentRoles.Read` is `APPLICANT_OVERRIDE`, `REVIEWER` or `ADMIN`. The upload policy is
+  renamed `IdDocumentUploaderWithIdir` to match. Every upload and download is still audited
+  under the caller's IDIR.

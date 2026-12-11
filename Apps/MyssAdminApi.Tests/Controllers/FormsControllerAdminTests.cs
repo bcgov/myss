@@ -338,9 +338,9 @@ namespace Myss.AdminApi.Tests.Controllers
         [InlineData(nameof(FormsController.GetVersion))]
         [InlineData(nameof(FormsController.SaveDraft))]
         [InlineData(nameof(FormsController.Publish))]
-        public void AdminActionsRequireTheAdminIdirPolicy(string actionName)
+        public void AdminActionsRequireTheAdminWithIdirPolicy(string actionName)
         {
-            // #5: guard against [Authorize(Policy = AdminIdir)] being removed or mistyped
+            // #5: guard against [Authorize(Policy = AdminWithIdir)] being removed or mistyped
             // - direct-call tests alone would not catch that. The policy sits on the
             // controller, so no action may opt out with [AllowAnonymous].
             var method = typeof(FormsController).GetMethod(actionName);
@@ -348,7 +348,7 @@ namespace Myss.AdminApi.Tests.Controllers
             var policies = method!.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
                 .Concat(typeof(FormsController).GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true))
                 .Cast<AuthorizeAttribute>();
-            Assert.Contains(policies, a => a.Policy == MyssPolicies.AdminIdir);
+            Assert.Contains(policies, a => a.Policy == MyssPolicies.AdminWithIdir);
             Assert.Empty(method.GetCustomAttributes(typeof(AllowAnonymousAttribute), inherit: true));
         }
         private FormsController NewController() =>

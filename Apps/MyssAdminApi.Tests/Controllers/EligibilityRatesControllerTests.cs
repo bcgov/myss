@@ -98,14 +98,14 @@ namespace Myss.AdminApi.Tests.Controllers
         }
 
         [Fact]
-        public void TheController_RequiresTheAdminIdirPolicy_AndNothingAllowsAnonymous()
+        public void TheController_RequiresTheAdminWithIdirPolicy_AndNothingAllowsAnonymous()
         {
             // Direct calls skip authorization, so only the attributes show the endpoint is protected.
             Type controller = typeof(EligibilityRatesController);
 
             Assert.Contains(
                 controller.GetCustomAttributes<AuthorizeAttribute>(inherit: true),
-                attribute => attribute.Policy == MyssPolicies.AdminIdir);
+                attribute => attribute.Policy == MyssPolicies.AdminWithIdir);
             Assert.Empty(controller.GetCustomAttributes<AllowAnonymousAttribute>(inherit: true));
             Assert.All(
                 controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),

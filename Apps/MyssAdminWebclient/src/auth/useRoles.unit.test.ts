@@ -29,6 +29,7 @@ describe("useRoles", () => {
             roles: [],
             isLoading: true,
             canReview: false,
+            canManageForms: false,
             canReadIdDocuments: false,
         });
     });
@@ -43,6 +44,17 @@ describe("useRoles", () => {
         state.me = { data: { roles: [role] }, isPending: false };
 
         expect(useRoles().canReview).toBe(true);
+    });
+
+    it("lets only ADMIN manage forms, as the API's AdminWithIdir policy does", () => {
+        state.me = { data: { roles: ["ADMIN"] }, isPending: false };
+        expect(useRoles().canManageForms).toBe(true);
+
+        state.me = { data: { roles: ["WORKER"] }, isPending: false };
+        expect(useRoles().canManageForms).toBe(false);
+
+        state.me = { data: { roles: [] }, isPending: false };
+        expect(useRoles().canManageForms).toBe(false);
     });
 
     it("does not let CLIENT, or no role, review", () => {
@@ -62,8 +74,14 @@ describe("useRoles", () => {
         },
     );
 
-    it.each([["WORKER"], ["ADMIN"]])("does not let a plain %s open ID documents", (role) => {
-        state.me = { data: { roles: [role] }, isPending: false };
+    it("lets ADMIN open ID documents on its own", () => {
+        state.me = { data: { roles: ["ADMIN"] }, isPending: false };
+
+        expect(useRoles().canReadIdDocuments).toBe(true);
+    });
+
+    it("does not let a plain WORKER open ID documents", () => {
+        state.me = { data: { roles: ["WORKER"] }, isPending: false };
 
         expect(useRoles().canReadIdDocuments).toBe(false);
     });
