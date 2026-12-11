@@ -19,8 +19,8 @@ namespace Myss.AdminApi.Controllers
     using Myss.FormSpec;
 
     /// <summary>
-    /// The form message editor's endpoints, for IDIR staff only: list the defined
-    /// messages, read one message's live texts and history, and save a new version.
+    /// The form message editor's endpoints, for the ADMIN role with an IDIR identity: list
+    /// the defined messages, read one message's live texts and history, and save a new version.
     /// </summary>
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}")]

@@ -11,7 +11,8 @@ import { API_URL } from "@/constants";
 // The form message editor's calls to MyssAdminApi: list the defined messages
 // with their last change, read one message with its history, and save a new
 // version (GET /v1/form-messages, GET and POST
-// /v1/forms/{formSpecId}/messages/{messageKey}). All need an IDIR sign-in.
+// /v1/forms/{formSpecId}/messages/{messageKey}). All need the ADMIN role and an
+// IDIR sign-in.
 
 /** A defined form message: what editors call it, where applicants see it, and its placeholders. */
 export interface FormMessageDefinition {

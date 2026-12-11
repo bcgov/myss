@@ -9,6 +9,7 @@ const roles = vi.hoisted(
         ({
             roles: [],
             isLoading: false,
+            isError: false,
             canReview: false,
             canManageForms: false,
             canReadIdDocuments: false,
@@ -33,6 +34,7 @@ describe("AdminPage", () => {
     beforeEach(() => {
         roles.roles = [];
         roles.isLoading = false;
+        roles.isError = false;
         roles.canReview = false;
         roles.canManageForms = false;
     });
@@ -103,6 +105,19 @@ describe("AdminPage", () => {
             .toHaveTextContent(/No administration function is assigned/);
         await expect
             .element(screen.getByText("Form management"))
+            .not.toBeInTheDocument();
+    });
+
+    it("says the access could not be checked, not that nothing is assigned, when /auth/me fails", async () => {
+        roles.isError = true;
+
+        const screen = await renderPage();
+
+        await expect
+            .element(screen.getByRole("alert"))
+            .toHaveTextContent(/could not be checked/);
+        await expect
+            .element(screen.getByText(/No administration function/))
             .not.toBeInTheDocument();
     });
 

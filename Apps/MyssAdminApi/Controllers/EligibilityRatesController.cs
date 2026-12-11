@@ -19,8 +19,8 @@ namespace Myss.AdminApi.Controllers
     using Myss.Common.Models;
 
     /// <summary>
-    /// The admin rates editor's endpoints, for IDIR staff only: read the table being
-    /// edited, and save a new one.
+    /// The admin rates editor's endpoints, for the ADMIN role with an IDIR identity: read
+    /// the table being edited, and save a new one.
     /// </summary>
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}/EligibilityRates")]

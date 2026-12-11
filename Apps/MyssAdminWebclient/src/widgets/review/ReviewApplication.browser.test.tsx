@@ -753,7 +753,7 @@ test("ID documents an AO worker uploaded are labelled, and need the role to down
     .not.toBeInTheDocument();
   await expect
     .element(section)
-    .toHaveTextContent("Needs the AO, reviewer or administrator role");
+    .toHaveTextContent("Needs the AO, reviewer or System administrator role");
 });
 
 test("an ID document opens in a preview named by its label, only for a worker who may open it", async () => {

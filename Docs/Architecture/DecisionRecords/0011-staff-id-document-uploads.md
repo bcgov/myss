@@ -83,6 +83,7 @@ Superseded files:
 - The two APIs must keep `Attachments:MaxSizeBytes` and `AllowedContentTypes` equal.
 - `APPLICANT_OVERRIDE` and `REVIEWER` must be created and assigned in CSS (Keycloak) before
   anyone can use the feature. The names are still to be confirmed with IDIM (see `MyssRoles`).
+  Since the amendment below, a user with `ADMIN` can use it without either role.
 - `platform.audit` is the table Part 4.7's ICM forward and `AuditMiddleware` will build on.
   Its retention is not yet set.
 - The ID type lists (`IdDocumentTypes`) are a starting set to confirm with the business area.

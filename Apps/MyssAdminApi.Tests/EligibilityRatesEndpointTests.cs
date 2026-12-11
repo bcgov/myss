@@ -43,10 +43,14 @@ namespace Myss.AdminApi.Tests
             Assert.Empty(_admin.Saves);
         }
 
-        [Fact]
-        public async Task ACitizen_Is403()
+        [Theory]
+        [InlineData("alice")]
+        [InlineData("workernoidir")]
+        [InlineData("worker")]
+        [InlineData("idironly")]
+        public async Task WithoutTheAdminRoleAndAnIdirIdentity_Is403(string persona)
         {
-            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), "alice"));
+            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), persona));
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
             Assert.Empty(_admin.Saves);

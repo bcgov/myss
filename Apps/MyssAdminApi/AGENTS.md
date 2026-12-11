@@ -29,7 +29,7 @@ The API behind the admin webclient, in two parts:
   which makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,
-  MYSS-322; `.../{id}/id-documents`: an Applicant Override worker uploads the applicant's
+  MYSS-322; `.../{id}/id-documents`: an Applicant Override worker or an administrator uploads the applicant's
   and partner's scanned primary and secondary ID, draft or submitted, see "ID documents" below),
   Support View client search (`GET v1/support/clients`, MYSS-275: first name, last
   name and BCeID user name match on any part, the SIN only in full; results show the

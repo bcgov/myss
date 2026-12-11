@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { paths } from "@/routes/paths";
+import RolesUnavailable from "./RolesUnavailable";
 import { useRoles } from "./useRoles";
 
 /**
@@ -15,7 +16,7 @@ import { useRoles } from "./useRoles";
 export default function RequireWorker({
     children,
 }: Readonly<{ children: ReactNode }>) {
-    const { isLoading, canReview } = useRoles();
+    const { isLoading, isError, canReview } = useRoles();
 
     if (isLoading) {
         return (
@@ -23,6 +24,10 @@ export default function RequireWorker({
                 Loading…
             </p>
         );
+    }
+
+    if (isError) {
+        return <RolesUnavailable />;
     }
 
     if (!canReview) {

@@ -18,6 +18,8 @@ export interface Roles {
     roles: string[];
     /** True while a signed-in caller's roles are still being fetched. */
     isLoading: boolean;
+    /** True when the roles could not be fetched, so none are known. */
+    isError: boolean;
     /** True when the caller holds a role that may review applications. */
     canReview: boolean;
     /** True when the caller may manage forms, form messages and eligibility rates. */
@@ -33,6 +35,7 @@ export function useRoles(): Roles {
     return {
         roles,
         isLoading: isAuthenticated && me.isPending,
+        isError: isAuthenticated && me.isError && me.data === undefined,
         canReview: holdsAny(roles, REVIEW_ROLES),
         canManageForms: holdsAny(roles, ADMIN_ROLES),
         canReadIdDocuments: holdsAny(roles, ID_READ_ROLES),

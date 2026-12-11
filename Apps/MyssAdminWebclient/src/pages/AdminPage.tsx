@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import RolesUnavailable from "@/auth/RolesUnavailable";
 import { useRoles } from "@/auth/useRoles";
 import { paths } from "@/routes/paths";
 import pageStyles from "./Page.module.css";
@@ -11,8 +12,8 @@ import styles from "./AdminPage.module.css";
 // once they have arrived; the pages check again (RequireAdmin, RequireWorker),
 // and the API is the real gate.
 export default function AdminPage() {
-    const { canReview, canManageForms, isLoading } = useRoles();
-    const hasNothing = !isLoading && !canReview && !canManageForms;
+    const { canReview, canManageForms, isLoading, isError } = useRoles();
+    const hasNothing = !isLoading && !isError && !canReview && !canManageForms;
 
     return (
         <div className={pageStyles.page}>
@@ -62,6 +63,7 @@ export default function AdminPage() {
                         </li>
                     )}
                 </ul>
+                {isError && <RolesUnavailable />}
                 {hasNothing && (
                     <p role="status">
                         No administration function is assigned to your

@@ -340,7 +340,7 @@ namespace Myss.AdminApi.Tests.Controllers
         [InlineData(nameof(FormsController.Publish))]
         public void AdminActionsRequireTheAdminWithIdirPolicy(string actionName)
         {
-            // #5: guard against [Authorize(Policy = AdminWithIdir)] being removed or mistyped
+            // Guards against [Authorize(Policy = AdminWithIdir)] being removed or mistyped
             // - direct-call tests alone would not catch that. The policy sits on the
             // controller, so no action may opt out with [AllowAnonymous].
             var method = typeof(FormsController).GetMethod(actionName);

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { paths } from "@/routes/paths";
+import RolesUnavailable from "./RolesUnavailable";
 import { useRoles } from "./useRoles";
 
 /**
@@ -14,7 +15,7 @@ import { useRoles } from "./useRoles";
 export default function RequireAdmin({
     children,
 }: Readonly<{ children: ReactNode }>) {
-    const { isLoading, canManageForms } = useRoles();
+    const { isLoading, isError, canManageForms } = useRoles();
 
     if (isLoading) {
         return (
@@ -22,6 +23,10 @@ export default function RequireAdmin({
                 Loading…
             </p>
         );
+    }
+
+    if (isError) {
+        return <RolesUnavailable />;
     }
 
     if (!canManageForms) {

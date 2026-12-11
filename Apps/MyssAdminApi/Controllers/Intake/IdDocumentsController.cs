@@ -17,7 +17,7 @@ namespace Myss.AdminApi.Intake
 
     /// <summary>
     /// The ID documents panel of a worker override application: an Applicant
-    /// Override worker uploads the applicant's (and partner's) scanned primary
+    /// Override worker or an administrator uploads the applicant's (and partner's) scanned primary
     /// and secondary ID, during or after the application, for an applicant
     /// with no BCeID who cannot upload their own. Uploads go through the same
     /// pipeline as a citizen's (type and size rules, magic bytes, ClamAV scan)

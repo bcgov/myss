@@ -136,7 +136,7 @@ export default function ReviewDocuments({
                   <td>
                     {doc.canDownload === false ? (
                       <span className={styles.fileName}>
-                        Needs the AO, reviewer or administrator role
+                        Needs the AO, reviewer or System administrator role
                       </span>
                     ) : (
                       <div className={styles.actions}>
