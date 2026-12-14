@@ -32,8 +32,12 @@ export function applicationAttachmentsKey(applicationId: string) {
 }
 
 /** The supporting documents on one application. */
-export function useApplicationAttachments(applicationId: string) {
+export function useApplicationAttachments(
+  applicationId: string,
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: applicationAttachmentsKey(applicationId),
     queryFn: () => listApplicationAttachments(applicationId),
   });

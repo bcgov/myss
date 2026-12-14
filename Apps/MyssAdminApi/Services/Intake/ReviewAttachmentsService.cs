@@ -7,14 +7,18 @@ namespace Myss.AdminApi.Intake
     using System.Threading;
     using System.Threading.Tasks;
     using Microsoft.EntityFrameworkCore;
+    using System.Text.Json;
     using System.Text.Json.Serialization;
     using Microsoft.Extensions.Logging;
     using Myss.AdminApi.Configuration;
+    using Myss.AdminApi.Providers;
     using Myss.Common.Auth;
+    using Myss.Common.Content;
     using Myss.Common.Storage;
     using Myss.Data.Attachments;
     using Myss.Data.Intake;
     using Myss.Data.Platform;
+    using Myss.FormSpec;
 
     /// <summary>
     /// A supporting document as a worker sees it on the review screen.
@@ -58,6 +62,32 @@ namespace Myss.AdminApi.Intake
     }
 
     /// <summary>
+    /// One row of the document submission status: a document upload question on
+    /// the application's form, or the general uploader.
+    /// </summary>
+    public class ReviewDocumentRequirementModel
+    {
+        /// <summary>Gets or sets the question's key; null for the general uploader.</summary>
+        public string? QuestionKey { get; set; }
+
+        /// <summary>Gets or sets the label as authored on the form, which may carry markup.</summary>
+        public required string Label { get; set; }
+
+        /// <summary>Gets a value indicating whether at least one document was submitted for it.</summary>
+        public bool Submitted => AttachmentIds.Count > 0;
+
+        /// <summary>Gets or sets the submitted documents, oldest first.</summary>
+        public required IReadOnlyList<Guid> AttachmentIds { get; set; }
+    }
+
+    /// <summary>What reading an application's document requirements came to.</summary>
+    /// <param name="Requirements">The requirements, when they could be read.</param>
+    /// <param name="SpecUnavailable">True when the content engine could not supply the application's form.</param>
+    public sealed record ReviewDocumentRequirementsResult(
+        IReadOnlyList<ReviewDocumentRequirementModel>? Requirements,
+        bool SpecUnavailable = false);
+
+    /// <summary>
     /// One supporting document opened for download.
     /// </summary>
     /// <param name="FileName">The original filename.</param>
@@ -89,6 +119,16 @@ namespace Myss.AdminApi.Intake
         Task<IReadOnlyList<ReviewAttachmentModel>?> ListAsync(Guid applicationId, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Lists what documents a submitted application's form asked for and
+        /// whether each was submitted: every document upload question the
+        /// applicant's answers showed, in form order, then the general uploader.
+        /// </summary>
+        /// <param name="applicationId">The application.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The requirements; none when the application is not one a worker can see.</returns>
+        Task<ReviewDocumentRequirementsResult> ListRequirementsAsync(Guid applicationId, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Opens one document on a submitted application.
         /// </summary>
         /// <param name="applicationId">The application.</param>
@@ -110,6 +150,9 @@ namespace Myss.AdminApi.Intake
     /// </summary>
     public class ReviewAttachmentsService : IReviewAttachmentsService
     {
+        /// <summary>The general uploader's row; that uploader is not a question on the form, so it has no authored label.</summary>
+        private const string GeneralUploaderLabel = "Generic Uploader";
+
         private readonly ILogger<ReviewAttachmentsService> _logger;
         private readonly IntakeDbContext _intakeDbContext;
         private readonly AttachmentsDbContext _attachmentsDbContext;
@@ -117,6 +160,7 @@ namespace Myss.AdminApi.Intake
         private readonly IFileStorageProvider _fileStorageProvider;
         private readonly ICurrentUserAccessor _currentUserAccessor;
         private readonly IAuditLog _auditLog;
+        private readonly IFormSpecProvider _formSpecProvider;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ReviewAttachmentsService"/> class.
@@ -128,6 +172,7 @@ namespace Myss.AdminApi.Intake
         /// <param name="fileStorageProvider">Injected object store.</param>
         /// <param name="currentUserAccessor">Injected caller accessor.</param>
         /// <param name="auditLog">Injected audit log.</param>
+        /// <param name="formSpecProvider">Injected form spec provider.</param>
         public ReviewAttachmentsService(
             ILogger<ReviewAttachmentsService> logger,
             IntakeDbContext intakeDbContext,
@@ -135,7 +180,8 @@ namespace Myss.AdminApi.Intake
             IEventStore eventStore,
             IFileStorageProvider fileStorageProvider,
             ICurrentUserAccessor currentUserAccessor,
-            IAuditLog auditLog)
+            IAuditLog auditLog,
+            IFormSpecProvider formSpecProvider)
         {
             _logger = logger;
             _intakeDbContext = intakeDbContext;
@@ -144,6 +190,7 @@ namespace Myss.AdminApi.Intake
             _fileStorageProvider = fileStorageProvider;
             _currentUserAccessor = currentUserAccessor;
             _auditLog = auditLog;
+            _formSpecProvider = formSpecProvider;
         }
 
         /// <inheritdoc/>
@@ -181,6 +228,56 @@ namespace Myss.AdminApi.Intake
                     CanDownload = a.IdSlot is null || readsIds,
                 })
                 .ToList();
+        }
+
+        /// <inheritdoc/>
+        public async Task<ReviewDocumentRequirementsResult> ListRequirementsAsync(
+            Guid applicationId,
+            CancellationToken cancellationToken)
+        {
+            (ApplicationAnswers Row, ApplicationState State)? found = await FindSubmittedAsync(applicationId, cancellationToken);
+            if (found is null)
+            {
+                return new ReviewDocumentRequirementsResult(null);
+            }
+
+            (ApplicationAnswers row, ApplicationState state) = found.Value;
+            FormSpecModel? published = await _formSpecProvider.GetVersionAsync(row.FormSpecId, row.FormSpecVersion, cancellationToken);
+            if (published is null)
+            {
+                return new ReviewDocumentRequirementsResult(null, SpecUnavailable: true);
+            }
+
+            // ID documents are an AO worker's, not something the form asked
+            // the applicant for, so they count towards no row.
+            var documents = await Released(row, state)
+                .Where(a => a.IdSlot == null)
+                .OrderBy(a => a.UploadedAt)
+                .Select(a => new { a.Id, a.QuestionKey })
+                .ToListAsync(cancellationToken);
+            ILookup<string, Guid> byQuestion = documents
+                .Where(d => d.QuestionKey is not null)
+                .ToLookup(d => d.QuestionKey!, d => d.Id);
+
+            // A question the applicant's answers hid was not asked of them. It
+            // still shows when they uploaded a file before hiding it.
+            JsonElement spec = ChannelSpec.Resolve(published, row.Channel).Spec;
+            List<ReviewDocumentRequirementModel> requirements = DocumentUploads
+                .Find(spec, state.Submitted!.Answers)
+                .Where(q => q.Visible || byQuestion.Contains(q.Key))
+                .Select(q => new ReviewDocumentRequirementModel
+                {
+                    QuestionKey = q.Key,
+                    Label = q.Label,
+                    AttachmentIds = byQuestion[q.Key].ToList(),
+                })
+                .ToList();
+            requirements.Add(new ReviewDocumentRequirementModel
+            {
+                Label = GeneralUploaderLabel,
+                AttachmentIds = documents.Where(d => d.QuestionKey is null).Select(d => d.Id).ToList(),
+            });
+            return new ReviewDocumentRequirementsResult(requirements);
         }
 
         /// <inheritdoc/>

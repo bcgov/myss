@@ -3,6 +3,7 @@ import {
   InlineAlert,
   ProgressCircle,
 } from "@bcgov/design-system-react-components";
+import { plainText } from "@myss/formio";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FocusEvent } from "react";
 
@@ -12,6 +13,7 @@ import {
   listReviewAttachments,
   type ReviewAttachmentPayload,
 } from "@/api/review";
+import { useDocumentRequirements } from "@/hooks/useReview";
 import { formatFileSize, idDocumentLabel, saveBlob } from "@/lib/idDocuments";
 import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 
@@ -57,6 +59,16 @@ export default function ReviewDocuments({
     queryKey: ["review", "applications", applicationId, "attachments"],
     queryFn: () => listReviewAttachments(applicationId),
   });
+  // Which of the form's document questions each file answers. Extra detail
+  // only: the list still shows when this cannot be read.
+  const { data: requirements } = useDocumentRequirements(applicationId);
+  const questionLabels = new Map(
+    requirements
+      ?.filter((row) => row.questionKey)
+      .flatMap((row) =>
+        row.attachmentIds.map((id) => [id, plainText(row.label, undefined)]),
+      ),
+  );
   const [downloading, setDownloading] = useState<ReadonlySet<string>>(
     new Set(),
   );
@@ -124,6 +136,14 @@ export default function ReviewDocuments({
                 <tr key={doc.id}>
                   <td>
                     {describe(doc)}
+                    {questionLabels.has(doc.id) && (
+                      <>
+                        <br />
+                        <span className={styles.fileName}>
+                          {questionLabels.get(doc.id)}
+                        </span>
+                      </>
+                    )}
                     {doc.idSlot && (
                       <>
                         <br />

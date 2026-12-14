@@ -31,6 +31,7 @@ namespace Myss.Api.Services
         /// (for example, the application was submitted meanwhile) removes the
         /// stored copy and refuses the upload as <see cref="AttachmentRejectionReason.NoLongerAccepted"/>.
         /// </param>
+        /// <param name="questionKey">The document upload question the file answers, if any.</param>
         /// <returns>The stored attachment, or the rejection reason.</returns>
         /// <exception cref="VirusScanUnavailableException">
         /// Thrown when no scan verdict could be obtained; the file is not
@@ -43,7 +44,8 @@ namespace Myss.Api.Services
             Stream content,
             CancellationToken cancellationToken,
             Guid? submissionId = null,
-            Func<CancellationToken, Task<bool>>? stillAccepting = null);
+            Func<CancellationToken, Task<bool>>? stillAccepting = null,
+            string? questionKey = null);
 
         /// <summary>
         /// Lists the current user's released attachments, newest first.

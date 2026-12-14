@@ -68,6 +68,10 @@ namespace Myss.Api.Migrations.Attachments
                         .HasColumnType("character varying(255)")
                         .HasColumnName("owner_subject");
 
+                    b.Property<string>("QuestionKey")
+                        .HasColumnType("text")
+                        .HasColumnName("question_key");
+
                     b.Property<string>("ScanSignature")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")

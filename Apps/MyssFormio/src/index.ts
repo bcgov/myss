@@ -8,6 +8,13 @@ export {
   registerBcgovComponents,
   type RegisterBcgovComponentsOptions,
 } from "./bcgovComponents";
+export {
+  DOCUMENT_UPLOADS_OPTION,
+  type DocumentUploads,
+  type UploadedDocument,
+} from "./documentUploads";
+export { withDocumentSection } from "./documentSection";
+export { plainText } from "./bcgovField";
 export { ALLOWED_COMPONENT_TYPES, builderOptions } from "./builderOptions";
 export { revealAllComponents } from "./specPreview";
 export {

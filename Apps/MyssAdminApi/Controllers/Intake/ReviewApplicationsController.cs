@@ -73,6 +73,44 @@ namespace Myss.AdminApi.Intake
         }
 
         /// <summary>
+        /// Lists the documents the application's form asked for and whether
+        /// each was submitted, the general uploader last. The questions are
+        /// read from the form version the application was made on.
+        /// </summary>
+        /// <param name="id">The application identifier.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        [HttpGet("{id:guid}/document-requirements")]
+        [Produces("application/json")]
+        [EndpointName("ListReviewApplicationDocumentRequirements")]
+        [ProducesResponseType(typeof(BaseResponseModel<IReadOnlyList<ReviewDocumentRequirementModel>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+        public async Task<ActionResult<BaseResponseModel<IReadOnlyList<ReviewDocumentRequirementModel>>>> ListDocumentRequirements(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            ReviewDocumentRequirementsResult result = await _attachmentsService.ListRequirementsAsync(id, cancellationToken);
+            if (result.SpecUnavailable)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status502BadGateway,
+                    title: "Content engine unavailable",
+                    detail: "The content engine could not supply the form this application was made on.");
+            }
+
+            if (result.Requirements is null)
+            {
+                return NotFound();
+            }
+
+            return new BaseResponseModel<IReadOnlyList<ReviewDocumentRequirementModel>>
+            {
+                Payload = result.Requirements,
+                DatetimeRequested = DateTime.Now,
+            };
+        }
+
+        /// <summary>
         /// Downloads one supporting document. Sent as an attachment (never
         /// rendered inline by the browser) with its stored content type, and
         /// with headers that stop a browser from running anything in it or

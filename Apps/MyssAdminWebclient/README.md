@@ -68,6 +68,15 @@ hidden or sits inside a repeat section, a maximum outside 1 to 50, and a
 repeat section inside another. The answers are a list, one object per group,
 under the section's key.
 
+**Document uploads.** The *Documents* group offers **Document upload**: a
+question the citizen answers with one or more files, such as "Proof of rent".
+The application review's **Document submission status** table lists each one
+under its label, submitted or not, with the form's general uploader last. It
+cannot go inside a repeat section, and a worker override cannot answer it.
+Applicants see these questions together in one **Supporting documents** section
+above the submit button, wherever they sit on that part of the form; the
+preview shows them where you put them.
+
 **Channel rules.** A channel is how an application was started: **Client**
 (the applicant started it) or **Worker override** (a worker started it for a
 client who cannot submit their own). Channel rules apply to applications for

@@ -15,44 +15,47 @@ import {
   useUploadApplicationAttachment,
 } from "@/hooks/useAttachments";
 import { INTAKE_KEYWORDS } from "@/hooks/useIntake";
+import { GENERAL_REFUSAL, refusalMessage } from "./documentRefusal";
 
 // Supporting documents on an application. While the application is a draft
 // or returned for more information, the applicant adds files with the Upload
 // document button (the device's file picker) or by dropping them on the
 // area, and can remove them; each file is checked here first, then the API
 // checks it again and scans it. Once submitted the list is read-only, and the
-// same files show on the worker's review screen.
+// same files show on the worker's review screen. A form can also ask for a
+// document itself (bcgovDocumentUpload, see useDocumentUploads); those files
+// show under their question, not here.
 //
 // The design system has no upload control, so this is a hidden file input
 // behind a design system button, inside a drop area. The button is the
 // keyboard and screen reader path; dropping is an extra for pointer users.
-
-const GENERAL_REFUSAL = "The document could not be uploaded. Try again later.";
-const NOT_EDITABLE =
-  "This application can no longer be changed, so documents cannot be added or removed. Reload to see its status.";
 
 interface Status {
   text: string;
   refused: boolean;
 }
 
-function refusalMessage(reason: unknown): string {
-  if (reason instanceof AttachmentUploadError) {
-    if (reason.keyword === INTAKE_KEYWORDS.notEditable) return NOT_EDITABLE;
-    return attachmentErrorMessage(reason.keyword) ?? GENERAL_REFUSAL;
-  }
-  return GENERAL_REFUSAL;
-}
-
 export default function ApplicationDocuments({
   applicationId,
   editable,
-}: Readonly<{ applicationId: string; editable: boolean }>) {
+  isLastRow = false,
+}: Readonly<{
+  applicationId: string;
+  editable: boolean;
+  /**
+   * Drawn as the last row of the form's document section, which has the
+   * "Supporting documents" heading and says what may be uploaded.
+   */
+  isLastRow?: boolean;
+}>) {
   const {
-    data: documents,
+    data: allDocuments,
     error,
     isPending,
   } = useApplicationAttachments(applicationId);
+  // A file that answers one of the form's own document upload questions shows
+  // under that question.
+  const documents = allDocuments?.filter((doc) => !doc.questionKey);
   const upload = useUploadApplicationAttachment(applicationId);
   const remove = useDeleteApplicationAttachment(applicationId);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -165,17 +168,29 @@ export default function ApplicationDocuments({
   }
 
   return (
-    <section className={styles.documents} aria-labelledby={headingId}>
-      <h2 id={headingId} className={styles.heading}>
-        Supporting documents
-      </h2>
-      {editable ? (
-        <p id={hintId} className={styles.hint}>
-          Add any documents that support your application, such as pay stubs,
-          bank statements or ID. PDF, PNG or JPEG, up to 5 MB each. They are
-          sent with your application when you submit it.
-        </p>
+    <section
+      className={
+        isLastRow ? `${styles.documents} ${styles.lastRow}` : styles.documents
+      }
+      aria-labelledby={headingId}
+    >
+      {isLastRow ? (
+        <h3 id={headingId} className={styles.rowHeading}>
+          Other documents
+        </h3>
       ) : (
+        <h2 id={headingId} className={styles.heading}>
+          Supporting documents
+        </h2>
+      )}
+      {editable && (
+        <p id={hintId} className={styles.hint}>
+          {isLastRow
+            ? "Add anything else that supports your application."
+            : "Add any documents that support your application, such as pay stubs, bank statements or ID. PDF, PNG or JPEG, up to 5 MB each. They are sent with your application when you submit it."}
+        </p>
+      )}
+      {!editable && !isLastRow && (
         <p className={styles.hint}>The documents sent with this application.</p>
       )}
 
@@ -233,7 +248,9 @@ export default function ApplicationDocuments({
       )}
       {documents && documents.length === 0 && !editable && (
         <p className={styles.hint}>
-          No documents were sent with this application.
+          {isLastRow
+            ? "No other documents were sent."
+            : "No documents were sent with this application."}
         </p>
       )}
       {documents && documents.length > 0 && (

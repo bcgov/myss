@@ -1,18 +1,26 @@
 import type { FormType } from "@formio/react/lib/components/Form";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DraftApplicationForm,
   StatusPill,
   type DraftFormMessages,
 } from "@myss/web-common/components";
-import { ReadOnlySpecForm } from "@myss/formio";
+import { createPortal } from "react-dom";
+import {
+  DOCUMENT_UPLOADS_OPTION,
+  ReadOnlySpecForm,
+  withDocumentSection,
+  type DocumentUploads,
+} from "@myss/formio";
 
 import "@formio/js/dist/formio.form.min.css";
 import "@/widgets/FormSpecWidget.css";
 import styles from "@myss/web-common/components/ApplicationForm.module.css";
 import WithdrawApplication from "./WithdrawApplication";
 import ApplicationDocuments from "./ApplicationDocuments";
-import { useFeature } from "@/hooks/useFeatures";
+import { useApplicationAttachments } from "@/hooks/useAttachments";
+import { useDocumentUploads } from "@/hooks/useDocumentUploads";
+import { useFeature, useFeatures } from "@/hooks/useFeatures";
 
 import {
   ApplicationRequestError,
@@ -65,10 +73,12 @@ function SubmittedView({
   application,
   spec,
   announce,
+  documentUploads,
 }: Readonly<{
   application: ApplicationPayload;
   spec: FormType;
   announce: boolean;
+  documentUploads?: DocumentUploads;
 }>) {
   const headingRef = useFocusOnMount(announce);
   const submittedAt = application.submittedAt
@@ -125,7 +135,11 @@ function SubmittedView({
           </dd>
         </dl>
       </section>
-      <ReadOnlySpecForm spec={spec} answers={application.answers} />
+      <ReadOnlySpecForm
+        spec={spec}
+        answers={application.answers}
+        documentUploads={documentUploads}
+      />
     </>
   );
 }
@@ -135,11 +149,17 @@ function DraftForm({
   application,
   spec,
   onSubmitted,
+  documentUploads,
 }: Readonly<{
   application: ApplicationPayload;
   spec: FormType;
   onSubmitted: () => void;
+  documentUploads?: DocumentUploads;
 }>) {
+  const options = useMemo(
+    () => ({ [DOCUMENT_UPLOADS_OPTION]: documentUploads }),
+    [documentUploads],
+  );
   const afa = application.formSpecId === "application-for-assistance";
   const save = useSaveAnswers(application.id, afa);
   const submit = useSubmitApplication(application.id, afa);
@@ -153,6 +173,7 @@ function DraftForm({
       onSubmitted={onSubmitted}
       notEditableKeyword={INTAKE_KEYWORDS.notEditable}
       messages={DRAFT_MESSAGES}
+      options={options}
     />
   );
 }
@@ -184,9 +205,26 @@ export default function ApplicationForm({
   const handleSubmitted = useCallback(() => setSubmittedHere(true), []);
   // Supporting documents are their own feature, off until an environment
   // has the virus scanner and object store they need.
+  const { isPending: featuresPending } = useFeatures();
   const attachments = useFeature("Attachments") === true;
+  useApplicationAttachments(applicationId, attachments);
+  const uploads = useDocumentUploads(applicationId);
+  // Where the form wants the general uploader drawn: the end of its document
+  // section, inside Form.io's markup, so it is drawn there with a portal.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const documentUploads = useMemo(
+    () => (attachments ? { ...uploads, generalSlot: setSlot } : undefined),
+    [attachments, uploads],
+  );
+  const published = application?.spec?.spec;
+  const section = useMemo(
+    () => (attachments && published ? withDocumentSection(published) : null),
+    [attachments, published],
+  );
 
-  if (isPending) return <p>Loading application…</p>;
+  // The form takes its uploads when it is first drawn, so it waits for the flag.
+  if (isPending || featuresPending)
+    return <p>Loading application…</p>;
   if (error) {
     return (
       <p role="alert">
@@ -214,18 +252,29 @@ export default function ApplicationForm({
     );
   }
 
-  if (!isEditableStatus(application.status)) {
+  const editable = isEditableStatus(application.status);
+  const spec = section?.spec ?? application.spec.spec;
+  const documents = attachments && (
+    <ApplicationDocuments
+      applicationId={application.id}
+      editable={editable}
+      isLastRow={section?.hasQuestions}
+    />
+  );
+  // Below the form when no part of it is sure to show.
+  const placedDocuments = section ? slot && createPortal(documents, slot) : documents;
+
+  if (!editable) {
     return (
       <>
       <WithdrawApplication application={application} />
       <SubmittedView
         application={application}
-        spec={application.spec.spec}
+        spec={spec}
         announce={submittedHere}
+        documentUploads={documentUploads}
       />
-      {attachments && (
-        <ApplicationDocuments applicationId={application.id} editable={false} />
-      )}
+      {placedDocuments}
       </>
     );
   }
@@ -233,16 +282,15 @@ export default function ApplicationForm({
   return (
     <>
     <WithdrawApplication application={application} />
-    {attachments && (
-      <ApplicationDocuments applicationId={application.id} editable />
-    )}
     <DraftForm
       // A return remounts the form, so it starts from the answers as loaded.
       key={`${application.id}:${application.status}`}
       application={application}
-      spec={application.spec.spec}
+      spec={spec}
       onSubmitted={handleSubmitted}
+      documentUploads={documentUploads}
     />
+    {placedDocuments}
     </>
   );
 }

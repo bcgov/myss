@@ -273,9 +273,28 @@ its count question does, and the count question takes the section's limits in th
 and in `FormSpecValidator`: required, a whole number, from 1 to the maximum. A row's
 conditional reads the row first, then the whole form. The publish rule (a number count
 question that is not hidden, outside every repeat section; a maximum from 1 to 50; no
-section inside another) has three copies, Strapi's `form-spec-rules.ts`, the editor's
+section and no document upload question inside one) has three copies, Strapi's `form-spec-rules.ts`, the editor's
 `specRules.ts` and `FormSpecValidator.ValidateSpecStructure`, held together by
 `Shared/validation/repeat-section-specs.json`.
+
+**Document upload questions** (MYSS-367). A `bcgovDocumentUpload`
+(`Apps/MyssFormio/src/documentUpload.tsx`) is answered with files: each one is a supporting
+document of the application whose `attachments.question_key` names the question, null for
+the general uploader. The answer is the list of those files' ids, and the API writes it:
+`IntakeService` replaces whatever the client sent on every save and submit
+(`DocumentUploads.WithFiles` in `Apps/MyssFormSpec`), so `required` holds only when a file is
+there. The citizen app hands the component its files through the Form.io option
+`documentUploads`; without it (the editor's preview, the worker override form, the
+`Attachments` flag off) nothing can be uploaded. Where that flag is off, a required question
+of this type still blocks a citizen's submit, so do not publish one there. A worker override has no
+upload for these questions: their answers are dropped and `required` is not applied to them.
+On the citizen's
+page `withDocumentSection` (`Apps/MyssFormio/src/documentSection.ts`) gathers the questions
+under one "Supporting documents" heading above the submit button, the general uploader last;
+only the form as shown changes, not the published one or the editor's preview, and a question inside a group with
+a condition stays there. The staff review lists the questions from the application's pinned form
+(`DocumentUploads.Find`), so a new one needs no code. The repeat section publish rule
+refuses one inside a section, whose rows would share its files.
 
 **Channel rules.** An intake application stores how it was started, its request channel
 (`RequestChannels` in `Apps/MyssFormSpec`: `client`, or `worker-override` for a worker

@@ -674,3 +674,112 @@ describe("a repeat section", () => {
     await expect.element(screen.getByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 });
+
+test("a file uploaded for the form's own document question answers it, apart from the general uploader", async () => {
+  const stub: Stub = {
+    application: draft({
+      spec: {
+        ...spec,
+        spec: {
+          display: "form",
+          components: [
+            {
+              type: "bcgovDocumentUpload",
+              key: "proofOfRent",
+              label: "Proof of rent",
+              input: true,
+              validate: { required: true },
+            },
+            {
+              type: "button",
+              key: "submit",
+              action: "submit",
+              label: "Submit",
+              input: true,
+            },
+          ],
+        },
+      } as unknown as FormSpecPayload,
+      answers: {},
+    }),
+  };
+  const writes = stubApi(stub);
+  const intake = vi.mocked(window.fetch).getMockImplementation()!;
+  const files: Array<Record<string, unknown>> = [];
+  vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/v1/features")) {
+      return json(200, { payload: { Attachments: true } });
+    }
+    if (url.endsWith(`/${ID}/attachments`)) {
+      if (init?.method !== "POST") return json(200, { payload: [...files] });
+      const form = init.body as FormData;
+      const added = {
+        id: "doc-rent",
+        fileName: (form.get("file") as File).name,
+        sizeBytes: 10,
+        uploadedAt: "2026-12-14T10:00:00Z",
+        questionKey: form.get("questionKey"),
+      };
+      files.push(added);
+      return json(200, { payload: added });
+    }
+    return intake(input, init);
+  });
+
+  const screen = await renderForm();
+  const question = screen.getByRole("group", { name: /Proof of rent/ });
+  await expect
+    .element(
+      question.getByRole("button", { name: "Upload document: Proof of rent" }),
+    )
+    .toBeEnabled();
+
+  await screen.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect.element(question).toHaveTextContent(/required/i);
+  expect(writes).toHaveLength(0);
+
+  const picker = question
+    .element()
+    .querySelector<HTMLInputElement>('input[type="file"]')!;
+  // Only the button shows, and the error summary leads to it.
+  expect(getComputedStyle(picker).display).toBe("none");
+  await screen
+    .getByRole("button", { name: "Proof of rent is required" })
+    .or(screen.getByRole("link", { name: "Proof of rent is required" }))
+    .click();
+  await expect
+    .element(
+      question.getByRole("button", { name: "Upload document: Proof of rent" }),
+    )
+    .toHaveFocus();
+  await userEvent.upload(
+    picker,
+    new File(["%PDF-1.7 x"], "lease.pdf", { type: "application/pdf" }),
+  );
+
+  await expect
+    .element(question.getByRole("button", { name: "Remove lease.pdf" }))
+    .toBeVisible();
+  expect(files).toEqual([
+    expect.objectContaining({ questionKey: "proofOfRent" }),
+  ]);
+  // One section holds the question and then the general uploader, above Submit.
+  const section = screen.getByRole("region", { name: "Supporting documents" });
+  const others = section.getByRole("region", { name: "Other documents" });
+  await expect
+    .element(section.getByRole("group", { name: /Proof of rent/ }))
+    .toBeVisible();
+  await expect.element(others).not.toHaveTextContent("lease.pdf");
+  const submit = screen.getByRole("button", { name: "Submit", exact: true });
+  const follows = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(follows(question.element(), others.element())).toBe(true);
+  expect(follows(others.element(), submit.element())).toBe(true);
+
+  await screen.getByRole("button", { name: "Submit", exact: true }).click();
+  await vi.waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0].body).toMatchObject({
+    answers: { proofOfRent: ["doc-rent"] },
+  });
+});

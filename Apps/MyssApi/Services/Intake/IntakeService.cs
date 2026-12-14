@@ -225,8 +225,9 @@ namespace Myss.Api.Intake
             // and format checks are submit's. Unknown keys and wrong types are
             // still refused, so the working copy never holds what the form
             // could not have produced.
+            JsonElement answers = await WithLinkedFilesAsync(id, spec, request.Answers, cancellationToken);
             IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator
-                .Validate(spec.Spec, request.Answers)
+                .Validate(spec.Spec, answers)
                 .Where(e => string.Equals(e.Keyword, ValidationKeywords.FieldUnknown, StringComparison.Ordinal)
                     || string.Equals(e.Keyword, ValidationKeywords.FieldWrongType, StringComparison.Ordinal))
                 .ToList();
@@ -235,7 +236,7 @@ namespace Myss.Api.Intake
                 return IntakeResultModel.Invalid(await this.WordAsync(errors, cancellationToken));
             }
 
-            row.Answers = JsonDocument.Parse(request.Answers.GetRawText());
+            row.Answers = JsonDocument.Parse(answers.GetRawText());
             row.Version = request.Version + 1;
             row.UpdatedAt = _timeProvider.GetUtcNow();
             try
@@ -284,7 +285,8 @@ namespace Myss.Api.Intake
                 return IntakeResultModel.SpecUnavailable();
             }
 
-            IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator.Validate(spec.Spec, request.Answers);
+            JsonElement answers = await WithLinkedFilesAsync(id, spec, request.Answers, cancellationToken);
+            IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator.Validate(spec.Spec, answers);
             if (errors.Count > 0)
             {
                 // Count only; the values are the reason this failed and are the
@@ -325,7 +327,7 @@ namespace Myss.Api.Intake
             var payload = new SubmittedPayload
             {
                 FormSpecVersion = row.FormSpecVersion,
-                Answers = request.Answers,
+                Answers = answers,
                 AttachmentIds = documents.Select(d => d.Id).ToList(),
             };
             string eventType = ApplicationProjection.SubmitEventFor(state);
@@ -349,7 +351,7 @@ namespace Myss.Api.Intake
             // answers that count are the event's, so if a withdrawal claimed
             // the row since then this write matches nothing, the retained
             // answers stay as they were, and the submit still stands.
-            row.Answers = JsonDocument.Parse(request.Answers.GetRawText());
+            row.Answers = JsonDocument.Parse(answers.GetRawText());
             row.UpdatedAt = _timeProvider.GetUtcNow();
             try
             {
@@ -475,6 +477,41 @@ namespace Myss.Api.Intake
 
             ApplicationState state = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
             return ApplicationProjection.CanSave(state) ? IntakeOutcome.Ok : IntakeOutcome.NotEditable;
+        }
+
+        /// <inheritdoc/>
+        public async Task<bool> HasDocumentQuestionAsync(Guid id, string questionKey, CancellationToken cancellationToken)
+        {
+            ApplicationAnswers? row = await FindOwnAsync(id, track: false, cancellationToken);
+            FormSpecModel? spec = row is null ? null : await PinnedSpecAsync(row, cancellationToken);
+            return spec is not null
+                && DocumentUploads.Find(spec.Spec, row!.Answers.RootElement)
+                    .Any(q => string.Equals(q.Key, questionKey, StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// The answers with each document upload question answered by the files
+        /// linked to it, whatever the client sent, so a required document is
+        /// one that was really uploaded.
+        /// </summary>
+        private async Task<JsonElement> WithLinkedFilesAsync(
+            Guid id,
+            FormSpecModel spec,
+            JsonElement answers,
+            CancellationToken cancellationToken)
+        {
+            IReadOnlyList<DocumentUploadQuestion> questions = DocumentUploads.Find(spec.Spec, answers);
+            if (questions.Count == 0)
+            {
+                return answers;
+            }
+
+            IReadOnlyList<AttachmentResponseModel> documents =
+                await _attachmentsService.ListForSubmissionAsync(id, cancellationToken);
+            return DocumentUploads.WithFiles(
+                answers,
+                questions,
+                documents.Where(d => d.QuestionKey is not null).ToLookup(d => d.QuestionKey!, d => d.Id));
         }
 
         /// <summary>

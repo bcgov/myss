@@ -110,6 +110,13 @@ namespace Myss.Data.Attachments
         public Guid? SubmissionId { get; set; }
 
         /// <summary>
+        /// Gets or sets the key of the document upload question on the
+        /// application's form that the file answers, or null for a file added
+        /// with the general uploader (or an ID document).
+        /// </summary>
+        public string? QuestionKey { get; set; }
+
+        /// <summary>
         /// Gets or sets the upload timestamp.
         /// </summary>
         public DateTimeOffset UploadedAt { get; set; }

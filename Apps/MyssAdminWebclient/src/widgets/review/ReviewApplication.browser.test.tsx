@@ -9,6 +9,7 @@ import { textPdf } from "@myss/web-common/testing/pdfFiles";
 
 import type { FormSpecPayload } from "@/api/forms";
 import type {
+  DocumentRequirementPayload,
   ReviewApplicationPayload,
   ReviewAttachmentPayload,
 } from "@/api/review";
@@ -144,6 +145,8 @@ interface Stub {
   holdNote?: Promise<void>;
   /** The supporting documents the applicant sent; none unless set. */
   documents?: ReviewAttachmentPayload[];
+  /** What documents the form asked for; the general uploader alone unless set. */
+  requirements?: DocumentRequirementPayload[];
   /** The content route's answer for a document; a small PDF unless set. */
   content?: (attachmentId: string) => Response | Promise<Response>;
   /** Receives each content request's options, as fetch was given them. */
@@ -196,6 +199,13 @@ function stubApi(stub: Stub) {
     }
     if (url.endsWith(`${base}/attachments`) && method === "GET") {
       return json(200, { payload: stub.documents ?? [] });
+    }
+    if (url.endsWith(`${base}/document-requirements`) && method === "GET") {
+      return json(200, {
+        payload: stub.requirements ?? [
+          { label: "Generic Uploader", submitted: false, attachmentIds: [] },
+        ],
+      });
     }
     if (url.includes(`${base}/attachments/`) && url.endsWith("/content")) {
       actions.push({ route: "download", body: url });
@@ -662,6 +672,55 @@ test("shows a submission's rows read-only, one Child Info group per row", async 
     await expect.element(field).toHaveValue(name);
     await expect.element(field).toBeDisabled();
   }
+});
+
+test("each document the form asked for shows its label and whether it was submitted", async () => {
+  stubApi({
+    application: submitted(),
+    documents: [
+      {
+        id: "doc-a",
+        fileName: "scan001.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 2048,
+        uploadedAt: "2026-11-20T10:00:00Z",
+      },
+    ],
+    requirements: [
+      {
+        questionKey: "proofOfRent",
+        label: "<b>Proof of rent</b>",
+        submitted: true,
+        attachmentIds: ["doc-a"],
+      },
+      {
+        questionKey: "bankStatement",
+        label: "Bank statement",
+        submitted: false,
+        attachmentIds: [],
+      },
+      { label: "Generic Uploader", submitted: false, attachmentIds: [] },
+    ],
+  });
+  const screen = await renderReview();
+
+  const table = screen.getByRole("table", {
+    name: "Document submission status",
+  });
+  for (const name of [
+    "Proof of rent Submitted",
+    "Bank statement Not submitted",
+    "Generic Uploader Not submitted",
+  ]) {
+    await expect
+      .element(table.getByRole("row", { name, exact: true }))
+      .toBeVisible();
+  }
+
+  // The file itself says which document it is.
+  await expect
+    .element(screen.getByRole("region", { name: "Supporting documents" }))
+    .toHaveTextContent("scan001.pdfProof of rent");
 });
 
 test("the supporting documents are listed and download through the API", async () => {

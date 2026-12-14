@@ -105,25 +105,25 @@ interface Measures {
   available: number;
   /** From the bottom of the page title to the top of Withdraw. */
   above: number;
-  /** From the bottom of Withdraw to the top of "Supporting documents". */
+  /** From the bottom of Withdraw to the top of the form's first field. */
   below: number;
 }
 
 async function measure(within: Locator): Promise<Measures> {
   const withdraw = within.getByRole("button", { name: /Withdraw application/ });
-  const documents = within.getByRole("heading", { name: "Supporting documents" });
+  const field = within.getByRole("textbox", { name: "First name" });
   await expect.element(withdraw).toBeVisible();
-  await expect.element(documents).toBeVisible();
+  await expect.element(field).toBeVisible();
 
   const button = withdraw.element().getBoundingClientRect();
   const title = within.getByRole("heading", { level: 1 }).element().getBoundingClientRect();
-  const heading = documents.element().getBoundingClientRect();
+  const first = field.element().getBoundingClientRect();
   const parent = withdraw.element().parentElement!.getBoundingClientRect();
   return {
     width: button.width,
     available: parent.width,
     above: button.top - title.bottom,
-    below: heading.top - button.bottom,
+    below: first.top - button.bottom,
   };
 }
 

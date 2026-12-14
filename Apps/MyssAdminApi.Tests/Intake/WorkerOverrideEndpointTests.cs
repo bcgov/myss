@@ -159,6 +159,27 @@ namespace Myss.AdminApi.Tests.Intake
         }
 
         [Fact]
+        public async Task ARequiredDocumentQuestion_DoesNotStopAWorker_AndShowsAsNotSubmitted()
+        {
+            JsonObject spec = JsonNode.Parse(ChannelRulesSpec)!.AsObject();
+            spec["components"]!.AsArray().Insert(0, JsonNode.Parse("""
+                { "type": "bcgovDocumentUpload", "key": "proofOfRent", "label": "Proof of rent", "input": true, "validate": { "required": true } }
+                """));
+            UseChannelRules(spec.ToJsonString());
+            using CitizenAndStaffTestHost host = NewHost();
+            Guid id = await Start(host);
+
+            using HttpResponseMessage submit = await host.Send("worker", HttpMethod.Post, $"{Route}/{id}/submit", Answers(1, ClientWith("sin", null)));
+            using HttpResponseMessage status = await host.Send(
+                "worker", HttpMethod.Get, $"/v1/intake/review/applications/{id}/document-requirements");
+
+            Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
+            JsonElement row = (await Payload(status))[0];
+            Assert.Equal("Proof of rent", row.GetProperty("label").GetString());
+            Assert.False(row.GetProperty("submitted").GetBoolean());
+        }
+
+        [Fact]
         public async Task AMalformedSin_IsRefused_WhereTheFormMakesItOptional()
         {
             UseChannelRules();

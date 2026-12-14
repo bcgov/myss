@@ -5,6 +5,11 @@ import type {
 } from "@formio/react/lib/components/Form";
 import { useMemo } from "react";
 
+import {
+  DOCUMENT_UPLOADS_OPTION,
+  type DocumentUploads,
+} from "./documentUploads";
+
 import "@formio/js/dist/formio.form.min.css";
 
 // A Form.io spec rendered read-only over a set of answers: how a submitted
@@ -39,18 +44,29 @@ const READ_ONLY_OPTIONS = { readOnly: true, noAlerts: true };
 export default function ReadOnlySpecForm({
   spec,
   answers,
+  documentUploads,
 }: Readonly<{
   spec: FormType;
   answers: { [key: string]: FormioJson };
+  /** Lists the files under their questions; without it only their number shows. */
+  documentUploads?: DocumentUploads;
 }>) {
   const readOnlySpec = useMemo(() => withoutButtons(spec), [spec]);
   const submission = useMemo(() => ({ data: answers }), [answers]);
+
+  const options = useMemo(
+    () => ({
+      ...READ_ONLY_OPTIONS,
+      [DOCUMENT_UPLOADS_OPTION]: documentUploads,
+    }),
+    [documentUploads],
+  );
 
   return (
     <Form
       src={readOnlySpec}
       submission={submission}
-      options={READ_ONLY_OPTIONS}
+      options={options}
     />
   );
 }
