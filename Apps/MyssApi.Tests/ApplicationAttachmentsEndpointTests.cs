@@ -31,14 +31,24 @@ namespace Myss.Api.Tests
         }
         """;
 
+        private const string DocumentSpec = """
+        {
+          "display": "form",
+          "components": [
+            { "type": "textfield", "key": "firstName", "input": true, "validate": { "required": true } },
+            { "type": "bcgovDocumentUpload", "key": "proofOfRent", "label": "Proof of rent", "input": true, "validate": { "required": true } },
+            { "type": "button", "key": "submit", "action": "submit", "input": true }
+          ]
+        }
+        """;
+
         private readonly WebApplicationFactory<Startup> _factory;
         private readonly FakeFormSpecProvider _provider = new();
 
         public ApplicationAttachmentsEndpointTests(WebApplicationFactory<Startup> factory)
         {
             _factory = factory;
-            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeService.FormSpecId, 1, Spec);
-            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeService.FormSpecId, 1, Spec);
+            UseSpec(Spec);
         }
 
         [Fact]
@@ -140,12 +150,63 @@ namespace Myss.Api.Tests
             Assert.Equal("DOC.UPLOAD.TYPE_NOT_ALLOWED", await Keyword(upload));
         }
 
-        private static MultipartFormDataContent Pdf(string fileName)
+        [Fact]
+        public async Task ARequiredDocumentQuestion_IsAnsweredOnlyByAFileUploadedForIt()
+        {
+            UseSpec(DocumentSpec);
+            using IntakeTestHost host = NewHost();
+            Guid id = await host.Create("alice");
+            await Upload(host, "alice", id);
+            JsonContent claimed = JsonContent.Create(
+                new { version = 1, answers = new { firstName = "Ada", proofOfRent = new[] { Guid.NewGuid() } } });
+
+            using HttpResponseMessage refused = await host.Send("alice", HttpMethod.Post, $"{Route}/{id}/submit", claimed);
+
+            // The general file does not answer it, and neither does an id the client made up.
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+            Assert.Equal("proofOfRent", Assert.Single((await Payload(refused)).EnumerateArray().ToList()).GetProperty("field").GetString());
+
+            using HttpResponseMessage upload = await host.Send(
+                "alice", HttpMethod.Post, $"{Route}/{id}/attachments", Pdf("lease.pdf", "proofOfRent"));
+            JsonElement added = await Payload(upload);
+            Assert.Equal("proofOfRent", added.GetProperty("questionKey").GetString());
+
+            using HttpResponseMessage accepted = await host.Send(
+                "alice", HttpMethod.Post, $"{Route}/{id}/submit", JsonContent.Create(new { version = 1, answers = new { firstName = "Ada" } }));
+
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+            JsonElement answer = (await Payload(accepted)).GetProperty("answers").GetProperty("proofOfRent");
+            Assert.Equal(added.GetProperty("id").GetGuid(), Assert.Single(answer.EnumerateArray().ToList()).GetGuid());
+        }
+
+        [Theory]
+        [InlineData("firstName")]
+        [InlineData("noSuchQuestion")]
+        public async Task AFileForAQuestionThatTakesNone_IsRefused(string questionKey)
+        {
+            UseSpec(DocumentSpec);
+            using IntakeTestHost host = NewHost();
+            Guid id = await host.Create("alice");
+
+            using HttpResponseMessage upload = await host.Send(
+                "alice", HttpMethod.Post, $"{Route}/{id}/attachments", Pdf("lease.pdf", questionKey));
+
+            Assert.Equal(HttpStatusCode.BadRequest, upload.StatusCode);
+            Assert.Equal(AttachmentErrorKeywords.UnknownQuestion, await Keyword(upload));
+            Assert.Empty(host.Storage.Objects);
+        }
+
+        private static MultipartFormDataContent Pdf(string fileName, string? questionKey = null)
         {
             var form = new MultipartFormDataContent();
             var file = new ByteArrayContent("%PDF-1.7 test"u8.ToArray());
             file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
             form.Add(file, "file", fileName);
+            if (questionKey is not null)
+            {
+                form.Add(new StringContent(questionKey), "questionKey");
+            }
+
             return form;
         }
 
@@ -173,6 +234,12 @@ namespace Myss.Api.Tests
         {
             using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             return body.RootElement.GetProperty("keyword").GetString();
+        }
+
+        private void UseSpec(string spec)
+        {
+            _provider.LatestResult = FakeFormSpecProvider.Spec(IntakeService.FormSpecId, 1, spec);
+            _provider.VersionResult = FakeFormSpecProvider.Spec(IntakeService.FormSpecId, 1, spec);
         }
 
         private IntakeTestHost NewHost() => new(_factory, _provider, registered: ["alice", "bob"], mockAuth: true);

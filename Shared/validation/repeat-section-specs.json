@@ -11,7 +11,7 @@
     "The rule: a repeat section names a number question that is not hidden,",
     "outside every repeat section, as its count (properties.myssRepeatCount),",
     "sets a maximum (properties.myssRepeatMax)",
-    "that is blank or a whole number from 1 to 50, and contains no repeat section.",
+    "that is blank or a whole number from 1 to 50, and contains no repeat section and no document upload question.",
     "Each spec is otherwise valid, so the rule's problems are the only ones."
   ],
   "cases": [
@@ -147,6 +147,18 @@
       "problems": [
         "The repeat section \"children\" needs a count question.",
         "The repeat section \"children\" contains another repeat section, \"grandchildren\"."
+      ]
+    },
+    {
+      "name": "a document upload question inside a section",
+      "spec": { "components": [
+        { "type": "number", "key": "childCount" },
+        { "type": "bcgovRepeatSection", "key": "children",
+          "properties": { "myssRepeatCount": "childCount" },
+          "components": [ { "type": "bcgovDocumentUpload", "key": "birthCertificate" } ] }
+      ] },
+      "problems": [
+        "The repeat section \"children\" contains a document upload question, \"birthCertificate\"."
       ]
     }
   ]

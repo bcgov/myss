@@ -40,9 +40,9 @@ describe("builderOptions", () => {
     ]);
   });
 
-  it("offers exactly the allowed types across its three groups", () => {
-    const { choices, text, content } = builderOptions.builder;
-    const offered = [choices, text, content].flatMap((group) =>
+  it("offers exactly the allowed types across its four groups", () => {
+    const { choices, text, documents, content } = builderOptions.builder;
+    const offered = [choices, text, documents, content].flatMap((group) =>
       Object.keys(group.components),
     );
 
@@ -88,9 +88,17 @@ describe("builderOptions", () => {
       "button",
     ];
     // The repeat section holds questions and has Data tab settings of its own.
+    // A document upload has no Data tab at all: its answer is its files.
     const questions = ALLOWED_COMPONENT_TYPES.filter(
-      (type) => !CONTENT.includes(type) && type !== "bcgovRepeatSection",
+      (type) =>
+        !CONTENT.includes(type) &&
+        type !== "bcgovRepeatSection" &&
+        type !== "bcgovDocumentUpload",
     );
+    expect(overridesFor("bcgovDocumentUpload")).toContainEqual({
+      key: "data",
+      ignore: true,
+    });
     for (const type of questions) {
       const dataTab = overridesFor(type).find((tab) => tab.key === "data");
       expect(dataTab?.components, type).toEqual([

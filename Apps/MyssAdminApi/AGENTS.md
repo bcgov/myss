@@ -19,7 +19,9 @@ The API behind the admin webclient, in two parts:
   supporting documents: `GET .../{id}/attachments` lists them and
   `GET .../{id}/attachments/{attachmentId}/content` downloads one, only for a submitted
   application in the review queue, and only the files the latest submit recorded in its
-  event; the queue takes the income assistance application, the citizen's Application for
+  event; `GET .../{id}/document-requirements` lists each document upload question of the
+  application's own form version and whether a file was submitted for it, with the
+  general uploader last, MYSS-367; the queue takes the income assistance application, the citizen's Application for
   Assistance and the worker override AFA; list and file carry the applicant's name from
   their profile; a decision may carry a `comment`, saved as a note in the same append), worker override
   (`v1/intake/worker-override/applications...`, MYSS-321: a worker submits the

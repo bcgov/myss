@@ -92,12 +92,14 @@ namespace Myss.Api.Intake
 
         /// <summary>
         /// Adds a supporting document (multipart/form-data field "file") to a
-        /// draft or returned application. 400 for empty, too large or wrong
-        /// type, 409 when the application can no longer be changed, 422 when
+        /// draft or returned application, as the answer to one of the form's
+        /// document upload questions when "questionKey" names one. 400 for
+        /// empty, too large or wrong type or an unknown question, 409 when the application can no longer be changed, 422 when
         /// the scan flags the file, 503 when no scan verdict could be obtained.
         /// </summary>
         /// <param name="id">The application.</param>
         /// <param name="file">The uploaded file.</param>
+        /// <param name="questionKey">The document upload question it answers; left out for the general uploader.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost]
         [RequestSizeLimit(RequestSizeCeiling)]
@@ -113,6 +115,7 @@ namespace Myss.Api.Intake
         public async Task<ActionResult<BaseResponseModel<AttachmentResponseModel>>> Upload(
             Guid id,
             IFormFile? file,
+            [FromForm] string? questionKey,
             CancellationToken cancellationToken)
         {
             ActionResult? refused = await RefuseChangeAsync(id, cancellationToken);
@@ -130,6 +133,16 @@ namespace Myss.Api.Intake
                     "Send the file as the multipart/form-data field 'file'.");
             }
 
+            questionKey = string.IsNullOrWhiteSpace(questionKey) ? null : questionKey;
+            if (questionKey is not null && !await _intakeService.HasDocumentQuestionAsync(id, questionKey, cancellationToken))
+            {
+                return KeywordProblem(
+                    StatusCodes.Status400BadRequest,
+                    AttachmentErrorKeywords.UnknownQuestion,
+                    "The file was not accepted.",
+                    "The application's form has no such document upload question.");
+            }
+
             AttachmentUploadResult result;
             try
             {
@@ -142,7 +155,8 @@ namespace Myss.Api.Intake
                     cancellationToken,
                     submissionId: id,
                     stillAccepting: async ct =>
-                        await _intakeService.CheckAttachmentAccessAsync(id, change: true, ct) == IntakeOutcome.Ok);
+                        await _intakeService.CheckAttachmentAccessAsync(id, change: true, ct) == IntakeOutcome.Ok,
+                    questionKey: questionKey);
             }
             catch (VirusScanUnavailableException ex)
             {

@@ -45,6 +45,12 @@ namespace Myss.Common.Attachments
         public Guid? SubmissionId { get; set; }
 
         /// <summary>
+        /// Gets or sets the key of the document upload question the file
+        /// answers; null when it was added with the general uploader.
+        /// </summary>
+        public string? QuestionKey { get; set; }
+
+        /// <summary>
         /// Gets or sets the upload timestamp.
         /// </summary>
         public required DateTimeOffset UploadedAt { get; set; }
@@ -65,6 +71,7 @@ namespace Myss.Common.Attachments
                 SizeBytes = attachment.SizeBytes,
                 Status = attachment.Status,
                 SubmissionId = attachment.SubmissionId,
+                QuestionKey = attachment.QuestionKey,
                 UploadedAt = attachment.UploadedAt,
             };
         }
@@ -104,6 +111,9 @@ namespace Myss.Common.Attachments
     {
         /// <summary>No multipart file field was sent.</summary>
         public const string FileMissing = "DOC.UPLOAD.FILE_MISSING";
+
+        /// <summary>The file names a document upload question the application's form does not have.</summary>
+        public const string UnknownQuestion = "DOC.UPLOAD.UNKNOWN_QUESTION";
 
         /// <summary>No scan verdict could be obtained; the file was not stored.</summary>
         public const string ScanUnavailable = "DOC.SCAN.UNAVAILABLE";

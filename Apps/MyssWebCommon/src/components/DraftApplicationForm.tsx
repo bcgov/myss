@@ -101,6 +101,7 @@ export default function DraftApplicationForm<
   onSubmitted,
   notEditableKeyword,
   messages,
+  options,
 }: Readonly<{
   application: DraftApplication;
   spec: FormType;
@@ -110,6 +111,8 @@ export default function DraftApplicationForm<
   /** The keyword the API puts on a 409 for an application that cannot change. */
   notEditableKeyword: string;
   messages: DraftFormMessages;
+  /** More options for the Form.io renderer. Keep the object stable. */
+  options?: Record<string, unknown>;
 }>) {
   const { mutate: saveAnswers } = save;
   const { mutate: submitApplication } = submit;
@@ -118,7 +121,10 @@ export default function DraftApplicationForm<
   // returns what was just saved, and pushing that back into Form.io would
   // discard anything typed since the click.
   const [initialSubmission] = useState(() => ({ data: application.answers }));
-  const formOptions = useMemo(() => ({ noAlerts: true }), []);
+  const formOptions = useMemo(
+    () => ({ ...options, noAlerts: true }),
+    [options],
+  );
   // A submit Form.io blocks is listed in the same summary as one the API
   // refuses (Form.io's own alert is off).
   const clientValidation = useClientValidation();

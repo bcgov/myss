@@ -25,6 +25,9 @@ const TEXT_TYPES = [
 /** Question types that take a date. */
 const DATE_TYPES = ["datetime"] as const;
 
+/** Question types answered with uploaded files. */
+const DOCUMENT_TYPES = ["bcgovDocumentUpload"] as const;
+
 /**
  * Question types a designer may add. Each is registered with Form.io, drawn
  * with the design system component for it, and type-checked by the API's spec
@@ -32,7 +35,12 @@ const DATE_TYPES = ["datetime"] as const;
  * submit. `bcgovRadio` is no longer offered: `radio` renders the same way,
  * and the older name stays registered only for the forms published with it.
  */
-export const QUESTION_TYPES = [...CHOICE_TYPES, ...TEXT_TYPES, ...DATE_TYPES] as const;
+export const QUESTION_TYPES = [
+  ...CHOICE_TYPES,
+  ...TEXT_TYPES,
+  ...DATE_TYPES,
+  ...DOCUMENT_TYPES,
+] as const;
 
 /**
  * Display, action and grouping types, which carry no answer. `button` is here
@@ -521,6 +529,13 @@ const editForm: Record<string, unknown> = {
   ...Object.fromEntries(
     OLDER_QUESTION_TYPES.map((type) => [type, [answerChannelRules]]),
   ),
+  // Its answer is its files, so there is no default or stored value to set.
+  bcgovDocumentUpload: [
+    lockedKey,
+    { key: "data", ignore: true },
+    choiceValidationSettings,
+    answerChannelRules,
+  ],
   htmlelement: [displayChannelRules],
   bcgovAccordion: [...accordionSettings, displayChannelRules],
   checkbox: [
@@ -568,6 +583,12 @@ export const builderOptions = {
       weight: 5,
       default: false,
       components: palette([...TEXT_TYPES, ...DATE_TYPES]),
+    },
+    documents: {
+      title: "Documents",
+      weight: 7,
+      default: false,
+      components: palette(DOCUMENT_TYPES),
     },
     content: {
       title: "Content and layout",

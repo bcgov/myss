@@ -57,7 +57,8 @@ namespace Myss.Api.Services
             Stream content,
             CancellationToken cancellationToken,
             Guid? submissionId = null,
-            Func<CancellationToken, Task<bool>>? stillAccepting = null)
+            Func<CancellationToken, Task<bool>>? stillAccepting = null,
+            string? questionKey = null)
         {
             return _pipeline.UploadAsync(
                 new AttachmentUploadRequest
@@ -67,6 +68,7 @@ namespace Myss.Api.Services
                     SizeBytes = sizeBytes,
                     OwnerSubject = _currentUserAccessor.User.Subject,
                     SubmissionId = submissionId,
+                    QuestionKey = questionKey,
                     BeforeRelease = stillAccepting is null ? null : (_, ct) => stillAccepting(ct),
                 },
                 content,
@@ -89,6 +91,7 @@ namespace Myss.Api.Services
                     SizeBytes = a.SizeBytes,
                     Status = a.Status,
                     SubmissionId = a.SubmissionId,
+                    QuestionKey = a.QuestionKey,
                     UploadedAt = a.UploadedAt,
                 })
                 .ToListAsync(cancellationToken);
