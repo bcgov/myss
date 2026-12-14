@@ -42,6 +42,7 @@ namespace Myss.Data.Attachments
             attachment.Property(a => a.ETag).HasColumnName("etag").HasMaxLength(255);
             attachment.Property(a => a.ScanSignature).HasColumnName("scan_signature").HasMaxLength(255);
             attachment.Property(a => a.SubmissionId).HasColumnName("submission_id");
+            attachment.Property(a => a.QuestionKey).HasColumnName("question_key");
             attachment.Property(a => a.UploadedAt).HasColumnName("uploaded_at");
             attachment.Property(a => a.UploadedByIdir).HasColumnName("uploaded_by_idir").HasMaxLength(255);
             attachment.Property(a => a.IdSlot).HasColumnName("id_slot").HasConversion<string>().HasMaxLength(32);

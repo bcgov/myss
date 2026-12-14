@@ -20,6 +20,10 @@ in the editor's preview as it does for citizens.
   one headed group per row; the builder draws it stacked, like a panel.
   `findInvalidRepeatSections` in `specRules.ts` is the editor's copy of its
   publish rule (see `Shared/validation/repeat-section-specs.json`).
+- `bcgovDocumentUpload` (`documentUpload.tsx`): a question answered with
+  uploaded files. The host app lists, uploads and removes them through the
+  Form.io option `documentUploads` (`documentUploads.ts`); without it the
+  button is disabled and the question is not required.
 - Channel rules (`requestChannels.ts`, `channelSpec.ts`): a component's rules
   per request channel, `client` or `worker-override`, under
   `properties.myssChannels`, such as

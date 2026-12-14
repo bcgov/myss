@@ -9,6 +9,18 @@
     margin: 0;
 }
 
+/* The last row of the form's document section, headed like the questions
+   above it. */
+.lastRow {
+    margin-block: 0;
+    padding: var(--layout-padding-medium);
+}
+
+.rowHeading {
+    margin: 0;
+    font: var(--typography-bold-body);
+}
+
 .dropArea {
     display: flex;
     flex-wrap: wrap;

@@ -135,6 +135,9 @@ interface ComponentLike {
 /** A section of questions answered once per unit of a count question. */
 const REPEAT_SECTION_TYPE = "bcgovRepeatSection";
 
+/** A question answered with uploaded files. */
+const DOCUMENT_UPLOAD_TYPE = "bcgovDocumentUpload";
+
 /** The highest maximum number of rows a repeat section may set. */
 const REPEAT_MAX_CEILING = 50;
 
@@ -312,6 +315,11 @@ function repeatSectionProblems(
   const nested = inside.find((component) => component.type === REPEAT_SECTION_TYPE);
   if (nested) {
     problems.push(`The repeat section "${key}" contains another repeat section, ${JSON.stringify(nested.key ?? "")}.`);
+  }
+  // A file records the question it answers, not a row of a section.
+  const upload = inside.find((component) => component.type === DOCUMENT_UPLOAD_TYPE);
+  if (upload) {
+    problems.push(`The repeat section "${key}" contains a document upload question, ${JSON.stringify(upload.key ?? "")}.`);
   }
   return problems;
 }

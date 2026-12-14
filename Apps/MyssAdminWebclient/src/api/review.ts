@@ -209,6 +209,31 @@ export async function listReviewAttachments(
 }
 
 /**
+ * A document the application's form asked for, or the general uploader (no
+ * questionKey), and whether anything was submitted for it.
+ */
+export interface DocumentRequirementPayload {
+  questionKey?: string | null;
+  /** As authored on the form, so it may carry markup. */
+  label: string;
+  submitted: boolean;
+  attachmentIds: string[];
+}
+
+/** What documents the application's form asked for, the general uploader last. */
+export async function listDocumentRequirements(
+  id: string,
+): Promise<DocumentRequirementPayload[]> {
+  const res = await fetch(
+    `${BASE_URL}/${encodeURIComponent(id)}/document-requirements`,
+    { headers: authHeaders() },
+  );
+  if (!res.ok)
+    throw new Error(`Document requirements fetch failed (${res.status})`);
+  return (await res.json()).payload;
+}
+
+/**
  * Fetches one supporting document's content. The route needs the bearer
  * token, so a plain link cannot open it; the caller turns the blob into an
  * object URL to save or show. The signal stops a download no longer needed.

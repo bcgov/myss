@@ -188,8 +188,9 @@ namespace Myss.AdminApi.Intake
             // A draft may be incomplete and half-typed, as the citizen's may:
             // the required and format checks are submit's. Unknown keys and
             // wrong types are still refused.
+            JsonElement answers = WithoutFiles(spec, request.Answers, out _);
             IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator
-                .Validate(spec.Spec, request.Answers)
+                .Validate(spec.Spec, answers)
                 .Where(e => string.Equals(e.Keyword, ValidationKeywords.FieldUnknown, StringComparison.Ordinal)
                     || string.Equals(e.Keyword, ValidationKeywords.FieldWrongType, StringComparison.Ordinal))
                 .ToList();
@@ -198,7 +199,7 @@ namespace Myss.AdminApi.Intake
                 return WorkerOverrideResultModel.Invalid(errors);
             }
 
-            row.Answers = JsonDocument.Parse(request.Answers.GetRawText());
+            row.Answers = JsonDocument.Parse(answers.GetRawText());
             row.Version = request.Version + 1;
             row.UpdatedAt = _timeProvider.GetUtcNow();
             try
@@ -245,8 +246,12 @@ namespace Myss.AdminApi.Intake
                 return WorkerOverrideResultModel.SpecUnavailable();
             }
 
-            List<ValidationErrorModel> errors = [.. FormSpecValidator.Validate(spec.Spec, request.Answers)];
-            WorkerOverrideClient? client = errors.Count == 0 ? ReadClient(request.Answers, errors) : null;
+            // A worker has no upload for the form's document questions, so none
+            // is required here; the review screen lists them as not submitted.
+            JsonElement answers = WithoutFiles(spec, request.Answers, out IReadOnlyList<DocumentUploadQuestion> documentQuestions);
+            List<ValidationErrorModel> errors =
+                [.. DocumentUploads.WithoutMissingFiles(FormSpecValidator.Validate(spec.Spec, answers), documentQuestions)];
+            WorkerOverrideClient? client = errors.Count == 0 ? ReadClient(answers, errors) : null;
             if (client is null)
             {
                 // Count only; the values are the client's.
@@ -260,7 +265,7 @@ namespace Myss.AdminApi.Intake
             // The row first, as on the citizen side: it takes the answers and a
             // new version, so of two workers submitting one draft only one gets
             // past here.
-            row.Answers = JsonDocument.Parse(request.Answers.GetRawText());
+            row.Answers = JsonDocument.Parse(answers.GetRawText());
             row.Version = request.Version + 1;
             row.UpdatedAt = _timeProvider.GetUtcNow();
             try
@@ -280,7 +285,7 @@ namespace Myss.AdminApi.Intake
             var payload = new SubmittedPayload
             {
                 FormSpecVersion = row.FormSpecVersion,
-                Answers = request.Answers,
+                Answers = answers,
             };
             string eventType = ApplicationProjection.SubmitEventFor(state);
             try
@@ -307,6 +312,16 @@ namespace Myss.AdminApi.Intake
 
             ApplicationState submitted = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
             return WorkerOverrideResultModel.Ok(ToModel(row, submitted, spec: null, profileId));
+        }
+
+        /// <summary>The answers without any the caller sent for the form's document upload questions.</summary>
+        private static JsonElement WithoutFiles(
+            FormSpecModel spec,
+            JsonElement answers,
+            out IReadOnlyList<DocumentUploadQuestion> questions)
+        {
+            questions = DocumentUploads.Find(spec.Spec, answers);
+            return DocumentUploads.WithFiles(answers, questions, Array.Empty<Guid>().ToLookup(_ => string.Empty));
         }
 
         /// <summary>
