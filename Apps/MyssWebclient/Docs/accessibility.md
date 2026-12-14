@@ -1,9 +1,11 @@
 # Accessibility
 
 > **Status:** commitment — WCAG 2.1 AA is a Definition-of-Done item for
-> every UI story. Practices current as of 2026-09-09; automated axe-style
-> checks are not yet wired into CI (manual passes carry that weight
-> today).
+> every UI story. Practices current as of 2026-09-09. Automated axe
+> checks of the WCAG 2.1 A and AA rules run on every pull request, in the
+> bus pass journeys' end-to-end scenarios ([`e2e/`](../e2e/README.md));
+> manual passes cover
+> the rest of WCAG 2.1 AA, and every other page.
 
 WCAG 2.1 AA is a hard commitment for MySS, not a compliance checkbox. A
 social-assistance portal serves a population with a higher-than-average

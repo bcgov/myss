@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { fieldName } from "./fieldName";
+
 // The questions as the seeded spec labels them. Steps speak in these labels so
 // a feature reads like the form, and a renamed question fails in one place.
 export const Question = {
@@ -18,16 +20,6 @@ export const Question = {
   assetValue:
     "What is the total value of your assets not listed above (additional vehicles, property, investments, cash or savings)?",
 } as const;
-
-/**
- * A field's accessible name is its label, which Form.io suffixes with
- * " (required)" on required fields. Match the whole name either way, so
- * "Married" can never also match "Marriage-Like Relationship" or a longer label.
- */
-function fieldName(label: string): RegExp {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^${escaped}( \\(required\\))?$`);
-}
 
 /** The public estimator page, driven the way a person drives it. */
 export class EstimatorPage {
