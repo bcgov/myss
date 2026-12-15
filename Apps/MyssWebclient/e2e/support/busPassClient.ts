@@ -1,17 +1,6 @@
-import { readFileSync } from "node:fs";
+import { validSin } from "./validationVectors";
 
-// The one fictitious client every bus pass scenario uses. Its SIN comes from
-// the validation vectors the C# and TypeScript rules share, none of which
-// belongs to a real person.
-const vectors = JSON.parse(
-  readFileSync(
-    new URL(
-      "../../../../Shared/validation/validation-vectors.json",
-      import.meta.url,
-    ),
-    "utf8",
-  ),
-) as { sin: { valid: ReadonlyArray<{ value: string }> } };
+// The one fictitious client every bus pass scenario uses.
 
 export interface Address {
   readonly street: string;
@@ -35,15 +24,8 @@ const mailingAddress: Address = {
   postalCode: "V8W 2L9",
 };
 
-const plainSin = vectors.sin.valid.find((vector) =>
-  /^\d{9}$/.test(vector.value),
-);
-if (!plainSin) {
-  throw new Error("The validation vectors hold no valid SIN of plain digits");
-}
-
 export const busPassClient = {
-  sin: plainSin.value,
+  sin: validSin,
   // Names allow letters, spaces, hyphens and apostrophes only.
   firstName: "Endtoend",
   lastName: "Testclient",

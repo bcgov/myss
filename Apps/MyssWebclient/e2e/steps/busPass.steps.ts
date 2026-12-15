@@ -13,6 +13,7 @@ import {
   type ServiceRequestName,
 } from "../pages/BusPassPage";
 import { busPassClient, type Address } from "../support/busPassClient";
+import { oneOf } from "../support/stepPatterns";
 
 const notes = {
   "eligibility criteria": Note.eligibilityCriteria,
@@ -52,11 +53,6 @@ function clientAddress(kind: AddressKind): Address {
 /** Exactly `text`, in any case: Canada Post may answer in capitals. */
 function anyCase(text: string): RegExp {
   return new RegExp(`^${escapeRegExp(text)}$`, "i");
-}
-
-/** A step pattern's group matching one of `names`, for a step parameter. */
-function oneOf(names: readonly string[]): string {
-  return `(${names.map(escapeRegExp).join("|")})`;
 }
 
 const serviceName = oneOf(Object.keys(ServiceRequest));

@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { stubAppShell } from "./appShell";
+import type { Identity } from "./identities";
 import type { IdentityProviderStub } from "./identityProvider";
 import { isLiveApi } from "./runMode";
 
@@ -19,10 +20,17 @@ export class AccountApi {
   private readonly page: Page;
   private readonly identityProvider: IdentityProviderStub;
   private readonly unansweredRequests: string[] = [];
+  /** First names of the subjects registered during the scenario. */
+  private readonly registeredNames = new Map<string, string>();
 
   constructor(page: Page, identityProvider: IdentityProviderStub) {
     this.page = page;
     this.identityProvider = identityProvider;
+  }
+
+  /** From now on the API reports a profile for this subject, as after an accepted registration. */
+  addProfile(subject: string, firstName: string): void {
+    this.registeredNames.set(subject, firstName);
   }
 
   /** Answers the shell's reads and /v1/auth/me; a live run uses the deployed API. */
@@ -36,20 +44,26 @@ export class AccountApi {
     await this.page.route("**/v1/auth/me", (route) => {
       const identity = this.identityProvider.signedIn;
       if (!identity) return route.fulfill({ status: 401 });
-      return route.fulfill({
-        json: {
-          payload: {
-            isAuthenticated: true,
-            subject: identity.claims.sub,
-            roles: [],
-            bceidGuid: identity.claims.bceid_user_guid ?? null,
-            idirUsername: null,
-            hasProfile: identity.hasProfile,
-            profileFirstName: identity.profileFirstName ?? null,
-          },
-        },
-      });
+      return route.fulfill({ json: { payload: this.me(identity) } });
     });
+  }
+
+  private me(identity: Identity) {
+    const registeredName = this.registeredNames.get(identity.claims.sub);
+    return {
+      isAuthenticated: true,
+      subject: identity.claims.sub,
+      roles: [],
+      bceidGuid: identity.claims.bceid_user_guid ?? null,
+      idirUsername: null,
+      hasProfile: identity.hasProfile || registeredName !== undefined,
+      profileFirstName: identity.profileFirstName ?? registeredName ?? null,
+    };
+  }
+
+  /** The API requests no stub answered, as "METHOD /path". */
+  get unanswered(): readonly string[] {
+    return this.unansweredRequests;
   }
 
   /** Fails when an API request went unanswered. */

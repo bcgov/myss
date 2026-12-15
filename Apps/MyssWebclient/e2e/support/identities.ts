@@ -1,3 +1,5 @@
+import { validSin } from "./validationVectors";
+
 /** Which sign-in the citizen uses. */
 export type SignInProvider = "bcServicesCard" | "bceid";
 
@@ -47,3 +49,30 @@ export function registered(identity: Identity): Identity {
     profileFirstName: "Endtoend",
   };
 }
+
+/** What the citizen enters at registration where the sign-in released nothing. */
+export const registrationDetails = {
+  sin: validSin,
+  // 555-01xx numbers are reserved for fiction.
+  phone: "2505550100",
+  phoneShown: "(250) 555-0100",
+  dateOfBirth: { year: "1950", month: "January", day: "1" },
+  gender: "Man/Boy",
+  pin: "1357",
+};
+
+/** The person a representative makes the account for; nothing is filled in for them. */
+export const representedPerson = {
+  firstName: "Endtoend",
+  lastName: "Represented",
+  email: "myss-e2e-represented@example.com",
+};
+
+/** Someone making an account for another person. */
+export const representative = {
+  firstName: "Jane",
+  lastName: "Smith",
+  phone: "2505550101",
+  phoneShown: "(250) 555-0101",
+  agency: "Example Trustees",
+};
