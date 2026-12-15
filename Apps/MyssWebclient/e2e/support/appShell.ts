@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 import { seededErrorMessages } from "../../../MyssContent/src/lib/error-message-seed-data";
 
@@ -23,13 +23,18 @@ export const seededErrorMessageCatalogue = Object.fromEntries(
 /**
  * Answer the shell's two reads, with only `features` switched on, and abort
  * every other API call. Routes registered after this one answer the page's
- * own reads: nothing in a stubbed run may reach a real API.
+ * own reads: nothing in a stubbed run may reach a real API. `onUnanswered`
+ * hears of each request aborted this way.
  */
 export async function stubAppShell(
   page: Page,
   features: FeatureFlags,
+  onUnanswered?: (request: Request) => void,
 ): Promise<void> {
-  await page.route("**/v1/**", (route) => route.abort());
+  await page.route("**/v1/**", (route) => {
+    onUnanswered?.(route.request());
+    return route.abort();
+  });
   await page.route(FEATURES_ROUTE, (route) =>
     route.fulfill({ json: { payload: features } }),
   );
