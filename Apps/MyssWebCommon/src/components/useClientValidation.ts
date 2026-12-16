@@ -8,11 +8,26 @@ import { SubmissionRejectedError } from "../api/forms";
 // `onSubmitError` to the <Form>, show `error` beside the API's, and `clear` it
 // when a submit gets through (Form.io's onSubmit only fires for a valid one).
 
+/**
+ * A message as text. Form.io words a message from its field's label, so it
+ * carries any markup the label holds, such as a link. It is read as HTML in an
+ * inert document, as the field reads its own label.
+ */
+function textOf(message: string): string {
+  const text = new DOMParser()
+    .parseFromString(message, "text/html")
+    .body.textContent?.trim();
+  return text || message;
+}
+
 export function useClientValidation() {
   const [error, setError] = useState<SubmissionRejectedError | null>(null);
 
   const onSubmitError = useCallback((raw: unknown) => {
-    const errors = toValidationErrors(raw);
+    const errors = toValidationErrors(raw).map((entry) => ({
+      ...entry,
+      message: textOf(entry.message),
+    }));
     setError(errors.length > 0 ? new SubmissionRejectedError(0, errors) : null);
   }, []);
 

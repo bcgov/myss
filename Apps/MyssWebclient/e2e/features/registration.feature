@@ -145,10 +145,6 @@ Feature: MySS Account Registration
 
   @R12 @fakes-sign-in
   Scenario: Attempt registration without accepting consent
-    The error summary names the consent by its label. It currently shows the
-    label's link markup as text, which is reported as a defect; the scenario
-    checks the refusal, not that wording.
-
     Given I have signed in with Basic BCeID to create an account for myself
     When I provide my information and verify my email
     And I create my PIN

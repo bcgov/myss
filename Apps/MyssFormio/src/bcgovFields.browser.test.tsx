@@ -150,6 +150,49 @@ async function renderForm(
   return { screen, submissions };
 }
 
+/** A required checkbox whose label holds a link, as a consent's does. */
+const linkedConsentSpec = {
+  display: "form",
+  components: [
+    {
+      type: "checkbox",
+      key: "consent",
+      label:
+        'I accept the <a href="https://example.gov.bc.ca/terms">Terms of Use</a>.',
+      input: true,
+      validate: { required: true },
+    },
+    {
+      type: "button",
+      key: "submit",
+      action: "submit",
+      label: "Submit",
+      input: true,
+    },
+  ],
+} as unknown as FormType;
+
+/** The Form.io instance, as @formio/react hands it to onFormReady. */
+interface Webform {
+  /** The form's settings, as the form editor saves them. */
+  readonly schema: unknown;
+}
+
+async function renderLinkedConsent() {
+  let instance: Webform | undefined;
+  const screen = await render(
+    <Form
+      src={linkedConsentSpec}
+      options={{ noAlerts: true }}
+      onFormReady={(ready: unknown) => {
+        instance = ready as Webform;
+      }}
+    />,
+  );
+  await vi.waitFor(() => expect(instance).toBeDefined());
+  return { screen, form: instance as Webform };
+}
+
 afterEach(() => {
   setErrorCatalogue(undefined);
   vi.restoreAllMocks();
@@ -753,6 +796,40 @@ describe("design system fields", () => {
         }),
       )
       .toBeVisible();
+  });
+
+  it("words a message without the markup in its field's label", async () => {
+    const { screen } = await renderLinkedConsent();
+
+    await screen.getByRole("button", { name: "Submit" }).click();
+
+    await expect
+      .element(
+        screen.getByText("I accept the Terms of Use. is required", {
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("<a");
+  });
+
+  // The form editor saves each field's settings, its schema: a message must
+  // never change them.
+  it("leaves the form's settings as they were once a message shows", async () => {
+    const { screen, form } = await renderLinkedConsent();
+    const before = form.schema;
+    expect(before).toMatchObject({
+      components: [{ key: "consent" }, { key: "submit" }],
+    });
+
+    await screen.getByRole("button", { name: "Submit" }).click();
+    await expect
+      .element(screen.getByText("I accept the Terms of Use. is required"))
+      .toBeVisible();
+
+    expect(form.schema).toEqual(before);
+    // Form.io also validates each field as it draws, before `before` is read.
+    expect(JSON.stringify(form.schema)).not.toContain("errorLabel");
   });
 
   it("re-checks a confirmation when the field it confirms changes", async () => {

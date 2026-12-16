@@ -347,15 +347,13 @@ When(
   },
 );
 
-// The summary names the consent by its label, whose links it may show as markup.
+// The summary names the consent by the text of its label.
 Then(
   "I am told I must agree to the Terms of Use and Privacy Policy",
   async ({ registration }) => {
-    const problems = registration.problems();
-    await expect(problems).toHaveCount(1);
-    await expect(problems).toContainText("Terms of Use");
-    await expect(problems).toContainText("Privacy Policy");
-    await expect(problems).toContainText(/is required$/);
+    await expect(registration.problems()).toHaveText([
+      "I agree to the Terms of Use and Privacy Policy. is required",
+    ]);
   },
 );
 
@@ -439,12 +437,12 @@ Then(
   async ({ page, accountApi, registration }) => {
     await expect
       .poll(() => accountApi.reportedNewProfile, {
-        message: "MySS did not read the new account",
+        message: "MySS reads the new account",
       })
       .toBe(true);
     await expect(
       page.waitForURL(/\/dashboard/, { timeout: 1_000 }),
-      "The confirmation gave way to the dashboard",
+      "The confirmation stays instead of going to the dashboard",
     ).rejects.toThrow();
     await expect(registration.confirmationHeading()).toBeVisible();
   },
