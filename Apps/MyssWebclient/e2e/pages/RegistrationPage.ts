@@ -73,8 +73,35 @@ export class RegistrationPage {
     return this.page.getByRole("group", { name: fieldName(Field.dateOfBirth) });
   }
 
+  dateOfBirthMonth(): Locator {
+    return this.dateOfBirth().getByRole("button", { name: /Month/ });
+  }
+
+  dateOfBirthDay(): Locator {
+    return this.dateOfBirth().getByRole("textbox", { name: "Day" });
+  }
+
+  dateOfBirthYear(): Locator {
+    return this.dateOfBirth().getByRole("textbox", { name: "Year" });
+  }
+
   genderQuestion(): Locator {
     return this.page.getByRole("radiogroup", { name: fieldName(Field.gender) });
+  }
+
+  genderOption(option: string): Locator {
+    return this.genderQuestion().getByRole("radio", { name: option, exact: true });
+  }
+
+  /** Any of Step 1's questions: the date of birth and gender are groups, the rest text fields. */
+  field(label: string): Locator {
+    if (label === Field.dateOfBirth) return this.dateOfBirth();
+    if (label === Field.gender) return this.genderQuestion();
+    return this.textField(label);
+  }
+
+  async clearTextField(label: string): Promise<void> {
+    await enterText(this.textField(label), "");
   }
 
   /**
@@ -152,9 +179,39 @@ export class RegistrationPage {
       .click();
   }
 
+  checkboxes(): Locator {
+    return this.page.getByRole("checkbox");
+  }
+
+  /** A link in the consent's own label. */
+  consentLink(name: string): Locator {
+    return this.page
+      .locator("label", { has: this.consentCheckbox() })
+      .getByRole("link", { name, exact: true });
+  }
+
   /** The summary shown above a step when it is refused. */
   errorSummary(): Locator {
     return this.page.getByRole("heading", { name: "There is a problem" });
+  }
+
+  /** The summary's entries, one per problem. */
+  problems(): Locator {
+    return this.page
+      .getByRole("alert")
+      .filter({ has: this.errorSummary() })
+      .getByRole("listitem");
+  }
+
+  pinCreatedNotice(): Locator {
+    return this.page.getByText("Your PIN has been created.", { exact: true });
+  }
+
+  returnHomeButton(): Locator {
+    return this.page.getByRole("button", {
+      name: "Return to the MySS homepage",
+      exact: true,
+    });
   }
 
   /** The confirmation's heading, which takes focus when it appears. */

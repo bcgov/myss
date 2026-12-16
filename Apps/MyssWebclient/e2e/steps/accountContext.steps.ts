@@ -21,14 +21,27 @@ Given("I am on the MySS home page", async ({ home }) => {
   await home.open();
 });
 
+Then("I am offered the option to create an account", async ({ home }) => {
+  await expect(home.createAccountButton()).toBeVisible();
+  await expect(home.createAccountButton()).toBeEnabled();
+});
+
 When("I choose to create an account", async ({ home }) => {
   await home.createAccountButton().click();
+});
+
+When("I choose to sign in", async ({ home }) => {
+  await home.signInButton().click();
 });
 
 // --- The questions ---------------------------------------------------------
 
 Then("I am asked who the account is for", async ({ accountContext }) => {
   await expect(accountContext.contextQuestion()).toBeVisible();
+});
+
+Then("I am not asked who the account is for", async ({ accountContext }) => {
+  await expect(accountContext.contextQuestion()).toHaveCount(0);
 });
 
 When(

@@ -102,6 +102,11 @@ export class RegistrationApi {
     this.accountApi = accountApi;
   }
 
+  /** The version of the registration form the stub serves: the newest seeded one. */
+  get specVersion(): number {
+    return latestSeededSpec(REGISTRATION_FORM_SPEC_ID).version;
+  }
+
   /** Every registration the page has sent, oldest first. */
   get sent(): readonly SentRegistration[] {
     return this.registrations;

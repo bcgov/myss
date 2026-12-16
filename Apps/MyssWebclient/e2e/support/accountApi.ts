@@ -22,6 +22,7 @@ export class AccountApi {
   private readonly unansweredRequests: string[] = [];
   /** First names of the subjects registered during the scenario. */
   private readonly registeredNames = new Map<string, string>();
+  private newProfileReported = false;
 
   constructor(page: Page, identityProvider: IdentityProviderStub) {
     this.page = page;
@@ -31,6 +32,11 @@ export class AccountApi {
   /** From now on the API reports a profile for this subject, as after an accepted registration. */
   addProfile(subject: string, firstName: string): void {
     this.registeredNames.set(subject, firstName);
+  }
+
+  /** Whether /v1/auth/me has reported a profile added during the scenario. */
+  get reportedNewProfile(): boolean {
+    return this.newProfileReported;
   }
 
   /** Answers the shell's reads and /v1/auth/me; a live run uses the deployed API. */
@@ -50,6 +56,7 @@ export class AccountApi {
 
   private me(identity: Identity) {
     const registeredName = this.registeredNames.get(identity.claims.sub);
+    if (registeredName !== undefined) this.newProfileReported = true;
     return {
       isAuthenticated: true,
       subject: identity.claims.sub,

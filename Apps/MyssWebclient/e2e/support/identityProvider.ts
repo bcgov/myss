@@ -1,6 +1,6 @@
-import type { Page, Route } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
-import type { Identity } from "./identities";
+import type { Identity, SignInProvider } from "./identities";
 
 // A stand-in for the Keycloak realm the app signs in with. The app's own
 // OpenID Connect client runs unchanged: it reads the discovery document,
@@ -38,8 +38,8 @@ function unsignedToken(claims: Record<string, unknown>): string {
 }
 
 /** The hint the app sends for a provider: BC Services Card's alias is the client id. */
-function hintFor(identity: Identity, clientId: string): string {
-  return identity.provider === "bceid" ? "bceidboth" : clientId;
+export function providerHint(provider: SignInProvider, clientId: string): string {
+  return provider === "bceid" ? "bceidboth" : clientId;
 }
 
 export class IdentityProviderStub {
@@ -57,6 +57,16 @@ export class IdentityProviderStub {
   /** Every authorize request the app has sent, oldest first. */
   get authorizations(): readonly AuthorizeRequest[] {
     return this.authorizeRequests;
+  }
+
+  /** The authorize request the app sent last, once it is sent. */
+  async lastAuthorization(): Promise<AuthorizeRequest> {
+    await expect
+      .poll(() => this.authorizeRequests.length, {
+        message: "The app did not send the browser to sign in",
+      })
+      .toBeGreaterThan(0);
+    return this.authorizeRequests[this.authorizeRequests.length - 1];
   }
 
   /** Who holds the tokens the app was last given. */
@@ -98,7 +108,10 @@ export class IdentityProviderStub {
   ): string | null {
     if (this.refusal) return this.refusal;
     if (!identity) return "login_required";
-    if (request.prompt !== "none" && request.idpHint !== hintFor(identity, request.clientId)) {
+    if (
+      request.prompt !== "none" &&
+      request.idpHint !== providerHint(identity.provider, request.clientId)
+    ) {
       return "access_denied";
     }
     return null;

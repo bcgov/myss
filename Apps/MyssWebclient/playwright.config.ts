@@ -27,12 +27,14 @@ const submitsToIcm = isLiveApi() && isLiveSubmitAllowed();
 
 export default defineConfig({
   testDir,
-  // A live run leaves out the scenarios that submit. Only a run started by hand
-  // with MYSS_E2E_LIVE_SUBMIT=1 submits, and it runs nothing but the one
-  // scenario per journey tagged @live-submit, one at a time: each files a
-  // service request in ICM, and the API takes five a minute from one address.
+  // A live run leaves out the scenarios that submit, and those that need a
+  // signed-in citizen (@fakes-sign-in): no automated run can sign in for real.
+  // Only a run started by hand with MYSS_E2E_LIVE_SUBMIT=1 submits, and it runs
+  // nothing but the one scenario per journey tagged @live-submit, one at a time:
+  // each files a service request in ICM, and the API takes five a minute from
+  // one address.
   grep: submitsToIcm ? /@live-submit/ : undefined,
-  grepInvert: isLiveApi() && !submitsToIcm ? /@submits/ : undefined,
+  grepInvert: isLiveApi() && !submitsToIcm ? /@submits|@fakes-sign-in/ : undefined,
   workers: submitsToIcm ? 1 : undefined,
   // ICM may take up to a minute to answer a submission.
   timeout: submitsToIcm ? 120_000 : undefined,
