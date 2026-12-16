@@ -28,6 +28,14 @@ export type HelperAnswerName = keyof typeof HelperAnswer;
 export const REPRESENTATIVE_INFO =
   "All remaining questions relate to the person you are representing.";
 
+/** The signed Consent to Disclosure of Information form (HR3189). */
+export const HR3189_URL =
+  "https://www2.gov.bc.ca/assets/gov/british-columbians-our-governments/policies-for-government/bc-employment-assistance-policy-procedure-manual/forms/pdfs/HR3189.pdf";
+
+const POWER_OF_ATTORNEY_PROMPT = "Attach Power of Attorney documents below.";
+
+const KEPT_STATUS = "Uploads after sign-in";
+
 export const RepresentativeField = {
   firstName: "First name",
   lastName: "Last name",
@@ -55,6 +63,11 @@ export class AccountContextPage {
     return this.page.getByRole("radiogroup", { name: QUESTIONS_HEADING, exact: true });
   }
 
+  /** Every option the question offers. */
+  contextOptions(): Locator {
+    return this.contextQuestion().getByRole("radio");
+  }
+
   context(name: AccountContextName): Locator {
     return this.contextQuestion().getByRole("radio", {
       name: AccountContext[name],
@@ -74,12 +87,18 @@ export class AccountContextPage {
     return this.page.getByRole("radiogroup", { name: fieldName(HELPER_QUESTION) });
   }
 
+  helperAnswer(answer: HelperAnswerName): Locator {
+    return this.helperQuestion().getByRole("radio", {
+      name: HelperAnswer[answer],
+      exact: true,
+    });
+  }
+
   async answerHelper(answer: HelperAnswerName): Promise<void> {
-    const question = this.helperQuestion();
-    await question.getByText(HelperAnswer[answer], { exact: true }).click();
-    await expect(
-      question.getByRole("radio", { name: HelperAnswer[answer], exact: true }),
-    ).toBeChecked();
+    await this.helperQuestion()
+      .getByText(HelperAnswer[answer], { exact: true })
+      .click();
+    await expect(this.helperAnswer(answer)).toBeChecked();
   }
 
   consentFormLink(): Locator {
@@ -107,6 +126,11 @@ export class AccountContextPage {
       .filter({ hasText: fileName });
   }
 
+  /** A listed document that waits in the tab to be uploaded after sign-in. */
+  keptDocument(fileName: string): Locator {
+    return this.attachedDocument(fileName).filter({ hasText: KEPT_STATUS });
+  }
+
   representativeField(label: string): Locator {
     return this.page.getByRole("textbox", { name: fieldName(label) });
   }
@@ -126,12 +150,11 @@ export class AccountContextPage {
     return this.page.getByText(REPRESENTATIVE_INFO, { exact: true });
   }
 
-  async continue(): Promise<void> {
-    await this.page.getByRole("button", { name: "Continue", exact: true }).click();
+  powerOfAttorneyPrompt(): Locator {
+    return this.page.getByText(POWER_OF_ATTORNEY_PROMPT, { exact: true });
   }
 
-  /** The summary shown above the questions when Continue is refused. */
-  errorSummary(): Locator {
-    return this.page.getByRole("heading", { name: "There is a problem" });
+  async continue(): Promise<void> {
+    await this.page.getByRole("button", { name: "Continue", exact: true }).click();
   }
 }

@@ -16,6 +16,8 @@ const ACCOUNT_FEATURES = {
   Attachments: true,
 };
 
+const VIDEO_HOST = /(^|\.)youtube\.com$/;
+
 export class AccountApi {
   private readonly page: Page;
   private readonly identityProvider: IdentityProviderStub;
@@ -43,9 +45,12 @@ export class AccountApi {
   async install(): Promise<void> {
     if (isLiveApi()) return;
     await stubAppShell(this.page, ACCOUNT_FEATURES, (request) => {
-      this.unansweredRequests.push(
-        `${request.method()} ${new URL(request.url()).pathname}`,
-      );
+      const { hostname, pathname } = new URL(request.url());
+      // The app shell also aborts the home page video's own calls
+      // (YouTube's /youtubei/v1/…), which are not the API's.
+      if (!VIDEO_HOST.test(hostname)) {
+        this.unansweredRequests.push(`${request.method()} ${pathname}`);
+      }
     });
     await this.page.route("**/v1/auth/me", (route) => {
       const identity = this.identityProvider.signedIn;
@@ -77,7 +82,7 @@ export class AccountApi {
   expectEveryRequestAnswered(): void {
     expect(
       this.unansweredRequests,
-      "These API requests had no stub",
+      "Every API request has a stub",
     ).toEqual([]);
   }
 }

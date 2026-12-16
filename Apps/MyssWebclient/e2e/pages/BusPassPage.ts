@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { BUS_PASS_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
 import type { BusPassApi } from "../support/busPassApi";
 import type { Address } from "../support/busPassClient";
+import { errorSummaryHeading } from "./errorSummary";
 import { escapeRegExp, fieldName } from "./fieldName";
 import { enterDate, enterText } from "./formFields";
 
@@ -292,7 +293,7 @@ export class BusPassPage {
 
   /** The summary shown above the form when a Submit is refused. */
   errorSummary(): Locator {
-    return this.page.getByRole("heading", { name: "There is a problem" });
+    return errorSummaryHeading(this.page);
   }
 
   /**

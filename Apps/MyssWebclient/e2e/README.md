@@ -28,6 +28,16 @@ e2e/
   loads a form other than `bc-bus-pass`. Every scenario uses the one fictitious
   client in `support/busPassClient.ts`.
 
+- `registration.feature` (`@registration`) and `account-creation-context.feature`
+  (`@account-context`): creating a MySS account, from the home page through the
+  questions about who the account is for, the sign-in and the three
+  registration steps. Each scenario is tagged with the id of the script test it
+  automates (`@R1`…`@R16`, `@C1`…`@C21`). The people who sign in are the
+  fictitious citizens in `support/identities.ts`; in the stubbed run a stand-in
+  plays the identity provider (`support/identityProvider.ts`). C3 is not
+  automated: the page opens with an answer chosen, so it can never be continued
+  without one.
+
 Some of the analyst's bus pass scenarios are deliberately not automated, so
 their ids are missing from the features: NA5, NA6, NA14, AC10 and RP6, and the
 document parts of NA4 and NA9, describe document upload and automatic saving,
@@ -35,7 +45,12 @@ which the form does not have; NA8 needs a review page the form does not have
 yet; and NA12 and AC8, on data protection, are covered by the privacy impact
 assessment.
 
-Three tags mark what a scenario does:
+Four tags mark what a scenario does:
+
+- `@fakes-sign-in`: the scenario needs a signed-in citizen, so it runs only
+  in the stubbed run, where the stand-in identity provider signs them in. A
+  live run leaves these scenarios out: no automated run can sign in with a
+  real BC Services Card or Basic BCeID.
 
 - `@submits`: the scenario presses Submit and expects the request to be
   accepted. In the stubbed run the stub accepts it. A live run leaves these

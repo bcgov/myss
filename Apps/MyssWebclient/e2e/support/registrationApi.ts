@@ -40,12 +40,13 @@ export interface SentRegistration {
   readonly tokenClaims: Readonly<Record<string, unknown>>;
 }
 
-/** A document the page uploaded. */
+/** A document the page uploaded, and the claims of the token it carried. */
 export interface UploadedDocument {
   readonly id: string;
   readonly fileName: string;
   readonly contentType: string;
   readonly sizeBytes: number;
+  readonly tokenClaims: Readonly<Record<string, unknown>>;
 }
 
 function isPost(route: Route): boolean {
@@ -65,7 +66,9 @@ function bearerClaims(request: Request): Record<string, unknown> {
 }
 
 /** The "file" part of a multipart upload, read byte for byte. */
-function uploadedFile(request: Request): Omit<UploadedDocument, "id"> {
+function uploadedFile(
+  request: Request,
+): Omit<UploadedDocument, "id" | "tokenClaims"> {
   const boundary = /boundary=(.+)$/.exec(
     request.headers()["content-type"] ?? "",
   )?.[1];
@@ -126,7 +129,7 @@ export class RegistrationApi {
   async lastSent(): Promise<SentRegistration> {
     await expect
       .poll(() => this.registrations.length, {
-        message: "The registration page sent no registration",
+        message: "The registration page sends the registration",
       })
       .toBeGreaterThan(0);
     return this.registrations[this.registrations.length - 1];
@@ -134,7 +137,7 @@ export class RegistrationApi {
 
   /** The citizen follows the emailed link, which verifies the address it was sent to. */
   followEmailLink(): void {
-    expect(this.provingEmail, "No verification link was sent").not.toBeNull();
+    expect(this.provingEmail, "A verification link was sent").not.toBeNull();
     this.verifiedEmail = this.provingEmail;
   }
 
@@ -179,14 +182,15 @@ export class RegistrationApi {
   }
 
   private upload(route: Route): Promise<void> {
-    const document: UploadedDocument = {
+    const request = route.request();
+    const stored = {
       id: `e2e-attachment-${this.uploads.length + 1}`,
-      ...uploadedFile(route.request()),
+      ...uploadedFile(request),
     };
-    this.uploads.push(document);
+    this.uploads.push({ ...stored, tokenClaims: bearerClaims(request) });
     return route.fulfill({
       json: {
-        payload: { ...document, status: "Released", uploadedAt: new Date().toISOString() },
+        payload: { ...stored, status: "Released", uploadedAt: new Date().toISOString() },
       },
     });
   }

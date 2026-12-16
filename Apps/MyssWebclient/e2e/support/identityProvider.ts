@@ -63,7 +63,7 @@ export class IdentityProviderStub {
   async lastAuthorization(): Promise<AuthorizeRequest> {
     await expect
       .poll(() => this.authorizeRequests.length, {
-        message: "The app did not send the browser to sign in",
+        message: "The app sends the browser to sign in",
       })
       .toBeGreaterThan(0);
     return this.authorizeRequests[this.authorizeRequests.length - 1];

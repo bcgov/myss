@@ -190,19 +190,6 @@ export class RegistrationPage {
       .getByRole("link", { name, exact: true });
   }
 
-  /** The summary shown above a step when it is refused. */
-  errorSummary(): Locator {
-    return this.page.getByRole("heading", { name: "There is a problem" });
-  }
-
-  /** The summary's entries, one per problem. */
-  problems(): Locator {
-    return this.page
-      .getByRole("alert")
-      .filter({ has: this.errorSummary() })
-      .getByRole("listitem");
-  }
-
   pinCreatedNotice(): Locator {
     return this.page.getByText("Your PIN has been created.", { exact: true });
   }

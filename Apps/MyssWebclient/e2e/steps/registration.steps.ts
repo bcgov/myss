@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import type { DataTable } from "playwright-bdd";
 
 import { Given, Then, When } from "../fixtures";
+import { errorSummaryProblems } from "../pages/errorSummary";
 import { escapeRegExp } from "../pages/fieldName";
 import {
   Field,
@@ -14,6 +15,7 @@ import {
   citizen,
   registered,
   registrationDetails,
+  representative,
   representedPerson,
   type Identity,
   type SignInProvider,
@@ -61,16 +63,16 @@ const ANSWER_KEY: Readonly<Record<string, keyof InformationToEnter>> = {
 
 function signedIn(identityProvider: IdentityProviderStub): Identity {
   const identity = identityProvider.signedIn;
-  expect(identity, "No one has signed in").not.toBeNull();
+  expect(identity, "Someone has signed in").not.toBeNull();
   return identity as Identity;
 }
 
 async function provideInformationAndVerifyEmail(
   registration: RegistrationPage,
   registrationApi: RegistrationApi,
-  provider: SignInProvider,
+  info: InformationToEnter,
 ): Promise<void> {
-  await registration.enterInformation(NOT_RELEASED[provider]);
+  await registration.enterInformation(info);
   await registration.continue();
   await expect(registration.stepHeading("verify")).toBeVisible();
   registrationApi.followEmailLink();
@@ -222,16 +224,6 @@ When(
   },
 );
 
-When(
-  "I enter the information of the person I represent",
-  async ({ registration }) => {
-    await registration.enterInformation({
-      ...representedPerson,
-      ...NOT_RELEASED.bceid,
-    });
-  },
-);
-
 // The field is left out of what is entered, and a text field is also cleared,
 // in case the sign-in filled it in.
 When(
@@ -256,8 +248,8 @@ When("I continue to the next step", async ({ registration }) => {
 
 Then(
   "the error summary lists only {string}",
-  async ({ registration }, problem: string) => {
-    await expect(registration.problems()).toHaveText([problem]);
+  async ({ page }, problem: string) => {
+    await expect(errorSummaryProblems(page)).toHaveText([problem]);
   },
 );
 
@@ -298,7 +290,7 @@ When(
     await provideInformationAndVerifyEmail(
       registration,
       registrationApi,
-      signedIn(identityProvider).provider,
+      NOT_RELEASED[signedIn(identityProvider).provider],
     );
   },
 );
@@ -339,7 +331,11 @@ When(
   "I complete my registration with everything it asks for",
   async ({ registration, registrationApi, identityProvider }) => {
     const provider = signedIn(identityProvider).provider;
-    await provideInformationAndVerifyEmail(registration, registrationApi, provider);
+    await provideInformationAndVerifyEmail(
+      registration,
+      registrationApi,
+      NOT_RELEASED[provider],
+    );
     if (provider === "bceid") await registration.createPin(details.pin);
     await registration.agreeToConsent();
     await registration.completeRegistration();
@@ -347,11 +343,27 @@ When(
   },
 );
 
+// Nothing is filled in for the person represented; only Basic BCeID may
+// register someone else, so a PIN is created.
+When(
+  "I complete the registration of the person I represent",
+  async ({ registration, registrationApi }) => {
+    await registration.waitForForm();
+    await provideInformationAndVerifyEmail(registration, registrationApi, {
+      ...representedPerson,
+      ...NOT_RELEASED.bceid,
+    });
+    await registration.createPin(details.pin);
+    await registration.agreeToConsent();
+    await registration.completeRegistration();
+  },
+);
+
 // The summary names the consent by the text of its label.
 Then(
   "I am told I must agree to the Terms of Use and Privacy Policy",
-  async ({ registration }) => {
-    await expect(registration.problems()).toHaveText([
+  async ({ page }) => {
+    await expect(errorSummaryProblems(page)).toHaveText([
       "I agree to the Terms of Use and Privacy Policy. is required",
     ]);
   },
@@ -402,6 +414,34 @@ Then(
   async ({ registrationApi }) => {
     const sent = await registrationApi.lastSent();
     expect(sent.accountCreation).toEqual({ context: "self" });
+  },
+);
+
+/**
+ * What a representative's registration carries beside the representative:
+ * a legal representative is asked for power of attorney documents, and none
+ * were attached.
+ */
+const REPRESENTATIVE_CREATION = {
+  "legal representative": {
+    context: "legalRepresentative",
+    powerOfAttorneyDocumentIds: [],
+  },
+  "parent for a minor": { context: "parentForMinor" },
+} as const;
+
+Then(
+  /^the registration sent is from a (legal representative|parent for a minor), with my name and phone number$/,
+  async ({ registrationApi }, kind: keyof typeof REPRESENTATIVE_CREATION) => {
+    const { accountCreation } = await registrationApi.lastSent();
+    expect(accountCreation).toEqual({
+      ...REPRESENTATIVE_CREATION[kind],
+      representative: {
+        firstName: representative.firstName,
+        lastName: representative.lastName,
+        phone: representative.phoneShown,
+      },
+    });
   },
 );
 
