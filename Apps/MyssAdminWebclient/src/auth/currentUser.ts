@@ -1,7 +1,7 @@
 // The typed identity the admin app shows in the UI, read from the id token.
-// Authorization is always enforced server-side: MyssAdminApi's AdminIdir
-// policy reads the same `idir_username` claim from the access token, so the
-// app needs no /auth/me round trip to know whether the caller is IDIR.
+// Authorization is always enforced server-side: MyssAdminApi's policies
+// read the same `idir_username` claim from the access token, so the app needs
+// no /auth/me round trip to know whether the caller is IDIR.
 
 export interface CurrentUser {
   sub: string;

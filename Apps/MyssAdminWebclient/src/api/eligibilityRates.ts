@@ -9,7 +9,8 @@ import { API_URL } from "@/constants";
 import { readValidationErrors, type FormValidationError } from "@/api/forms";
 
 // The rates editor's calls to MyssAdminApi: read the current table and save a
-// new one (GET and POST /v1/EligibilityRates). Both need an IDIR sign-in. The
+// new one (GET and POST /v1/EligibilityRates). Both need the ADMIN role and an
+// IDIR sign-in. The
 // read goes to the admin API rather than the citizen estimator endpoint so the
 // editor always sees the table as stored, never a cached copy.
 

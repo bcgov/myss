@@ -14,7 +14,7 @@ namespace Myss.AdminApi.Tests
     using Myss.Common.Auth;
 
     /// <summary>
-    /// A test-only controller exercising the AdminIdir policy over real HTTP. It lives in
+    /// A test-only controller exercising the admin and worker policies over real HTTP. It lives in
     /// the test assembly so no extra surface is added to the shipped API.
     /// </summary>
     [ApiController]
@@ -30,11 +30,11 @@ namespace Myss.AdminApi.Tests
             this.currentUser = currentUser;
         }
 
-        /// <summary>Admin endpoint requiring an IDIR identity.</summary>
+        /// <summary>Admin endpoint: the ADMIN role and an IDIR identity.</summary>
         /// <returns>The caller's IDIR username.</returns>
-        [HttpGet("admin-idir")]
-        [Microsoft.AspNetCore.Authorization.Authorize(Policy = MyssPolicies.AdminIdir)]
-        public string AdminIdir() => this.currentUser.User.IdirUsername ?? string.Empty;
+        [HttpGet("admin-with-idir")]
+        [Microsoft.AspNetCore.Authorization.Authorize(Policy = MyssPolicies.AdminWithIdir)]
+        public string AdminWithIdir() => this.currentUser.User.IdirUsername ?? string.Empty;
 
         /// <summary>Worker endpoint: a staff role and an IDIR identity.</summary>
         /// <returns>The caller's IDIR username.</returns>
@@ -100,37 +100,53 @@ namespace Myss.AdminApi.Tests
             return request;
         }
 
-        [Fact]
-        public async Task AdminIdirEndpointRejectsACitizenWith403()
+        [Theory]
+        [InlineData("alice")]
+        [InlineData("worker")]
+        [InlineData("idironly")]
+        [InlineData("workernoidir")]
+        public async Task AdminEndpointRejectsEveryoneWithoutTheAdminRoleWith403(string persona)
         {
-            // The check that proves the policy does something [Authorize] alone would not:
-            // a signed-in BCeID citizen is refused the admin form editor.
             HttpClient client = this.CreateMockAuthClient();
 
-            HttpResponseMessage response = await client.SendAsync(Get("/test-only/admin-idir", "alice"));
+            HttpResponseMessage response =
+                await client.SendAsync(Get("/test-only/admin-with-idir", persona));
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
-        public async Task AdminIdirEndpointAdmitsAnIdirPersona()
+        public async Task AdminEndpointAdmitsTheAdminPersona()
         {
             HttpClient client = this.CreateMockAuthClient();
 
-            HttpResponseMessage response = await client.SendAsync(Get("/test-only/admin-idir", "worker"));
+            HttpResponseMessage response =
+                await client.SendAsync(Get("/test-only/admin-with-idir", "admin"));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal("MWORKER", await response.Content.ReadAsStringAsync());
+            Assert.Equal("MADMIN", await response.Content.ReadAsStringAsync());
         }
 
         [Fact]
-        public async Task AdminIdirEndpointRejectsAnonymousWith401()
+        public async Task AdminEndpointRejectsAnonymousWith401()
         {
             HttpClient client = this.CreateBearerClient();
 
-            HttpResponseMessage response = await client.SendAsync(Get("/test-only/admin-idir", persona: null));
+            HttpResponseMessage response =
+                await client.SendAsync(Get("/test-only/admin-with-idir", persona: null));
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task AnIdirUserWithoutARoleIsRejectedByTheWorkerPolicy()
+        {
+            HttpClient client = this.CreateMockAuthClient();
+
+            HttpResponseMessage response =
+                await client.SendAsync(Get("/test-only/worker-idir", "idironly"));
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
 
         [Fact]
@@ -185,7 +201,7 @@ namespace Myss.AdminApi.Tests
             HttpClient client = this.CreateMockAuthClient();
 
             HttpResponseMessage response =
-                await client.SendAsync(Get("/test-only/admin-idir", "nobody"));
+                await client.SendAsync(Get("/test-only/admin-with-idir", "nobody"));
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }

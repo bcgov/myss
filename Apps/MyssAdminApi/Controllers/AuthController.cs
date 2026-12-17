@@ -12,8 +12,8 @@ namespace Myss.AdminApi.Controllers
     using Myss.Common.Models;
 
     /// <summary>
-    /// Who the caller is, for the admin webclient: it shows the form editor to any
-    /// IDIR user and the review screens to WORKER or ADMIN. Same route and envelope
+    /// Who the caller is, for the admin webclient: it shows the form editor to ADMIN
+    /// and the review screens to WORKER or ADMIN. Same route and envelope
     /// as MyssApi's <c>GET v1/auth/me</c>, without its MySS profile fields: staff
     /// have no citizen profile. The roles are the effective ones (after
     /// <see cref="RoleCalculator"/>), the same set the policies test,

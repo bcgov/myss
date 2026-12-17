@@ -69,6 +69,9 @@ namespace Myss.Common.Auth
                 ["aoworker"] = new("mock-ao-worker", [MyssRoles.Worker, MyssRoles.ApplicantOverride], IdirUsername: "MAOWORKER"),
                 ["reviewer"] = new("mock-reviewer", [MyssRoles.Worker, MyssRoles.Reviewer], IdirUsername: "MREVIEWER"),
 
+                // An IDIR sign-in with no role assigned: every role-gated policy must refuse it.
+                ["idironly"] = new("mock-idir-only", [], IdirUsername: "MIDIRONLY"),
+
                 // Deliberately has the WORKER role but no IDIR identity, so the
                 // admin API's WorkerWithIdir policy can be shown to reject it.
                 ["workernoidir"] = new("mock-worker-no-idir", [MyssRoles.Worker]),

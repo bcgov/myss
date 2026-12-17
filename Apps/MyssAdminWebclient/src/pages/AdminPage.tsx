@@ -1,17 +1,19 @@
 import { Link } from "react-router";
 
+import RolesUnavailable from "@/auth/RolesUnavailable";
 import { useRoles } from "@/auth/useRoles";
 import { paths } from "@/routes/paths";
 import pageStyles from "./Page.module.css";
 import styles from "./AdminPage.module.css";
 
 // The landing page lists what the signed-in user may use: form management for
-// any IDIR user, and the application review queue and worker override only
-// for a caller whose roles allow it. The roles come from /auth/me, so that link appears once they
-// have arrived; the review pages check again (RequireWorker), and the API is
-// the real gate.
+// an administrator, and the review, worker override and search pages for a
+// caller who may review. The roles come from /auth/me, so the links appear
+// once they have arrived; the pages check again (RequireAdmin, RequireWorker),
+// and the API is the real gate.
 export default function AdminPage() {
-    const { canReview } = useRoles();
+    const { canReview, canManageForms, isLoading, isError } = useRoles();
+    const hasNothing = !isLoading && !isError && !canReview && !canManageForms;
 
     return (
         <div className={pageStyles.page}>
@@ -53,12 +55,22 @@ export default function AdminPage() {
                             </Link>
                         </li>
                     )}
-                    <li className={styles.capabilityItem}>
-                        <Link to={paths.formManagement}>
-                            Form management
-                        </Link>
-                    </li>
+                    {canManageForms && (
+                        <li className={styles.capabilityItem}>
+                            <Link to={paths.formManagement}>
+                                Form management
+                            </Link>
+                        </li>
+                    )}
                 </ul>
+                {isError && <RolesUnavailable />}
+                {hasNothing && (
+                    <p role="status">
+                        No administration function is assigned to your
+                        account. Ask your ministry access administrator for
+                        the role you need.
+                    </p>
+                )}
             </section>
         </div>
     );

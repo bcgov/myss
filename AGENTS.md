@@ -201,7 +201,7 @@ The staff side, split from MyssApi into its own deployable. The form editor
 (`GET v1/forms`, `GET`/`PUT v1/forms/{id}/draft`, `POST v1/forms/{id}/publish`) and the
 published versions (`GET v1/forms/{id}/versions/{n}`), the form messages editor
 (`GET v1/form-messages`, `GET`/`POST v1/forms/{id}/messages/{key}`) and the estimator
-rates editor (`GET`/`POST v1/EligibilityRates`) are behind the `AdminIdir`
+rates editor (`GET`/`POST v1/EligibilityRates`) are behind the `AdminWithIdir`
 policy; the worker endpoints (`v1/intake/review/applications/...`, worker override at
 `v1/intake/worker-override/applications/...`, the stored form submissions at
 `GET v1/forms/{id}/submissions`, client search at `GET v1/support/clients`, the bus pass

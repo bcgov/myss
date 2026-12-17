@@ -56,7 +56,7 @@ namespace Myss.AdminApi.Intake
 
         /// <summary>
         /// Gets or sets whether the caller may download it: always for a supporting
-        /// document, only with the AO or REVIEWER role for an ID document.
+        /// document, only with the AO, REVIEWER or ADMIN role for an ID document.
         /// </summary>
         public required bool CanDownload { get; set; }
     }
@@ -145,8 +145,8 @@ namespace Myss.AdminApi.Intake
     /// listed, and only on applications that have been submitted and are in a
     /// form the review queue takes, so a draft's files stay private to the
     /// applicant. ID documents an AO worker uploaded on a worker override
-    /// application are listed with them; downloading one takes the AO or
-    /// REVIEWER role and writes an audit record first.
+    /// application are listed with them; downloading one takes the AO,
+    /// REVIEWER or ADMIN role and writes an audit record first.
     /// </summary>
     public class ReviewAttachmentsService : IReviewAttachmentsService
     {

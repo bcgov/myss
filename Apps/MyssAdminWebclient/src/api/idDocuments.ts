@@ -41,7 +41,7 @@ export interface IdDocumentsPanelPayload {
   documents: IdDocumentPayload[];
   primaryTypes: IdDocumentType[];
   secondaryTypes: IdDocumentType[];
-  /** Whether the caller holds the AO role. */
+  /** Whether the caller may upload (holds the AO or ADMIN role). */
   canUpload: boolean;
 }
 
