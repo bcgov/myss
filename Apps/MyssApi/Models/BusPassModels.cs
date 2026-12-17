@@ -146,6 +146,23 @@ namespace Myss.Api.Models
 
         /// <summary>Gets or sets the mailing address, only when it differs from the residential one.</summary>
         public BusPassAddressModel? MailingAddress { get; set; }
+
+        /// <summary>
+        /// Gets or sets the files to attach to the service request. Left out of the
+        /// body when there are none, so a request without files is unchanged.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<BusPassAttachmentModel>? Attachments { get; set; }
+    }
+
+    /// <summary>A file sent to ICM with a bus pass request.</summary>
+    public class BusPassAttachmentModel
+    {
+        /// <summary>Gets or sets the file name, with its extension.</summary>
+        public required string FileName { get; set; }
+
+        /// <summary>Gets or sets the content; base64 in the JSON body.</summary>
+        public required byte[] Content { get; set; }
     }
 
     /// <summary>

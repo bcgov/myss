@@ -12,7 +12,9 @@ const roles = vi.hoisted(
         ({
             roles: [],
             isLoading: false,
+            isError: false,
             canReview: false,
+            canManageForms: false,
             canReadIdDocuments: false,
         }) as Roles,
 );
@@ -45,6 +47,7 @@ describe("RequireWorker", () => {
     beforeEach(() => {
         roles.roles = [];
         roles.isLoading = false;
+        roles.isError = false;
         roles.canReview = false;
     });
 
@@ -55,6 +58,22 @@ describe("RequireWorker", () => {
         const screen = await renderGuard();
 
         await expect.element(screen.getByText("Loading…")).toBeInTheDocument();
+        await expect
+            .element(screen.getByText("Review queue"))
+            .not.toBeInTheDocument();
+    });
+
+    it("says the access could not be checked when /auth/me fails, instead of naming a missing role", async () => {
+        roles.isError = true;
+
+        const screen = await renderGuard();
+
+        await expect
+            .element(screen.getByRole("alert"))
+            .toHaveTextContent(/could not be checked/);
+        await expect
+            .element(screen.getByText(/Ministry worker role/))
+            .not.toBeInTheDocument();
         await expect
             .element(screen.getByText("Review queue"))
             .not.toBeInTheDocument();

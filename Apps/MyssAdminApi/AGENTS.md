@@ -8,7 +8,7 @@ specific to the admin API.
 
 The API behind the admin webclient, in two parts:
 
-- **Content** (`AdminIdir`: any authenticated caller with an IDIR identity): the form
+- **Content** (`AdminWithIdir`: the ADMIN role and an IDIR identity): the form
   editor (list forms, open and save a draft, publish), the eligibility rates
   editor (read the published table, save a new one) and the form message
   editor (`v1/form-messages` lists the messages `FormMessageDefinitions` in MyssCommon
@@ -31,7 +31,7 @@ The API behind the admin webclient, in two parts:
   which makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,
-  MYSS-322; `.../{id}/id-documents`: an Applicant Override worker uploads the applicant's
+  MYSS-322; `.../{id}/id-documents`: an Applicant Override worker or an administrator uploads the applicant's
   and partner's scanned primary and secondary ID, draft or submitted, see "ID documents" below),
   Support View client search (`GET v1/support/clients`, MYSS-275: first name, last
   name and BCeID user name match on any part, the SIN only in full; results show the
@@ -58,8 +58,8 @@ account's SIN (`MyssUserProfile.Sin`) is then null.
 `IdDocumentsController` / `IdDocumentsService` (ADR-0011). `GET .../{id}/id-documents` returns the
 panel (the current file per person and slot, the ID type lists in `IdDocumentTypes`, `canUpload`);
 `POST` (multipart: `person`, `slot`, `idType`, `file`) uploads; `GET .../{attachmentId}/content`
-downloads. Upload takes `ApplicantOverrideWithIdir` (APPLICANT_OVERRIDE); read and download take
-`IdDocumentReaderWithIdir` (APPLICANT_OVERRIDE or REVIEWER). Uploads run the shared pipeline in
+downloads. Upload takes `IdDocumentUploaderWithIdir` (APPLICANT_OVERRIDE or ADMIN); read and download take
+`IdDocumentReaderWithIdir` (APPLICANT_OVERRIDE, REVIEWER or ADMIN). Uploads run the shared pipeline in
 `Apps/MyssCommon/Attachments` (the same rules and ClamAV scan as a citizen's) with the
 application's owner (the client's worker override subject) as owner and the worker's IDIR in
 `uploaded_by_idir`. The release runs in one Postgres transaction (the pipeline's `BeforeRelease` hook) that

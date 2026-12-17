@@ -25,6 +25,25 @@ export interface BusPassV2SubmissionPayload {
   errorCode?: string | null;
 }
 
+function postSubmission(
+  submission: string,
+  documents: readonly File[],
+): Promise<Response> {
+  const url = `${API_URL}/v1/bus-pass/v2/submissions`;
+  if (documents.length === 0) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: submission,
+    });
+  }
+  const form = new FormData();
+  form.append("submission", submission);
+  for (const file of documents) form.append("documents", file, file.name);
+  // No Content-Type header: the browser must set the multipart boundary itself.
+  return fetch(`${url}/with-documents`, { method: "POST", body: form });
+}
+
 /** The keywords the API returns for a stored request the ministry did not accept. */
 export const BUS_PASS_V2_KEYWORDS = {
   rejected: "BUSPASS.SUBMIT.REJECTED",
@@ -64,18 +83,17 @@ export class BusPassV2UnavailableError extends Error {
 
 /**
  * Submits a Bus Pass V2 request stamped with the spec version it was rendered
- * with. 200 is an outcome to show; 422 throws SubmissionRejectedError; anything
+ * with, and its supporting documents when there are any: those go as multipart
+ * to a route of their own, which the API has only while Attachments is on. 200 is an outcome to show; 422 throws SubmissionRejectedError; anything
  * else throws BusPassV2UnavailableError.
  */
 export async function submitBusPassV2(input: {
   formSpecVersion: number;
   answers: Record<string, unknown>;
+  documents?: readonly File[];
 }): Promise<BusPassV2SubmissionPayload> {
-  const res = await fetch(`${API_URL}/v1/bus-pass/v2/submissions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
+  const { documents = [], ...submission } = input;
+  const res = await postSubmission(JSON.stringify(submission), documents);
 
   if (res.status === 422) {
     throw new SubmissionRejectedError(

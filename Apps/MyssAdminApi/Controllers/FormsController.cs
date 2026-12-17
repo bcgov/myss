@@ -18,14 +18,14 @@ namespace Myss.AdminApi.Controllers
     using Myss.Common.Models;
 
     /// <summary>
-    /// The admin form editor's endpoints, for IDIR staff only: list the forms, open
+    /// The admin form editor's endpoints, for the ADMIN role with an IDIR identity: list the forms, open
     /// and save a draft, and publish it as the next version. The routes match the
     /// ones MyssApi served before the split, so clients only change their base URL.
     /// </summary>
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}/forms")]
     [ApiController]
-    [Authorize(Policy = MyssPolicies.AdminIdir)]
+    [Authorize(Policy = MyssPolicies.AdminWithIdir)]
     public class FormsController : ControllerBase
     {
         private readonly ILogger<FormsController> _logger;

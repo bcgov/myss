@@ -6,9 +6,9 @@ import WorkerOverrideForm from "@/widgets/workerOverride/WorkerOverrideForm";
 import pageStyles from "./Page.module.css";
 
 /**
- * One worker override application (MYSS-321), opened from its link: the draft
- * to fill in and submit, or what was submitted, and below it the applicant's
- * ID documents for AO workers and reviewers.
+ * One worker override application, opened from its link: the draft to fill in
+ * and submit, or what was submitted, and below it the applicant's ID documents
+ * for AO workers, reviewers and administrators.
  */
 export default function WorkerOverridePage() {
     const { id } = useParams<{ id: string }>();

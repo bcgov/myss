@@ -43,21 +43,23 @@ namespace Myss.AdminApi.Tests
             Assert.Empty(_admin.Saves);
         }
 
-        [Fact]
-        public async Task ACitizen_Is403()
+        [Theory]
+        [InlineData("alice")]
+        [InlineData("workernoidir")]
+        [InlineData("worker")]
+        [InlineData("idironly")]
+        public async Task WithoutTheAdminRoleAndAnIdirIdentity_Is403(string persona)
         {
-            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), "alice"));
+            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), persona));
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
             Assert.Empty(_admin.Saves);
         }
 
-        [Theory]
-        [InlineData("admin")]
-        [InlineData("worker")]
-        public async Task AnIdirUser_SavesTheTable(string persona)
+        [Fact]
+        public async Task AnAdmin_SavesTheTable()
         {
-            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), persona));
+            HttpResponseMessage response = await Client().SendAsync(Post(SeededTable(), "admin"));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Single(_admin.Saves);
@@ -77,7 +79,9 @@ namespace Myss.AdminApi.Tests
         [Theory]
         [InlineData("alice")]
         [InlineData("workernoidir")]
-        public async Task Get_WithoutAnIdirIdentity_Is403(string persona)
+        [InlineData("worker")]
+        [InlineData("idironly")]
+        public async Task Get_WithoutTheAdminRoleAndAnIdirIdentity_Is403(string persona)
         {
             HttpResponseMessage response = await Client().SendAsync(Get(persona));
 
@@ -85,12 +89,10 @@ namespace Myss.AdminApi.Tests
             Assert.Equal(0, _reader.GetRatesCalls);
         }
 
-        [Theory]
-        [InlineData("admin")]
-        [InlineData("worker")]
-        public async Task Get_AnIdirUser_GetsTheTableInTheEstimatorShape(string persona)
+        [Fact]
+        public async Task Get_AnAdmin_GetsTheTableInTheEstimatorShape()
         {
-            HttpResponseMessage response = await Client().SendAsync(Get(persona));
+            HttpResponseMessage response = await Client().SendAsync(Get("admin"));
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             JsonNode payload = (await response.Content.ReadFromJsonAsync<JsonNode>())!["payload"]!;

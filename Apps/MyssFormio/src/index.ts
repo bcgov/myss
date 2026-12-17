@@ -8,6 +8,7 @@ export {
   registerBcgovComponents,
   type RegisterBcgovComponentsOptions,
 } from "./bcgovComponents";
+export type { HostSlotListener, HostSlotOptions } from "./hostSlot";
 export {
   DOCUMENT_UPLOADS_OPTION,
   type DocumentUploads,

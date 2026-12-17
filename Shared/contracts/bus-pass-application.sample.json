@@ -30,5 +30,8 @@
     "city": "Victoria",
     "province": "BC",
     "postalCode": "V8W 9E1"
-  }
+  },
+  "attachments": [
+    { "fileName": "proof of age.pdf", "content": "JVBERi0xLjc=" }
+  ]
 }

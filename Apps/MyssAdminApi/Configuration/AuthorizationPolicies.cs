@@ -7,11 +7,10 @@ namespace Myss.AdminApi.Configuration
     public static class MyssPolicies
     {
         /// <summary>
-        /// Admin form-editor and rates-editor endpoints: any authenticated caller with a
-        /// government (IDIR) identity. Narrower than [Authorize] alone, which also
-        /// admits BCeID citizens signing in; the IDIR claim is the gate.
+        /// Form management (the form editor, form messages and the rates editor): the
+        /// ADMIN role and a government (IDIR) identity.
         /// </summary>
-        public const string AdminIdir = "AdminIdir";
+        public const string AdminWithIdir = "AdminWithIdir";
 
         /// <summary>
         /// Worker endpoints (application review, stored submissions, the bus pass PDF):
@@ -22,12 +21,12 @@ namespace Myss.AdminApi.Configuration
 
         /// <summary>
         /// Uploading an applicant's ID documents on a worker override application: the
-        /// APPLICANT_OVERRIDE role and a government (IDIR) identity.
+        /// APPLICANT_OVERRIDE or ADMIN role and a government (IDIR) identity.
         /// </summary>
-        public const string ApplicantOverrideWithIdir = "ApplicantOverrideWithIdir";
+        public const string IdDocumentUploaderWithIdir = "IdDocumentUploaderWithIdir";
 
         /// <summary>
-        /// Reading ID documents: the APPLICANT_OVERRIDE or REVIEWER role and a
+        /// Reading ID documents: the APPLICANT_OVERRIDE, REVIEWER or ADMIN role and a
         /// government (IDIR) identity.
         /// </summary>
         public const string IdDocumentReaderWithIdir = "IdDocumentReaderWithIdir";
@@ -41,10 +40,10 @@ namespace Myss.AdminApi.Configuration
     public static class IdDocumentRoles
     {
         /// <summary>The roles that may upload ID documents.</summary>
-        public static readonly string[] Upload = [MyssRoles.ApplicantOverride];
+        public static readonly string[] Upload = [MyssRoles.ApplicantOverride, MyssRoles.Admin];
 
         /// <summary>The roles that may download ID documents.</summary>
-        public static readonly string[] Read = [MyssRoles.ApplicantOverride, MyssRoles.Reviewer];
+        public static readonly string[] Read = [MyssRoles.ApplicantOverride, MyssRoles.Reviewer, MyssRoles.Admin];
     }
 
     /// <summary>
@@ -64,9 +63,10 @@ namespace Myss.AdminApi.Configuration
             services
                 .AddAuthorizationBuilder()
                 .AddPolicy(
-                    MyssPolicies.AdminIdir,
+                    MyssPolicies.AdminWithIdir,
                     policy => policy
                         .RequireAuthenticatedUser()
+                        .RequireRole(MyssRoles.Admin)
                         .RequireClaim(KeycloakClaims.IdirUsernameClaimType))
                 .AddPolicy(
                     MyssPolicies.WorkerWithIdir,
@@ -75,7 +75,7 @@ namespace Myss.AdminApi.Configuration
                         .RequireRole(MyssRoles.Worker, MyssRoles.Admin)
                         .RequireClaim(KeycloakClaims.IdirUsernameClaimType))
                 .AddPolicy(
-                    MyssPolicies.ApplicantOverrideWithIdir,
+                    MyssPolicies.IdDocumentUploaderWithIdir,
                     policy => policy
                         .RequireAuthenticatedUser()
                         .RequireRole(IdDocumentRoles.Upload)

@@ -142,7 +142,7 @@ namespace Myss.AdminApi.Intake
         /// <summary>Gets or sets the ID types a secondary slot takes.</summary>
         public required IReadOnlyList<IdDocumentTypeModel> SecondaryTypes { get; set; }
 
-        /// <summary>Gets or sets whether the caller may upload (holds the AO role).</summary>
+        /// <summary>Gets or sets whether the caller may upload (holds the AO or ADMIN role).</summary>
         public required bool CanUpload { get; set; }
     }
 

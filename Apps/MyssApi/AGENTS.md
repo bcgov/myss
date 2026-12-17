@@ -99,6 +99,12 @@ and the upload refused with 409). Submit records the ids of the files present in
 Submitted or Resubmitted event (`attachmentIds`), and workers see only those, through
 MyssAdminApi.
 
+Bus Pass V2's supporting documents (`BusPassV2DocumentStore`, MYSS-390) also use the
+pipeline, with two differences: the route is anonymous, so each request's files get a
+generated owner, and DOC and DOCX are allowed through `AttachmentUploadRequest.AllowedContentTypes`
+rather than the configured list. The files are stored before the submission and linked to
+it after, all or none; a refused request removes them.
+
 `Attachment` and `AttachmentsDbContext` are in `Apps/MyssData/Attachments`, and the
 object store client (`IFileStorageProvider`, `S3FileStorageProvider`,
 `ObjectStorageConfig`) is in `Apps/MyssCommon/Storage`, because MyssAdminApi reads both.

@@ -22,8 +22,8 @@ import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 // listed first), then the supporting documents the applicant sent. Each one
 // downloads through the API (it needs the worker's token), then saves from an
 // object URL under its original name, or opens in a preview. An ID document
-// opens only for the AO and REVIEWER roles; the API says which the caller may
-// download.
+// opens only for the AO, REVIEWER and ADMIN roles; the API says which the
+// caller may download.
 
 function describe(doc: ReviewAttachmentPayload): string {
   if (doc.idPerson && doc.idSlot) {
@@ -156,7 +156,7 @@ export default function ReviewDocuments({
                   <td>
                     {doc.canDownload === false ? (
                       <span className={styles.fileName}>
-                        Needs the AO or reviewer role
+                        Needs the AO, reviewer or System administrator role
                       </span>
                     ) : (
                       <div className={styles.actions}>
