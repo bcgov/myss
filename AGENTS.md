@@ -251,6 +251,16 @@ models, the rate limit and the error keywords. Flags: `BusPass` (V1), `BusPassV2
 endpoint, its anonymous spec read and `/buspass/v2`; off, all three are absent) and
 `BusPassV2Default` (`/buspass` serves V2; `routes/BusPassRoute.tsx`).
 
+Only V2 takes supporting documents (MYSS-390), from a new applicant over 65 and only with
+the `Attachments` flag on. The upload area is the webclient's, not the spec's: `BusPassV2Form`
+adds a `bcgovHostSlot` after `eligibilityCategory` in its copy of the spec and draws
+`BusPassV2Documents` in it. Its heading and introduction can be worded in the form editor: a
+content component keyed `supportingDocumentsIntro`, shown when `eligibilityCategory` is
+`over65`, replaces the built-in ones, and the slot follows it. Files stay in the browser until Submit, then go with the answers
+as multipart to `POST v1/bus-pass/v2/submissions/with-documents`; the API scans and stores
+them, links them to the submission and sends them to ICM. The limits are in
+`BusPassV2DocumentRules` and, for the browser, `api/busPassV2Documents.ts`; change both.
+
 **The browser runs the same rules.** `Apps/MyssFormio/src/` (`@myss/formio`, used by
 both webclients so the admin editor's preview renders exactly what citizens see) re-registers
 Form.io's stock input types (`textfield`, `email`, `textarea`, `number`, `select`,

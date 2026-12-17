@@ -56,6 +56,10 @@ namespace Myss.Api.Tests.Contracts
                     Province = "BC",
                     PostalCode = "V8W 9E1",
                 },
+                Attachments =
+                [
+                    new BusPassAttachmentModel { FileName = "proof of age.pdf", Content = "%PDF-1.7"u8.ToArray() },
+                ],
             };
 
             JsonNode? actual = JsonNode.Parse(JsonSerializer.Serialize(application, ProviderOptions));
@@ -68,6 +72,26 @@ namespace Myss.Api.Tests.Contracts
             Assert.True(
                 JsonNode.DeepEquals(expected, actual),
                 $"The provider body differs from the shared sample.{Environment.NewLine}Expected: {expected.ToJsonString()}{Environment.NewLine}Actual:   {actual?.ToJsonString()}");
+        }
+
+        /// <summary>
+        /// A request without files keeps the body it had before files existed, so
+        /// a middleware that does not know the field is unaffected.
+        /// </summary>
+        [Fact]
+        public void WithoutFiles_TheBodyHasNoAttachmentsProperty()
+        {
+            var application = new BusPassApplicationModel
+            {
+                SubmissionKey = "6f1c2a3b-0000-4000-8000-000000000001",
+                RequestType = BusPassRequestType.AddressUpdate,
+                FirstName = "Myss",
+                LastName = "IntegrationTest",
+            };
+
+            string json = JsonSerializer.Serialize(application, ProviderOptions);
+
+            Assert.DoesNotContain("attachments", json, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

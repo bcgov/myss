@@ -2,6 +2,16 @@ namespace Myss.Common.Attachments
 {
     using System.Collections.Generic;
 
+    /// <summary>The Word content types the pipeline can check, for uploads that accept them.</summary>
+    public static class AttachmentContentTypes
+    {
+        /// <summary>Word 97-2003 (.doc).</summary>
+        public const string Doc = "application/msword";
+
+        /// <summary>Word since 2007 (.docx).</summary>
+        public const string Docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    }
+
     /// <summary>
     /// Attachment acceptance rules, bound from the <c>Attachments</c>
     /// configuration section.

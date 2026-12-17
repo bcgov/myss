@@ -60,6 +60,7 @@ import {
 } from "./numberText";
 import calloutStyles from "./Callout.module.css";
 import { setCanadaPostApiKey } from "./config";
+import { BcgovHostSlotComponent } from "./hostSlot";
 import { escapeHtml } from "./html";
 import { BcgovRepeatSectionComponent } from "./repeatSection";
 import {
@@ -1011,5 +1012,6 @@ export function registerBcgovComponents(
   setComponent("bcgovInlineAlert", BcgovInlineAlertComponent);
   setComponent("bcgovAddressAutocomplete", BcgovAddressAutocompleteComponent);
   setComponent("bcgovRepeatSection", BcgovRepeatSectionComponent);
+  setComponent("bcgovHostSlot", BcgovHostSlotComponent);
   registered = true;
 }

@@ -20,6 +20,9 @@ in the editor's preview as it does for citizens.
   one headed group per row; the builder draws it stacked, like a panel.
   `findInvalidRepeatSections` in `specRules.ts` is the editor's copy of its
   publish rule (see `Shared/validation/repeat-section-specs.json`).
+- `bcgovHostSlot` (`hostSlot.ts`): an empty element the host app draws into, told
+  where it is through the `hostSlots` form option. The host adds it to its own copy
+  of a spec; it is not in the builder and never in a stored spec.
 - Channel rules (`requestChannels.ts`, `channelSpec.ts`): a component's rules
   per request channel, `client` or `worker-override`, under
   `properties.myssChannels`, such as

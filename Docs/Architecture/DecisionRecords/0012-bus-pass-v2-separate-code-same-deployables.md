@@ -46,7 +46,9 @@ Option 3.
 - Shared, because V2 replaces rather than edits them if it ever needs to: the forms
   module and spec validator, the `forms` tables (V2 rows are told apart by form id),
   the ICM middleware client and its request model, the rate limit, the error keyword
-  catalogue, and the response models.
+  catalogue, and the response models. The ICM request has an optional `attachments`
+  list (MYSS-390) that only V2 fills; it is left out of the body when empty, so V1's
+  request is unchanged and both keep the one middleware route.
 - Flags: `BusPass` gates V1 as before. `BusPassV2` gates V2's endpoint, its anonymous
   spec read and `/buspass/v2`; off or unset, all three are absent. `BusPassV2Default`
   makes `/buspass` serve V2 (it also does when V1 is off). Flags the browser cannot
