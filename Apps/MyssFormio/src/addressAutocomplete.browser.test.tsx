@@ -4,6 +4,7 @@ import { userEvent } from "@vitest/browser/context";
 import { render } from "vitest-browser-react";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { ADDRESS_BLOCK_SCHEMA } from "./addressBlock";
 import { registerBcgovComponents } from "./bcgovComponents";
 
 
@@ -290,6 +291,82 @@ test("Escape cancels a search in flight so the list stays closed", async () => {
   await expect(fetchSpy.mock.results[0].value).rejects.toThrow("Aborted");
   expect(screen.getByRole("option").elements()).toHaveLength(0);
   await expect.element(line1).toHaveAttribute("aria-expanded", "false");
+});
+
+test("puts line 2 on line 1 when the form has no line 2 field", async () => {
+  stubCanadaPost({ find: [[unit]] });
+  const spec = addressSpec({
+    city: "city",
+    province: "province",
+    postalCode: "postalCode",
+  });
+  spec.components = spec.components.filter(
+    (component) => component.key !== "streetAddress2",
+  );
+  const { screen: rendered, submissions } = renderAddressForm(spec);
+  const screen = await rendered;
+  const line1 = screen.getByRole("combobox", { name: "Street address line 1" });
+
+  await line1.fill("5");
+  await screen.getByRole("option", { name: /12-501 Belleville St/ }).click();
+
+  await expect
+    .element(line1)
+    .toHaveValue("12-501 BELLEVILLE ST, REAR ENTRANCE");
+  await screen.getByRole("button", { name: "Submit" }).click();
+
+  await vi.waitFor(() => expect(submissions).toHaveLength(1));
+  expect(submissions[0]).toMatchObject({
+    streetAddress1: "12-501 BELLEVILLE ST, REAR ENTRANCE",
+    city: "VICTORIA",
+    province: "BC",
+    postalCode: "V8V 1X4",
+  });
+});
+
+test("the address section asks for a mailing address only when it differs", async () => {
+  stubCanadaPost({});
+  const { screen: rendered, submissions } = renderAddressForm({
+    display: "form",
+    components: [
+      ADDRESS_BLOCK_SCHEMA,
+      { type: "button", key: "submit", action: "submit", label: "Submit", input: true },
+    ],
+  } as FormType);
+  const screen = await rendered;
+
+  await expect
+    .element(screen.getByRole("heading", { name: "Enter your address information" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("heading", { name: "Residential address" }))
+    .toBeVisible();
+  expect(screen.getByRole("heading", { name: "Mailing address" }).elements()).toHaveLength(0);
+
+  await screen.getByRole("combobox", { name: "Street address line 1" }).fill("1 Main St");
+  await screen.getByRole("textbox", { name: "City" }).fill("Victoria");
+  await screen.getByRole("textbox", { name: "Province" }).fill("BC");
+  await screen.getByRole("textbox", { name: "Postal code" }).fill("V8W 9R6");
+  await screen.getByText("Yes", { exact: true }).click();
+
+  await expect
+    .element(screen.getByRole("heading", { name: "Mailing address" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("combobox", { name: "Street address line 1" }).nth(1))
+    .toBeVisible();
+
+  await screen.getByText("No", { exact: true }).click();
+  await screen.getByRole("button", { name: "Submit" }).click();
+
+  await vi.waitFor(() => expect(submissions).toHaveLength(1));
+  expect(submissions[0]).toMatchObject({
+    streetAddress1: "1 Main St",
+    city: "Victoria",
+    province: "BC",
+    postalCode: "V8W 9R6",
+    mailingAddressDifferent: "no",
+  });
 });
 
 test("stays a plain text field when addressFields names a missing field", async () => {

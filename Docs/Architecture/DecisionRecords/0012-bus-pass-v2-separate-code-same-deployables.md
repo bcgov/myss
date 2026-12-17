@@ -38,7 +38,9 @@ Option 3.
   so every environment starts V2 from the same form; admins publish V2's later
   versions in the form editor. Seeding also keeps the types V1 v9 uses (the address
   lookup, `bcgovAddressAutocomplete`), which the editor allows only in a form whose
-  current version already has them.
+  current version already has them. (Amended: the address lookup is now offered in
+  the editor's palette for every form, as "Address lookup", which adds the
+  residential and mailing address section.)
 - V2 code: `Myss.Api.BusPassV2` (`POST v1/bus-pass/v2/submissions`),
   `Myss.AdminApi.BusPassV2` (its PDF, `GET v1/bus-pass/v2/submissions/{id}/pdf`,
   template `bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's

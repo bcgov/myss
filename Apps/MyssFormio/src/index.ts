@@ -16,7 +16,11 @@ export {
 } from "./documentUploads";
 export { withDocumentSection } from "./documentSection";
 export { plainText } from "./bcgovField";
-export { ALLOWED_COMPONENT_TYPES, builderOptions } from "./builderOptions";
+export {
+  ALLOWED_COMPONENT_TYPES,
+  PALETTE_SECTIONS,
+  builderOptions,
+} from "./builderOptions";
 export { revealAllComponents } from "./specPreview";
 export {
   describeChannelRules,
