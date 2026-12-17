@@ -295,9 +295,13 @@ ContactPage byBceid = await contacts.SearchAsync(new ContactQuery { BceidGuid = 
 ```
 
 **The field must exist in the target environment.** It is in SIT1 (`Contact_OpenApi.json`,
-82 fields, MEASURED 2026-12-14); SIT2 did not have it on 2026-12-14. Where it is missing,
-every contact search fails — `500`, "Input has invalid fields" — because the field list
-names it. On SIT1 a search by GUID, by DID, and by name with birth date, SIN or email each
+82 fields, MEASURED 2026-12-14); SIT2 still did not have it on 2026-12-17. Where it is
+missing, every contact search fails — `500`, "Input has invalid fields" — because the field
+list names it. For such an ICM construct the repository with `includeBceidGuid: false`
+(`new ContactRepository(httpClient, trustedUserName, includeBceidGuid: false)`; in the
+console, `--Icm:IncludeBceidGuid=false`): `GUID` is left out of the field list,
+`Contact.BceidGuid` is always null, and a `ContactQuery.BceidGuid` search is refused before
+anything is sent. On SIT1 a search by GUID, by DID, and by name with birth date, SIN or email each
 returned exactly one contact (2026-12-14), and the GUID match ignores case as it must:
 SIT1 stores some GUIDs in lower case (`1-505HXNQ`).
 

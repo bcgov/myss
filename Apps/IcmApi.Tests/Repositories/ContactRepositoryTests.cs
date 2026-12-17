@@ -19,11 +19,12 @@ namespace Icm.Api.Tests.Repositories
         private static (ContactRepository Repository, RecordingHttpMessageHandler Handler) Create(
             HttpStatusCode statusCode = HttpStatusCode.OK,
             string? responseJson = "{}",
-            string? trustedUserName = null)
+            string? trustedUserName = null,
+            bool includeBceidGuid = true)
         {
             RecordingHttpMessageHandler handler = new(statusCode, responseJson);
             HttpClient httpClient = new(handler) { BaseAddress = BaseAddress };
-            return (new ContactRepository(httpClient, trustedUserName), handler);
+            return (new ContactRepository(httpClient, trustedUserName, includeBceidGuid), handler);
         }
 
         [Fact]
@@ -156,6 +157,23 @@ namespace Icm.Api.Tests.Repositories
             string query = Uri.UnescapeDataString(handler.Request!.RequestUri!.AbsoluteUri);
             Assert.Contains("searchspec=[GUID] ~= \"0123456789abcdef0123456789abcdef\"", query, StringComparison.Ordinal);
             Assert.Contains(",GUID,", query, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task WithoutTheGuidField_SearchesLeaveItOut_AndAGuidSearchNeverReachesIcm()
+        {
+            (ContactRepository repository, RecordingHttpMessageHandler handler) = Create(
+                responseJson: """{ "items": [ { "Id": "1-TEST01" } ] }""", includeBceidGuid: false);
+
+            Contact contact = Assert.Single((await repository.SearchAsync("t", Query)).Items);
+            Assert.Null(contact.BceidGuid);
+            string sent = Uri.UnescapeDataString(handler.Request!.RequestUri!.AbsoluteUri);
+            Assert.DoesNotContain("GUID", sent, StringComparison.Ordinal);
+
+            (ContactRepository refusing, RecordingHttpMessageHandler untouched) = Create(includeBceidGuid: false);
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => refusing.SearchAsync("t", new ContactQuery { BceidGuid = "0123456789ABCDEF0123456789ABCDEF" }));
+            Assert.Null(untouched.Request);
         }
 
         [Fact]

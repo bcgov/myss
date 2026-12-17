@@ -218,6 +218,27 @@ namespace Icm.Api.Tests.Contracts
         }
 
         [Fact]
+        public void ForAnIcmWithoutTheGuidField_TheFieldIsNotRequested_AndAGuidSearchIsRefused()
+        {
+            // MEASURED SIT2 2026-12-17: naming GUID fails every contact search there (500).
+            SiebelListQuery query = ContactMapper.ToSiebel(new ContactQuery { Sin = "046454286" }, includeBceidGuid: false);
+
+            Assert.DoesNotContain("GUID", query.Fields!.Split(','));
+            Assert.Equal(
+                ContactMapper.RequestedFields.Where(field => field != "GUID"),
+                query.Fields.Split(','));
+            Assert.Equal(ContactMapper.RequestedFields, ContactMapper.FieldsFor(includeBceidGuid: true));
+
+            ContactQuery byGuid = new() { BceidGuid = Guid };
+            ArgumentException refused = Assert.Throws<ArgumentException>(
+                () => ContactMapper.ToSiebel(byGuid, includeBceidGuid: false));
+            Assert.Contains(nameof(ContactQuery.BceidGuid), refused.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(Guid, refused.Message, StringComparison.Ordinal);
+            Assert.Throws<ArgumentException>(() => ContactMapper.Validate(byGuid, includeBceidGuid: false));
+            ContactMapper.Validate(byGuid);
+        }
+
+        [Fact]
         public void ToSiebel_MatchesABceidGuidIgnoringCase()
         {
             // MEASURED 2026-12-02 on icmdev: ICM stores the GUID upper-case, and a

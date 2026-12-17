@@ -26,9 +26,10 @@ namespace Icm.Api.Contracts
             "Integration Id",
             "ICM BCSC DID",
 
-            // The BCeID GUID. MEASURED on SIT1 2026-12-14 — where it is missing,
-            // naming it fails the whole search (500, "Input has invalid fields").
-            "GUID",
+            // The BCeID GUID. MEASURED on SIT1 2026-12-14 — where it is missing (SIT2 on
+            // 2026-12-17), naming it fails the whole search (500, "Input has invalid
+            // fields"), so FieldsFor leaves it out for such an ICM.
+            BceidGuidField,
             "SIN",
             "PHN",
             "First Name",
@@ -47,11 +48,27 @@ namespace Icm.Api.Contracts
             "Updated",
         ];
 
+        /// <summary>The live name of the contact's BCeID GUID field.</summary>
+        public const string BceidGuidField = "GUID";
+
+        private static readonly IReadOnlyList<string> WithoutBceidGuid =
+            [.. RequestedFields.Where(field => field != BceidGuidField)];
+
+        /// <summary>
+        /// The fields a search asks for in an ICM with or without the contact's
+        /// <c>GUID</c> field: <see cref="RequestedFields"/>, less <c>GUID</c> when it is absent.
+        /// </summary>
+        /// <param name="includeBceidGuid">False for an ICM whose contact has no <c>GUID</c> field.</param>
+        /// <returns>The live field names to request.</returns>
+        public static IReadOnlyList<string> FieldsFor(bool includeBceidGuid) =>
+            includeBceidGuid ? RequestedFields : WithoutBceidGuid;
+
         /// <summary>
         /// Refuses a query <see cref="ToSiebel"/> would refuse, with the same exceptions,
         /// and nothing else.
         /// </summary>
         /// <param name="query">The search.</param>
+        /// <param name="includeBceidGuid">False for an ICM whose contact has no <c>GUID</c> field.</param>
         /// <remarks>
         /// For <see cref="Services.ContactService"/> to run before it acquires a token, so
         /// a caller's mistake costs no round trip to the authorization server. It is
@@ -64,18 +81,31 @@ namespace Icm.Api.Contracts
         /// No criterion is set, or one is blank or carries a character that could change
         /// the meaning of the expression.
         /// </exception>
-        public static void Validate(ContactQuery query) => _ = ToSiebel(query);
+        public static void Validate(ContactQuery query, bool includeBceidGuid = true) => _ = ToSiebel(query, includeBceidGuid);
 
         /// <summary>Converts a published contact search to the wire query.</summary>
         /// <param name="query">The search.</param>
+        /// <param name="includeBceidGuid">
+        /// False for an ICM whose contact has no <c>GUID</c> field: the field is not
+        /// requested, and a <see cref="ContactQuery.BceidGuid"/> criterion is refused.
+        /// </param>
         /// <returns>The wire query.</returns>
         /// <exception cref="ArgumentException">
         /// No criterion is set, or one is blank or carries a character that could change
-        /// the meaning of the expression. The message names the property, never the value.
+        /// the meaning of the expression, or the query searches by BCeID GUID where there
+        /// is none. The message names the property, never the value.
         /// </exception>
-        public static SiebelListQuery ToSiebel(ContactQuery query)
+        public static SiebelListQuery ToSiebel(ContactQuery query, bool includeBceidGuid = true)
         {
             ArgumentNullException.ThrowIfNull(query);
+
+            if (!includeBceidGuid && query.BceidGuid is not null)
+            {
+                // Sent anyway, ICM would fail the whole search (500, "Input has invalid fields").
+                throw new ArgumentException(
+                    $"This ICM has no GUID field on the contact, so {nameof(ContactQuery)}.{nameof(ContactQuery.BceidGuid)} cannot be searched.",
+                    nameof(query));
+            }
 
             // searchspec names, which are the document's vocabulary rather than the
             // response's: [Email Address] here, "Primary Email" in RequestedFields. All
@@ -121,7 +151,7 @@ namespace Icm.Api.Contracts
             {
                 UniformResponse = SiebelFlag.Yes,
                 SearchSpec = searchSpec,
-                Fields = string.Join(',', RequestedFields),
+                Fields = string.Join(',', FieldsFor(includeBceidGuid)),
 
                 // MEASURED 2026-09-17: drops the five child-collection links ICM
                 // otherwise attaches to every contact; self and canonical still come.

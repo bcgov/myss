@@ -60,7 +60,10 @@ namespace Icm.Api.ConsoleApp.Output
 
         /// <summary>Writes the people on a case, one line each.</summary>
         /// <param name="people">The case's membership rows.</param>
-        /// <param name="showValues">True to print birth dates; false to leave them out.</param>
+        /// <param name="showValues">
+        /// True to print birth dates, departure dates and the access flags; false to leave
+        /// them out, saying only that a member has left.
+        /// </param>
         public static void WriteHousehold(IReadOnlyList<CaseContact> people, bool showValues)
         {
             ArgumentNullException.ThrowIfNull(people);
@@ -71,11 +74,13 @@ namespace Icm.Api.ConsoleApp.Output
                     ? $"  born {birth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"
                     : string.Empty;
                 string left = person.EndDate is { } end
-                    ? $"  left {ServiceRequestPrinter.Format(end)}"
+                    ? showValues ? $"  left {ServiceRequestPrinter.Format(end)}" : "  left (set)"
+                    : string.Empty;
+                string flags = showValues
+                    ? $"  EA {Flag(person.EaFlag)}  EPBC {Flag(person.EpbcFlag)}  revoked {Flag(person.IsAccessRevoked)}"
                     : string.Empty;
                 Console.WriteLine(
-                    $"       {person.Relationship ?? "(no relationship)",-12} contact {person.ContactId ?? "(none)"}{born}{left}"
-                    + $"  EA {Flag(person.EaFlag)}  EPBC {Flag(person.EpbcFlag)}  revoked {Flag(person.IsAccessRevoked)}");
+                    $"       {person.Relationship ?? "(no relationship)",-12} contact {person.ContactId ?? "(none)"}{born}{left}{flags}");
                 if (person.AdditionalFields.Count > 0)
                 {
                     ServiceRequestPrinter.WriteWarning(
@@ -89,7 +94,11 @@ namespace Icm.Api.ConsoleApp.Output
         /// <summary>Writes a case's service requests, one line each.</summary>
         /// <param name="page">The page ICM returned for <c>[Case Id]</c>.</param>
         /// <param name="milliseconds">How long the read took.</param>
-        public static void WriteServiceRequests(ServiceRequestPage page, long milliseconds)
+        /// <param name="showValues">
+        /// True to print each request's status, type and creation date; false to print only
+        /// its SR number and row id, which are keys.
+        /// </param>
+        public static void WriteServiceRequests(ServiceRequestPage page, long milliseconds, bool showValues)
         {
             ArgumentNullException.ThrowIfNull(page);
 
@@ -98,10 +107,12 @@ namespace Icm.Api.ConsoleApp.Output
                 + $"{(page.TotalCount is { } total && total > page.Items.Count ? $" of {total}" : string.Empty)} ({milliseconds} ms):");
             foreach (ServiceRequest record in page.Items)
             {
+                string details = showValues
+                    ? $"  {record.Status ?? "-"}  {record.Type ?? "-"} / {record.SRSubType ?? "-"}"
+                      + $"  created {ServiceRequestPrinter.Format(record.CreatedDate)}"
+                    : string.Empty;
                 Console.WriteLine(
-                    $"       {record.ServiceRequestNumber ?? "(no SR number)"}  row id {record.Id ?? "(none)"}"
-                    + $"  {record.Status ?? "-"}  {record.Type ?? "-"} / {record.SRSubType ?? "-"}"
-                    + $"  created {ServiceRequestPrinter.Format(record.CreatedDate)}");
+                    $"       {record.ServiceRequestNumber ?? "(no SR number)"}  row id {record.Id ?? "(none)"}{details}");
             }
 
             Console.WriteLine();

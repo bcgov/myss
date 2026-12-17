@@ -297,6 +297,13 @@ namespace Icm.Api.ConsoleApp.Configuration
         /// </summary>
         public string? WorkspaceVersion { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether the target ICM's contact has the BCeID
+        /// <c>GUID</c> field. True by default (SIT1); false for an ICM without it (SIT2 on
+        /// 2026-12-17), where requesting it fails every contact search.
+        /// </summary>
+        public bool IncludeBceidGuid { get; set; } = true;
+
         /// <summary>Gets or sets the client-credentials details.</summary>
         public AuthSettings Auth { get; set; } = new();
     }

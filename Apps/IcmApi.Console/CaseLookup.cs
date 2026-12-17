@@ -92,7 +92,7 @@ namespace Icm.Api.ConsoleApp
             ConsoleSettings settings)
         {
             IContactService contacts = new ContactService(
-                new ContactRepository(icmClient, settings.Icm.TrustedUserName), tokenService, credentials);
+                new ContactRepository(icmClient, settings.Icm.TrustedUserName, settings.Icm.IncludeBceidGuid), tokenService, credentials);
             CaseSettings wanted = settings.Case;
 
             Console.WriteLine($"Finding the contact by {(wanted.BceidGuid is not null ? "GUID" : "DID")}...");
@@ -178,7 +178,7 @@ namespace Icm.Api.ConsoleApp
                     PageSize = 100,
                     IncludeTotalCount = true,
                 });
-                CasePrinter.WriteServiceRequests(page, watch.ElapsedMilliseconds);
+                CasePrinter.WriteServiceRequests(page, watch.ElapsedMilliseconds, wanted.ShowValues);
             }
         }
 

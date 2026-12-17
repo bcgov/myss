@@ -74,7 +74,9 @@ date, email, phones — are ANDed. Things that must survive a change, all MEASUR
   in MySS. `GUID` is an ordinary requested field and criterion, matched with `~=`
   because ICM stores it in either case. It exists in SIT1 (`Contact_OpenApi.json`,
   MEASURED 2026-12-14); anywhere it is missing the whole search fails (`500`, "Input has
-  invalid fields").
+  invalid fields" — SIT2, MEASURED 2026-12-17). `ContactRepository(…, includeBceidGuid:
+  false)` / console `Icm:IncludeBceidGuid=false` leaves it out for such an ICM and refuses
+  a GUID search before sending.
 - **The returned field list is fixed and minimal on purpose** — 21 of 82, none of the
   health or child-welfare fields. It does include SIN and PHN, so never log a `Contact`
   whole. `fields` takes

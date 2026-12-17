@@ -653,6 +653,11 @@ namespace Icm.Api.ConsoleApp
             Console.WriteLine($"  Mode         {settings.Mode}");
             Console.WriteLine($"  ICM          {settings.Icm.BaseUrl}");
             WriteWorkspace(settings.Icm);
+            if (!settings.Icm.IncludeBceidGuid)
+            {
+                Console.WriteLine("  BCeID GUID   not requested (Icm:IncludeBceidGuid=false)");
+            }
+
             Console.WriteLine(
                 $"  Trusted user {settings.Icm.TrustedUserName ?? "(none - no X-ICM-TrustedUserName header)"}");
             Console.WriteLine(

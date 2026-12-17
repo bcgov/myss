@@ -216,7 +216,7 @@ namespace Icm.Api.Contracts
             return Encoding.UTF8.GetString(buffer.ToArray());
         }
 
-        private static int? ToInteger(string? value, string field, IDictionary<string, string> unparsed)
+        private static int? ToInteger(string? value, string field, Dictionary<string, string> unparsed)
         {
             if (string.IsNullOrWhiteSpace(value))
             {

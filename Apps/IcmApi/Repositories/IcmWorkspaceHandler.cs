@@ -1,6 +1,7 @@
 namespace Icm.Api.Repositories
 {
     using System;
+    using System.Linq;
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
@@ -83,32 +84,16 @@ namespace Icm.Api.Repositories
 
         // Names are Siebel identifiers. Refusing anything else keeps the value from
         // needing escaping, and from smuggling a second parameter into every request.
-        private static string Check(string value, string parameter)
-        {
-            foreach (char c in value)
-            {
-                if (!char.IsAsciiLetterOrDigit(c) && c is not ('_' or '-' or '.'))
-                {
-                    throw new ArgumentException(
-                        $"The ICM {parameter} may contain only letters, digits, '_', '-' and '.'.",
-                        parameter);
-                }
-            }
+        private static string Check(string value, string parameter) =>
+            value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.')
+                ? value
+                : throw new ArgumentException(
+                    $"The ICM {parameter} may contain only letters, digits, '_', '-' and '.'.",
+                    parameter);
 
-            return value;
-        }
-
-        private static bool NamesWorkspace(string query)
-        {
-            foreach (string pair in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (pair.Split('=', 2)[0].Equals("workspace", StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private static bool NamesWorkspace(string query) =>
+            query.TrimStart('?')
+                .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Any(pair => pair.Split('=', 2)[0].Equals("workspace", StringComparison.OrdinalIgnoreCase));
     }
 }
