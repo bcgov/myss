@@ -8,7 +8,7 @@ namespace Icm.Api.Tests.Api
 
     /// <summary>
     /// Checks the requests <see cref="IServiceRequestApi"/> actually puts on the wire
-    /// against <c>docs/integration/SR_OpenApi.json</c>. Refit generates its implementation at compile
+    /// against <c>docs/integration/sit1/SR_OpenApi.json</c>. Refit generates its implementation at compile
     /// time, so the interesting failures — a dropped query parameter, a mangled path, a
     /// body full of nulls — are invisible until something inspects a real
     /// <see cref="HttpRequestMessage"/>.

@@ -5,7 +5,7 @@ namespace Icm.Api.Repositories
     using System.Threading.Tasks;
     using Icm.Api.Models;
 
-    /// <summary>Reads ICM activities and activity plans, and creates activities, given a token.</summary>
+    /// <summary>Reads ICM activities and activity plans, and creates both, given a token.</summary>
     /// <remarks>
     /// The data-access boundary for activities, on the same terms as
     /// <see cref="IProspectRepository"/>. <see cref="Services.IActivityService"/> is the
@@ -66,5 +66,19 @@ namespace Icm.Api.Repositories
         /// <returns>Every plan on the request; empty when there are none the caller can see.</returns>
         Task<IReadOnlyList<ActivityPlan>> GetPlansForServiceRequestAsync(
             string bearerToken, string serviceRequestKey, ActivityReadOptions? options = null, CancellationToken cancellationToken = default);
+
+        /// <summary>Applies an activity plan to a service request; ICM creates the plan's first step.</summary>
+        /// <param name="bearerToken">The caller's access token.</param>
+        /// <param name="input">The service request and the template to apply.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>
+        /// The plan as sent, with the row id ICM allocated. ICM answers a create with the id
+        /// alone; read the plan with <see cref="GetPlansForServiceRequestAsync"/> for the
+        /// fields ICM fills in, and its first step with <see cref="GetForServiceRequestAsync"/>.
+        /// </returns>
+        /// <exception cref="System.ArgumentException">The service request or the template is missing. Thrown before anything is sent.</exception>
+        /// <exception cref="Refit.ApiException">ICM answered with a failure status.</exception>
+        /// <exception cref="IcmResponseException">ICM reported success without the new plan's id.</exception>
+        Task<ActivityPlan> CreatePlanAsync(string bearerToken, ActivityPlanInput input, CancellationToken cancellationToken = default);
     }
 }

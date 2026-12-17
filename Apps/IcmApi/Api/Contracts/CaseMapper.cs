@@ -2,251 +2,138 @@ namespace Icm.Api.Contracts
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
+    using System.IO;
     using System.Linq;
+    using System.Text;
+    using System.Text.Encodings.Web;
     using System.Text.Json;
     using Icm.Api.Models;
 
     /// <summary>
-    /// Converts between Siebel's case records and the published <see cref="Case"/> and
-    /// <see cref="CaseContact"/>, and turns a <see cref="CaseQuery"/> into the Siebel
-    /// search expression — the only place one is built for cases, so the only place a
-    /// value has to be vetted.
+    /// Converts ICM's <c>ICM Case Contact</c> rows — with their nested case and address — to
+    /// the published <see cref="CaseContact"/>, <see cref="Case"/> and
+    /// <see cref="CaseAddress"/>, and turns a <see cref="CaseContactQuery"/> into the
+    /// <c>QueryHierarchy</c> that reads them: the only place one is built, so the only place
+    /// a value has to be vetted.
     /// </summary>
     internal static class CaseMapper
     {
-        /// <summary>
-        /// The visibility mode a case read uses unless told otherwise. MEASURED on SIT2 on
-        /// 2026-09-24: an open Employment and Assistance case is invisible under ICM's
-        /// default (<c>Sales Rep</c>), under <c>Organization</c> — the mode service requests
-        /// need — and under <c>Personal</c>; <c>Manager</c>, <c>Group</c>,
-        /// <c>Sub-Organization</c> and <c>Catalog</c> all see it.
-        /// </summary>
-        public const string DefaultViewMode = "Manager";
+        /// <summary>The top component's name inside <c>QueryHierarchy</c>.</summary>
+        public const string CaseContactComponent = "HLS Case Contact";
+
+        /// <summary>The case child's name inside <c>QueryHierarchy</c>.</summary>
+        public const string CaseComponent = "HLS Case";
+
+        /// <summary>The address grandchild's name inside <c>QueryHierarchy</c>.</summary>
+        public const string AddressComponent = "ICM Case Address";
 
         /// <summary>
-        /// The rows a case's contact read asks for per page: the most the document allows
-        /// (<c>PageSize</c> is 1 to 100). The child read wants every person on the case,
-        /// not a page of them, so the repository follows <c>lastpage</c> from here.
+        /// The visibility mode a read uses unless told otherwise: the one ICM's own example
+        /// request uses. MEASURED on SIT1 on 2026-12-17, ICM's default, <c>Organization</c>,
+        /// <c>Manager</c> and <c>Catalog</c> returned the same rows; <c>Catalog</c> is the
+        /// widest, and the retired <c>Cases/Case</c> hid cases under the narrow ones.
         /// </summary>
-        public const int ContactPageSize = 100;
+        public const string DefaultViewMode = "Catalog";
 
         /// <summary>
-        /// The fields a case read asks ICM for, by their <b>live</b> names — exactly what
-        /// <see cref="SiebelCase"/> declares. Adding a property there without adding its
-        /// name here yields a property that is null for ever; <c>CaseMapperTests</c> holds
-        /// the two together.
+        /// The rows a read asks for: the most ICM allows. The read cannot be paged (see
+        /// <see cref="SiebelHierarchyQuery"/>), so this is the whole answer or an error.
         /// </summary>
-        public static readonly IReadOnlyList<string> RequestedFields =
-        [
-            "Id",
-            "Case Num",
-            "Name",
-            "Type",
-            "Status",
-            "Close Reason",
-            "Closed Date",
-            "Early Open Reason",
-            "Reopened Date",
-            "Renew Review Date",
-            "Caseload",
-            "Work Queue",
-            "Office Name",
-            "Region Name",
-            "Organization",
-            "Legacy File Number",
-            "Restricted Flag",
-            "MyFS Flag",
-            "Integration State",
-            "Assigned To",
-            "Assigned To Id",
-            "Created Date",
-            "Created By",
-            "Created By Id",
-            "Updated Date",
-            "Updated By",
-            "Updated By Id",
-            "Last Updated Date",
-            "Key Player Id",
-            "Key Player Contact Row Num",
-            "Key Player Integration Id",
-            "Subject Contact First Name",
-            "Subject Contact Last Name",
-            "Middle Name",
-            "Key Player AKA First Name",
-            "Key Player AKA Last Name",
-            "Key Player Birth Date",
-            "Key Player M/F",
-            "Key Player Age",
-            "Key Player Deceased Flag",
-            "Key Player Deceased Date",
-            "Key Player Created Date",
-            "Key Player Updated Date",
-            "Key Player Last Updated Date",
-        ];
+        public const int PageSize = 100;
 
-        /// <summary>
-        /// The fields a case's contact read asks ICM for — exactly what
-        /// <see cref="SiebelCaseContact"/> declares, so the component's child-welfare
-        /// fields never leave ICM.
-        /// </summary>
-        public static readonly IReadOnlyList<string> RequestedContactFields =
-        [
-            "Id",
-            "Relationship",
-            "Primary",
-            "Start Date",
-            "First Name",
-            "Last Name",
-            "Given Names",
-            "AKA First Name",
-            "AKA Last Name",
-            "Date of Birth",
-            "Age",
-            "Gender",
-            "SIN",
-            "PHN",
-            "Person ID ICM",
-            "Person ID MIS",
-            "BCeID User Name",
-            "Home Phone",
-            "Street Address",
-            "City",
-            "Country",
-            "Primary Address",
-            "Citizen",
-            "Indigenous",
-            "Subject",
-            "Subject Child",
-            "Parent_Caregiver",
-            "Deceased",
-            "Potential Duplicate",
-            "Integration State",
-            "Created Date",
-            "Updated Date",
-        ];
+        // Relaxed so a searchspec's quotes travel as \" — the form ICM's example uses —
+        // rather than ". The values are vetted below, so nothing else needs escaping.
+        private static readonly JsonWriterOptions HierarchyWriterOptions = new()
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
 
-        /// <summary>Converts a published case search to the wire query.</summary>
+        /// <summary>Converts a published search to the wire query.</summary>
         /// <param name="query">The search.</param>
         /// <returns>The wire query.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="query"/> is null.</exception>
         /// <exception cref="ArgumentException">
-        /// No criterion is set, or one is blank or carries a character that could change
-        /// the meaning of the expression. The message names the property, never the value.
+        /// Neither <see cref="CaseContactQuery.ContactId"/> nor
+        /// <see cref="CaseContactQuery.CaseId"/> is set, or a criterion is blank or carries a
+        /// character that could change the meaning of the expression. The message names the
+        /// property, never the value.
         /// </exception>
-        public static SiebelListQuery ToSiebel(CaseQuery query)
+        public static SiebelHierarchyQuery ToSiebel(CaseContactQuery query)
         {
             ArgumentNullException.ThrowIfNull(query);
 
-            // searchspec names. All MEASURED on SIT2 2026-09-24 against the reference case:
-            // each of the first five finds it on its own.
-            string?[] clauses =
-            [
-                Exact("Id", query.Id, nameof(query.Id)),
-                Exact("Case Num", query.CaseNumber, nameof(query.CaseNumber)),
-                Exact("Key Player Id", query.KeyPlayerContactId, nameof(query.KeyPlayerContactId)),
-                Exact("Key Player Contact Row Num", query.KeyPlayerPersonId, nameof(query.KeyPlayerPersonId)),
-                Exact("Key Player Integration Id", query.KeyPlayerIntegrationId, nameof(query.KeyPlayerIntegrationId)),
-                Exact("Status", query.Status, nameof(query.Status)),
-                Exact("Type", query.Type, nameof(query.Type)),
-            ];
-
-            string searchSpec = string.Join(" AND ", clauses.Where(clause => clause is not null));
-            if (searchSpec.Length == 0)
+            if (query.ContactId is null && query.CaseId is null)
             {
-                // Paging and ViewMode are not criteria. Without one this is "every case in
-                // ICM", a page at a time, which nothing in MySS has a reason to ask for.
-                throw new ArgumentException("A case search needs at least one criterion.", nameof(query));
+                // Relationship alone is "every key player in ICM".
+                throw new ArgumentException(
+                    "A case contact search needs a ContactId or a CaseId.", nameof(query));
             }
 
-            return new SiebelListQuery
+            // searchspec names, all MEASURED on SIT1 2026-12-17: [Contact Id] finds a
+            // spouse's case, [Case Id] the household, [Type] narrows to a relationship.
+            string?[] clauses =
+            [
+                Exact("Contact Id", query.ContactId, nameof(query.ContactId)),
+                Exact("Case Id", query.CaseId, nameof(query.CaseId)),
+                Exact("Type", query.Relationship, nameof(query.Relationship)),
+            ];
+
+            return new SiebelHierarchyQuery
             {
                 UniformResponse = SiebelFlag.Yes,
-                SearchSpec = searchSpec,
-                Fields = string.Join(',', RequestedFields),
-
-                // Drops the ten child-collection links ICM otherwise attaches to every
-                // case (Contact, Notes, ActivityPlan, Attachment, SupportNetwork,
-                // Activities, Position, Organization, Memo, ReportableCircumstances).
-                ChildLinks = "None",
-                PageSize = query.PageSize,
-                StartRowNum = query.StartRowNum,
-                ViewMode = ResolveViewMode(query.ViewMode),
-                RecordCountNeeded = query.IncludeTotalCount,
+                QueryHierarchy = Hierarchy(string.Join(" AND ", clauses.Where(clause => clause is not null))),
+                PageSize = PageSize,
+                ViewMode = string.IsNullOrWhiteSpace(query.ViewMode) ? DefaultViewMode : query.ViewMode,
             };
         }
 
         /// <summary>
-        /// Refuses a query <see cref="ToSiebel"/> would refuse, with the same exceptions,
-        /// and nothing else.
+        /// Refuses a query <see cref="ToSiebel"/> would refuse, with the same exceptions, and
+        /// nothing else — for <see cref="Services.CaseService"/> to run before it acquires a
+        /// token. It is <see cref="ToSiebel"/> itself, so the two cannot drift.
         /// </summary>
         /// <param name="query">The search.</param>
-        /// <remarks>
-        /// For <see cref="Services.CaseService"/> to run before it acquires a token, so a
-        /// caller's mistake costs no round trip to the authorization server. It is
-        /// <see cref="ToSiebel"/> itself rather than a copy of its rules, so the two cannot
-        /// drift; the repository still builds — and so re-vets — the real query, as
-        /// defence in depth.
-        /// </remarks>
-        /// <exception cref="ArgumentNullException"><paramref name="query"/> is null.</exception>
-        /// <exception cref="ArgumentException">
-        /// No criterion is set, or one is blank or carries a character that could change
-        /// the meaning of the expression.
-        /// </exception>
-        public static void Validate(CaseQuery query) => _ = ToSiebel(query);
+        public static void Validate(CaseContactQuery query) => _ = ToSiebel(query);
 
-        /// <summary>Converts the options of a single-case read to the wire query.</summary>
-        /// <param name="options">The options, or null for the defaults.</param>
-        /// <returns>The wire query.</returns>
-        public static SiebelItemQuery ToReadSiebel(CaseReadOptions? options) =>
-            new()
-            {
-                Fields = string.Join(',', RequestedFields),
-                ChildLinks = "None",
-                ViewMode = ResolveViewMode(options?.ViewMode),
-            };
+        /// <summary>Converts the rows of a search to the published models.</summary>
+        /// <param name="siebel">The list response, or null when ICM sent no body.</param>
+        /// <returns>The rows; empty when there was nothing to convert.</returns>
+        public static IReadOnlyList<CaseContact> ToModel(SiebelCaseContactListResponse? siebel) =>
+            siebel?.Items is null ? [] : [.. siebel.Items.Select(ToModel)];
 
-        /// <summary>Converts the options of a case's contact read to the wire query.</summary>
-        /// <param name="options">The options, or null for the defaults.</param>
-        /// <param name="startRowNum">
-        /// The zero-based row the page starts at: 0 for the first page, then the number of
-        /// rows read so far for each continuation.
-        /// </param>
-        /// <returns>The wire query.</returns>
-        /// <remarks>
-        /// A child collection read is a list GET on the child, so it takes the list query
-        /// and is paged like one — <see cref="ContactPageSize"/> rows at a time, the caller
-        /// following <c>lastpage</c>. Nothing to search on: the case in the path is the
-        /// whole criterion, and the child accepts no <c>searchspec</c> anyway (MEASURED
-        /// 2026-09-24: <c>[Relationship]</c> is <c>SBL-DAT-00416</c>).
-        /// </remarks>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="startRowNum"/> is negative.</exception>
-        public static SiebelListQuery ToContactsSiebel(CaseReadOptions? options, int startRowNum = 0)
+        /// <summary>Converts a wire membership row, and what is nested under it, to the published model.</summary>
+        /// <param name="siebel">The row ICM returned.</param>
+        /// <returns>The published model.</returns>
+        public static CaseContact ToModel(SiebelCaseContact siebel)
         {
-            ArgumentOutOfRangeException.ThrowIfNegative(startRowNum);
+            ArgumentNullException.ThrowIfNull(siebel);
+            Dictionary<string, string> unparsed = [];
 
-            return new SiebelListQuery
+            return new CaseContact
             {
-                UniformResponse = SiebelFlag.Yes,
-                Fields = string.Join(',', RequestedContactFields),
-                ChildLinks = "None",
-                PageSize = ContactPageSize,
-                StartRowNum = startRowNum,
-                ViewMode = ResolveViewMode(options?.ViewMode),
+                Id = siebel.Id,
+                CaseId = siebel.CaseId,
+                ContactId = siebel.ContactId,
+                Relationship = siebel.Type,
+                Status = siebel.Status,
+                CaseType = siebel.CaseType,
+                StartDate = SiebelDate.ToDateTime(siebel.StartDate, "Case Con Start Dt", unparsed),
+                EndDate = SiebelDate.ToDateTime(siebel.EndDate, "Case Con End Dt", unparsed),
+                BirthDate = SiebelDate.ToDate(siebel.BirthDate, "Birth Date", unparsed),
+                IsAccessRevoked = SiebelFlag.ToBoolean(siebel.AccessRevokedFlag, "ICM Access Revoked Flag", unparsed),
+                EaFlag = SiebelFlag.ToBoolean(siebel.EaFlag, "ICM EA Flag", unparsed),
+                EpbcFlag = SiebelFlag.ToBoolean(siebel.EpbcFlag, "ICM EPBC Flag", unparsed),
+
+                // One case per membership row by construction; ICM nests it as a list.
+                Case = siebel.Case?.FirstOrDefault() is { } nested ? ToModel(nested) : null,
+                AdditionalFields = Copy(siebel.AdditionalFields),
+                UnparsedValues = unparsed,
             };
         }
 
-        /// <summary>Converts a page of wire records to the published page.</summary>
-        /// <param name="siebel">The list response, or null when ICM sent no body.</param>
-        /// <param name="totalCount">The total match count, when ICM's header carried one.</param>
-        /// <returns>The published page; empty when there was nothing to convert.</returns>
-        public static CasePage ToModel(SiebelCaseListResponse? siebel, long? totalCount = null) =>
-            new()
-            {
-                Items = siebel?.Items is null ? [] : [.. siebel.Items.Select(ToModel)],
-                TotalCount = totalCount,
-            };
-
-        /// <summary>Converts a wire record to the published model.</summary>
-        /// <param name="siebel">The record ICM returned.</param>
+        /// <summary>Converts a wire case, with its addresses, to the published model.</summary>
+        /// <param name="siebel">The case ICM returned.</param>
         /// <returns>The published model.</returns>
         public static Case ToModel(SiebelCase siebel)
         {
@@ -258,114 +145,100 @@ namespace Icm.Api.Contracts
                 Id = siebel.Id,
                 CaseNumber = siebel.CaseNum,
                 Name = siebel.Name,
+                LastName = siebel.LastName,
                 Type = siebel.Type,
                 Status = siebel.Status,
-                CloseReason = siebel.CloseReason,
-                ClosedDate = SiebelDate.ToDate(siebel.ClosedDate, "Closed Date", unparsed),
-                EarlyOpenReason = siebel.EarlyOpenReason,
-                ReopenedDate = SiebelDate.ToDate(siebel.ReopenedDate, "Reopened Date", unparsed),
-                RenewReviewDate = SiebelDate.ToDate(siebel.RenewReviewDate, "Renew Review Date", unparsed),
-                Caseload = siebel.Caseload,
-                WorkQueue = siebel.WorkQueue,
-                OfficeName = siebel.OfficeName,
-                RegionName = siebel.RegionName,
-                Organization = siebel.Organization,
+                Classification = siebel.Classification,
                 LegacyFileNumber = siebel.LegacyFileNumber,
-                IsRestricted = SiebelFlag.ToBoolean(siebel.RestrictedFlag, "Restricted Flag", unparsed),
-                MyFsFlag = siebel.MyFSFlag,
-                IntegrationState = siebel.IntegrationState,
-                AssignedTo = siebel.AssignedTo,
-                AssignedToId = siebel.AssignedToId,
-                CreatedDate = SiebelDate.ToDateTime(siebel.CreatedDate, "Created Date", unparsed),
-                CreatedBy = siebel.CreatedBy,
-                CreatedById = siebel.CreatedById,
-                UpdatedDate = SiebelDate.ToDateTime(siebel.UpdatedDate, "Updated Date", unparsed),
-                UpdatedBy = siebel.UpdatedBy,
-                UpdatedById = siebel.UpdatedById,
-                LastUpdatedDate = SiebelDate.ToDateTime(siebel.LastUpdatedDate, "Last Updated Date", unparsed),
-                KeyPlayerId = siebel.KeyPlayerId,
-                KeyPlayerPersonId = siebel.KeyPlayerContactRowNum,
-                KeyPlayerIntegrationId = siebel.KeyPlayerIntegrationId,
-                SubjectFirstName = siebel.SubjectContactFirstName,
-                SubjectLastName = siebel.SubjectContactLastName,
-                SubjectMiddleName = siebel.MiddleName,
-                KeyPlayerAkaFirstName = siebel.KeyPlayerAKAFirstName,
-                KeyPlayerAkaLastName = siebel.KeyPlayerAKALastName,
-                KeyPlayerBirthDate = SiebelDate.ToDate(siebel.KeyPlayerBirthDate, "Key Player Birth Date", unparsed),
-                KeyPlayerGender = siebel.KeyPlayerMF,
-                KeyPlayerAge = siebel.KeyPlayerAge,
-                IsKeyPlayerDeceased = SiebelFlag.ToBoolean(siebel.KeyPlayerDeceasedFlag, "Key Player Deceased Flag", unparsed),
-                KeyPlayerDeceasedDate = SiebelDate.ToDate(siebel.KeyPlayerDeceasedDate, "Key Player Deceased Date", unparsed),
-                KeyPlayerCreated = SiebelDate.ToUtcDateTime(siebel.KeyPlayerCreatedDate, "Key Player Created Date", unparsed),
-                KeyPlayerUpdated = SiebelDate.ToUtcDateTime(siebel.KeyPlayerUpdatedDate, "Key Player Updated Date", unparsed),
-                KeyPlayerLastUpdated = SiebelDate.ToUtcDateTime(siebel.KeyPlayerLastUpdatedDate, "Key Player Last Updated Date", unparsed),
+                IsStreamlinedApplication = SiebelFlag.ToBoolean(siebel.StreamlineAppnFlag, "Streamline Appn Flag", unparsed),
+                Sd81Received = Blank(siebel.IaSd81Received),
+                OfficeName = siebel.OfficeName,
+                OfficeCode = siebel.OfficeCode,
+                OfficePhone = Blank(siebel.OfficePhone),
+                OfficeFax = Blank(siebel.OfficeFax),
+                RegionName = siebel.RegionName,
+                PrimaryOrganizationId = siebel.PrimaryOrganizationId,
+                PrimaryOrganizationName = siebel.PrimaryOrganizationName,
+                WorkerLogin = siebel.SalesRep,
+                WorkerFirstName = siebel.SalesRepFirstName,
+                WorkerLastName = siebel.SalesRepLastName,
+                LocalCounter = ToInteger(siebel.LocalCounter, "Local Counter", unparsed),
+                SuspectRelationshipType = Blank(siebel.SuspectRelType),
+                Addresses = siebel.Addresses is null ? [] : [.. siebel.Addresses.Select(ToModel)],
                 AdditionalFields = Copy(siebel.AdditionalFields),
                 UnparsedValues = unparsed,
             };
         }
 
-        /// <summary>Converts the rows of a case's contact read to the published models.</summary>
-        /// <param name="siebel">The list response, or null when ICM sent no body.</param>
-        /// <returns>The people on the case; empty when there was nothing to convert.</returns>
-        public static IReadOnlyList<CaseContact> ToModel(SiebelCaseContactListResponse? siebel) =>
-            siebel?.Items is null ? [] : [.. siebel.Items.Select(ToModel)];
-
-        /// <summary>Converts a wire contact row to the published model.</summary>
-        /// <param name="siebel">The row ICM returned.</param>
+        /// <summary>Converts a wire address to the published model.</summary>
+        /// <param name="siebel">The address ICM returned.</param>
         /// <returns>The published model.</returns>
-        public static CaseContact ToModel(SiebelCaseContact siebel)
+        public static CaseAddress ToModel(SiebelCaseAddress siebel)
         {
             ArgumentNullException.ThrowIfNull(siebel);
             Dictionary<string, string> unparsed = [];
 
-            return new CaseContact
+            return new CaseAddress
             {
                 Id = siebel.Id,
-                Relationship = siebel.Relationship,
-                IsPrimary = SiebelFlag.ToBoolean(siebel.Primary, "Primary", unparsed),
-                StartDate = SiebelDate.ToDateTime(siebel.StartDate, "Start Date", unparsed),
-                FirstName = siebel.FirstName,
-                LastName = siebel.LastName,
-                GivenNames = siebel.GivenNames,
-                AkaFirstName = siebel.AKAFirstName,
-                AkaLastName = siebel.AKALastName,
-                BirthDate = SiebelDate.ToDate(siebel.DateofBirth, "Date of Birth", unparsed),
-                Age = siebel.Age,
-                Gender = siebel.Gender,
-                Sin = siebel.SIN,
-                Phn = siebel.PHN,
-                PersonId = siebel.PersonIDICM,
-                MisPersonId = siebel.PersonIDMIS,
-                BceidUserName = siebel.BCeIDUserName,
-                HomePhone = siebel.HomePhone,
-                StreetAddress = siebel.StreetAddress,
-                City = siebel.City,
-                Country = siebel.Country,
-                PrimaryAddress = siebel.PrimaryAddress,
-                Citizen = siebel.Citizen,
-                Indigenous = siebel.Indigenous,
-                IsSubject = SiebelFlag.ToBoolean(siebel.Subject, "Subject", unparsed),
-                IsSubjectChild = SiebelFlag.ToBoolean(siebel.SubjectChild, "Subject Child", unparsed),
-                IsParentOrCaregiver = SiebelFlag.ToBoolean(siebel.ParentCaregiver, "Parent_Caregiver", unparsed),
-                IsDeceased = SiebelFlag.ToBoolean(siebel.Deceased, "Deceased", unparsed),
-                IsPotentialDuplicate = SiebelFlag.ToBoolean(siebel.PotentialDuplicate, "Potential Duplicate", unparsed),
-                IntegrationState = siebel.IntegrationState,
-                CreatedDate = SiebelDate.ToDateTime(siebel.CreatedDate, "Created Date", unparsed),
-                UpdatedDate = SiebelDate.ToDateTime(siebel.UpdatedDate, "Updated Date", unparsed),
+                CaseId = siebel.CaseId,
+                IsPrimary = SiebelFlag.ToBoolean(siebel.SsaPrimaryField, "SSA Primary Field", unparsed),
+                Unit = Blank(siebel.Unit),
+                StreetAddress = Blank(siebel.StreetAddress),
+                StreetAddress2 = Blank(siebel.StreetAddress2),
+                City = Blank(siebel.City),
+                Province = Blank(siebel.Province),
+                PostalCode = Blank(siebel.PostalCode),
+                Country = Blank(siebel.Country),
                 AdditionalFields = Copy(siebel.AdditionalFields),
                 UnparsedValues = unparsed,
             };
         }
 
-        // Null and blank both mean "the default", which for cases is not ICM's.
-        private static string ResolveViewMode(string? viewMode) =>
-            string.IsNullOrWhiteSpace(viewMode) ? DefaultViewMode : viewMode;
+        // {"HLS Case Contact":{"searchspec":"…","HLS Case":{"ICM Case Address":{}}}} — the
+        // shape of ICM's example, with the case and its address nested under each row.
+        private static string Hierarchy(string searchSpec)
+        {
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter writer = new(buffer, HierarchyWriterOptions))
+            {
+                writer.WriteStartObject();
+                writer.WriteStartObject(CaseContactComponent);
+                writer.WriteString("searchspec", searchSpec);
+                writer.WriteStartObject(CaseComponent);
+                writer.WriteStartObject(AddressComponent);
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
+            return Encoding.UTF8.GetString(buffer.ToArray());
+        }
+
+        private static int? ToInteger(string? value, string field, IDictionary<string, string> unparsed)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            if (int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int number))
+            {
+                return number;
+            }
+
+            unparsed[field] = value;
+            return null;
+        }
+
+        // ICM sends an unset text field as "", which is not information.
+        private static string? Blank(string? value) => string.IsNullOrEmpty(value) ? null : value;
 
         private static Dictionary<string, JsonElement> Copy(IDictionary<string, JsonElement>? fields) =>
             fields is null ? [] : new Dictionary<string, JsonElement>(fields);
 
-        // Case-sensitive, which is right for identifiers and for ICM's own vocabulary
-        // (Status, Type).
+        // Case-sensitive, which is right for identifiers and for ICM's own vocabulary.
         private static string? Exact(string field, string? value, string property) =>
             value is null ? null : $"[{field}] = \"{SiebelSearchValue.Vet(value, property)}\"";
     }

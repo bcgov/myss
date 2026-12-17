@@ -499,9 +499,37 @@
   "components" : {
     "schemas" : {
       "data_ActivityPlan_ActivityPlan_" : {
-        "required" : [ "Id", "Status", "Template" ],
+        "required" : [ "Created", "Created By", "Status", "Template", "Updated", "Updated By" ],
         "type" : "object",
         "properties" : {
+          "Created" : {
+            "title" : "Created",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "32",
+            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+          },
+          "Created By" : {
+            "title" : "Created By",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Updated" : {
+            "title" : "Updated",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "32",
+            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+          },
+          "Updated By" : {
+            "title" : "Updated By",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
           "Activity SR Id" : {
             "title" : "Activity SR Id",
             "type" : "string",
@@ -520,7 +548,6 @@
             "title" : "Case #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -535,7 +562,6 @@
             "title" : "Case Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -558,7 +584,6 @@
             "title" : "Created By First Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -567,7 +592,6 @@
             "title" : "Created By Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -576,7 +600,6 @@
             "title" : "Created By Login",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -585,7 +608,6 @@
             "title" : "Created By Middle Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -594,7 +616,6 @@
             "title" : "Created By Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "150",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -617,7 +638,6 @@
             "title" : "ICP #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -625,7 +645,6 @@
           "ICP Id" : {
             "title" : "ICP Id",
             "type" : "string",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
           },
@@ -633,7 +652,6 @@
             "title" : "Incident #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -684,7 +702,6 @@
             "title" : "SR Number",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "64",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -693,7 +710,6 @@
             "title" : "SR Sub Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -702,7 +718,6 @@
             "title" : "SR Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -741,18 +756,47 @@
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
           },
-          "Id" : {
-            "title" : "Id",
+          "Updated By Name" : {
+            "title" : "Updated By Name",
             "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "150",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
           }
         }
       },
       "data_ActivityPlan_ActivityPlan_get_one_response" : {
         "type" : "object",
         "properties" : {
+          "Created" : {
+            "title" : "Created",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "32",
+            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+          },
+          "Created By" : {
+            "title" : "Created By",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Updated" : {
+            "title" : "Updated",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "32",
+            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+          },
+          "Updated By" : {
+            "title" : "Updated By",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
           "Activity SR Id" : {
             "title" : "Activity SR Id",
             "type" : "string",
@@ -771,7 +815,6 @@
             "title" : "Case #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -786,7 +829,6 @@
             "title" : "Case Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -809,7 +851,6 @@
             "title" : "Created By First Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -818,7 +859,6 @@
             "title" : "Created By Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -827,7 +867,6 @@
             "title" : "Created By Login",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -836,7 +875,6 @@
             "title" : "Created By Middle Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -845,7 +883,6 @@
             "title" : "Created By Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "150",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -868,7 +905,6 @@
             "title" : "ICP #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -876,7 +912,6 @@
           "ICP Id" : {
             "title" : "ICP Id",
             "type" : "string",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
           },
@@ -884,7 +919,6 @@
             "title" : "Incident #",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -935,7 +969,6 @@
             "title" : "SR Number",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "64",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -944,7 +977,6 @@
             "title" : "SR Sub Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -953,7 +985,6 @@
             "title" : "SR Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
@@ -992,12 +1023,13 @@
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
           },
-          "Id" : {
-            "title" : "Id",
+          "Updated By Name" : {
+            "title" : "Updated By Name",
             "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "150",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
           },
           "Link" : {
             "type" : "array",
@@ -1027,6 +1059,37 @@
           "items" : {
             "type" : "object",
             "properties" : {
+              "Id" : {
+                "type" : "object"
+              },
+              "Created" : {
+                "title" : "Created",
+                "type" : "string",
+                "x-siebel-readOnly" : "true",
+                "x-maxLength" : "32",
+                "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+              },
+              "Created By" : {
+                "title" : "Created By",
+                "type" : "string",
+                "x-siebel-readOnly" : "true",
+                "x-maxLength" : "15",
+                "x-siebel-datatype" : "DTYPE_ID"
+              },
+              "Updated" : {
+                "title" : "Updated",
+                "type" : "string",
+                "x-siebel-readOnly" : "true",
+                "x-maxLength" : "32",
+                "x-siebel-datatype" : "DTYPE_UTCDATETIME"
+              },
+              "Updated By" : {
+                "title" : "Updated By",
+                "type" : "string",
+                "x-siebel-readOnly" : "true",
+                "x-maxLength" : "15",
+                "x-siebel-datatype" : "DTYPE_ID"
+              },
               "Activity SR Id" : {
                 "title" : "Activity SR Id",
                 "type" : "string",
@@ -1045,7 +1108,6 @@
                 "title" : "Case #",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "100",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1060,7 +1122,6 @@
                 "title" : "Case Type",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "30",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1083,7 +1144,6 @@
                 "title" : "Created By First Name",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "50",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1092,7 +1152,6 @@
                 "title" : "Created By Last Name",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "50",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1101,7 +1160,6 @@
                 "title" : "Created By Login",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "50",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1110,7 +1168,6 @@
                 "title" : "Created By Middle Name",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "50",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1119,7 +1176,6 @@
                 "title" : "Created By Name",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "150",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1142,7 +1198,6 @@
                 "title" : "ICP #",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "100",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1150,7 +1205,6 @@
               "ICP Id" : {
                 "title" : "ICP Id",
                 "type" : "string",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "15",
                 "x-siebel-datatype" : "DTYPE_ID"
               },
@@ -1158,7 +1212,6 @@
                 "title" : "Incident #",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "30",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1209,7 +1262,6 @@
                 "title" : "SR Number",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "64",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1218,7 +1270,6 @@
                 "title" : "SR Sub Type",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "30",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1227,7 +1278,6 @@
                 "title" : "SR Type",
                 "type" : "string",
                 "x-siebel-precision" : "0",
-                "x-siebel-readOnly" : "true",
                 "x-maxLength" : "30",
                 "x-siebel-scale" : "0",
                 "x-siebel-datatype" : "DTYPE_TEXT"
@@ -1266,12 +1316,13 @@
                 "x-maxLength" : "15",
                 "x-siebel-datatype" : "DTYPE_ID"
               },
-              "Id" : {
-                "title" : "Id",
+              "Updated By Name" : {
+                "title" : "Updated By Name",
                 "type" : "string",
-                "x-siebel-readOnly" : "true",
-                "x-maxLength" : "15",
-                "x-siebel-datatype" : "DTYPE_ID"
+                "x-siebel-precision" : "0",
+                "x-maxLength" : "150",
+                "x-siebel-scale" : "0",
+                "x-siebel-datatype" : "DTYPE_TEXT"
               },
               "Link" : {
                 "type" : "object",

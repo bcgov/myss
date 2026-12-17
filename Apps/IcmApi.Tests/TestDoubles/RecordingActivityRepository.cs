@@ -22,6 +22,8 @@ namespace Icm.Api.Tests.TestDoubles
 
         public IReadOnlyList<ActivityPlan> PlanChildResult { get; set; } = [];
 
+        public ActivityPlan PlanCreateResult { get; set; } = new();
+
         public Task<ActivityPage> SearchAsync(string bearerToken, ActivityQuery query, CancellationToken cancellationToken = default)
         {
             _calls.Add((bearerToken, nameof(SearchAsync), query, null));
@@ -58,6 +60,12 @@ namespace Icm.Api.Tests.TestDoubles
         {
             _calls.Add((bearerToken, nameof(GetPlansForServiceRequestAsync), serviceRequestKey, options));
             return Task.FromResult(PlanChildResult);
+        }
+
+        public Task<ActivityPlan> CreatePlanAsync(string bearerToken, ActivityPlanInput input, CancellationToken cancellationToken = default)
+        {
+            _calls.Add((bearerToken, nameof(CreatePlanAsync), input, null));
+            return Task.FromResult(PlanCreateResult);
         }
     }
 }

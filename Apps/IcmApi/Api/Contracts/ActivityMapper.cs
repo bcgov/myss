@@ -35,6 +35,9 @@ namespace Icm.Api.Contracts
         /// <summary>The <c>Display</c> a create sends when the caller gave none: what every bus pass step carries.</summary>
         public const string DefaultDisplay = "Calendar and Activities";
 
+        /// <summary>The <c>Status</c> a plan create sends when the caller gave none: what the workflow's plans read.</summary>
+        public const string DefaultPlanStatus = "In Progress";
+
         /// <summary>Converts a published activity search to the wire query.</summary>
         /// <param name="query">The search.</param>
         /// <returns>The wire query.</returns>
@@ -170,6 +173,58 @@ namespace Icm.Api.Contracts
         /// <summary>Refuses a create <see cref="ToSiebel(ActivityInput)"/> would refuse — the service's preflight.</summary>
         /// <param name="input">The fields to write.</param>
         public static void Validate(ActivityInput input) => _ = ToSiebel(input);
+
+        /// <summary>Converts a plan create to the row Siebel takes.</summary>
+        /// <param name="input">The plan to apply.</param>
+        /// <returns>The wire row: the placeholder key, the template, the status and any comments.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="input"/> is null.</exception>
+        /// <exception cref="ArgumentException">
+        /// <see cref="ActivityPlanInput.ServiceRequestId"/> or <see cref="ActivityPlanInput.Template"/> is blank.
+        /// </exception>
+        public static SiebelActivityPlan ToSiebel(ActivityPlanInput input)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+
+            RequireText(input.ServiceRequestId, nameof(input.ServiceRequestId));
+            RequireText(input.Template, nameof(input.Template));
+
+            // The service request is the path, not a field: the child path supplies it.
+            return new SiebelActivityPlan
+            {
+                Id = CreatePlaceholderId,
+                Template = input.Template,
+                Status = string.IsNullOrWhiteSpace(input.Status) ? DefaultPlanStatus : input.Status,
+                Comments = input.Comments,
+            };
+        }
+
+        /// <summary>Refuses a plan create <see cref="ToSiebel(ActivityPlanInput)"/> would refuse — the service's preflight.</summary>
+        /// <param name="input">The plan to apply.</param>
+        public static void Validate(ActivityPlanInput input) => _ = ToSiebel(input);
+
+        /// <summary>
+        /// Describes a created plan from what was sent and the id ICM returned — all a plan
+        /// create answers with. The fields ICM fills in (template id, SR number, creator)
+        /// come from <see cref="Repositories.IActivityRepository.GetPlansForServiceRequestAsync"/>.
+        /// </summary>
+        /// <param name="input">The plan that was sent.</param>
+        /// <param name="sent">The wire row that was sent.</param>
+        /// <param name="planId">The row id ICM allocated.</param>
+        /// <returns>The published model.</returns>
+        public static ActivityPlan ToCreatedModel(ActivityPlanInput input, SiebelActivityPlan sent, string planId)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            ArgumentNullException.ThrowIfNull(sent);
+
+            return new ActivityPlan
+            {
+                Id = planId,
+                ServiceRequestId = input.ServiceRequestId,
+                Template = sent.Template,
+                Status = sent.Status,
+                Comments = sent.Comments,
+            };
+        }
 
         /// <summary>Converts a page of activity rows to the published page.</summary>
         /// <param name="siebel">The list response, or null when ICM sent no body.</param>

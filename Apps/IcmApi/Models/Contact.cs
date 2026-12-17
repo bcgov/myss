@@ -19,7 +19,7 @@ namespace Icm.Api.Models
     /// </para>
     /// <para>
     /// Field names are what ICM actually sends — MEASURED against SIT1 on 2026-09-17. For
-    /// this component they match <c>docs/integration/Contact_OpenApi.json</c> almost
+    /// this component they match <c>docs/integration/sit1/Contact_OpenApi.json</c> almost
     /// everywhere (the service request's do not), with two exceptions: ICM sends an
     /// <c>Id</c> the document does not declare, and sends <c>Primary Email</c> where the
     /// document says <c>Email Address</c>.
@@ -45,6 +45,14 @@ namespace Icm.Api.Models
 
         /// <summary>Gets <c>ICM BCSC DID</c> (max 255), the BC Services Card DID on file.</summary>
         public string? BcServicesCardDid { get; init; }
+
+        /// <summary>
+        /// Gets <c>GUID</c> (max 255), the BCeID GUID on file — 32 upper-case hex digits,
+        /// no dashes, in every record seen. A contact usually has this or
+        /// <see cref="BcServicesCardDid"/>, depending on how the person signs in; both is
+        /// possible but less common.
+        /// </summary>
+        public string? BceidGuid { get; init; }
 
         /// <summary>
         /// Gets <c>SIN</c> (max 20). Nine digits with no spaces or dashes, as ICM stores it

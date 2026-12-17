@@ -25,6 +25,10 @@ namespace Icm.Api.Contracts
             "Person ID ICM",
             "Integration Id",
             "ICM BCSC DID",
+
+            // The BCeID GUID. MEASURED on SIT1 2026-12-14 — where it is missing,
+            // naming it fails the whole search (500, "Input has invalid fields").
+            "GUID",
             "SIN",
             "PHN",
             "First Name",
@@ -83,6 +87,10 @@ namespace Icm.Api.Contracts
                 Exact("Person ID ICM", query.PersonId, nameof(query.PersonId)),
                 Exact("Integration Id", query.IntegrationId, nameof(query.IntegrationId)),
                 Exact("ICM BCSC DID", query.BcServicesCardDid, nameof(query.BcServicesCardDid)),
+
+                // ~= because = is case-sensitive and ICM holds the GUID upper-case:
+                // MEASURED 2026-12-02, a lower-cased GUID matches with ~= and not with =.
+                IgnoringCase("GUID", query.BceidGuid, nameof(query.BceidGuid)),
                 Exact("SIN", query.Sin, nameof(query.Sin)),
                 Exact("PHN", query.Phn, nameof(query.Phn)),
                 Name("First Name", query.FirstName, query.NameMatch, nameof(query.FirstName)),
@@ -149,6 +157,7 @@ namespace Icm.Api.Contracts
                 PersonId = siebel.PersonIdIcm,
                 IntegrationId = siebel.IntegrationId,
                 BcServicesCardDid = siebel.IcmBcscDid,
+                BceidGuid = siebel.Guid,
                 Sin = siebel.Sin,
                 Phn = siebel.Phn,
                 FirstName = siebel.FirstName,

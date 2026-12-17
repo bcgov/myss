@@ -813,6 +813,20 @@
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
           },
+          "GUID" : {
+            "title" : "GUID",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "255",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "ICM Access Revoked Flag" : {
+            "title" : "ICM Access Revoked Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
+          },
           "Created" : {
             "title" : "Created",
             "type" : "string",
@@ -1434,6 +1448,20 @@
             "type" : "string",
             "x-maxLength" : "15",
             "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "GUID" : {
+            "title" : "GUID",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "255",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "ICM Access Revoked Flag" : {
+            "title" : "ICM Access Revoked Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
           },
           "Created" : {
             "title" : "Created",
@@ -2079,6 +2107,20 @@
                 "type" : "string",
                 "x-maxLength" : "15",
                 "x-siebel-datatype" : "DTYPE_ID"
+              },
+              "GUID" : {
+                "title" : "GUID",
+                "type" : "string",
+                "x-siebel-precision" : "0",
+                "x-maxLength" : "255",
+                "x-siebel-scale" : "0",
+                "x-siebel-datatype" : "DTYPE_TEXT"
+              },
+              "ICM Access Revoked Flag" : {
+                "title" : "ICM Access Revoked Flag",
+                "type" : "string",
+                "x-maxLength" : "1",
+                "x-siebel-datatype" : "DTYPE_BOOL"
               },
               "Id" : {
                 "type" : "object"

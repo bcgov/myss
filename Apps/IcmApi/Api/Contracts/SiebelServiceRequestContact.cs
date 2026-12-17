@@ -8,7 +8,7 @@ namespace Icm.Api.Contracts
     /// A row of a service request's <c>ICMContact</c> child collection
     /// (<c>data/ServiceRequest/ServiceRequest/{key}/ICMContact/</c>) as it appears on the
     /// wire: a contact seen through its link to the service request (intersection table
-    /// <c>S_SR_CONTACT</c>), described by <c>docs/integration/SRContactLink_OpenApi.json</c>.
+    /// <c>S_SR_CONTACT</c>), described by <c>docs/integration/sit2/SRContactLink_OpenApi.json</c>.
     /// </summary>
     /// <remarks>
     /// <para>

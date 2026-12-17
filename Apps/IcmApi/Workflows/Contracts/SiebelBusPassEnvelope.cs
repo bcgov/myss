@@ -5,7 +5,7 @@ namespace Icm.Api.Workflows.Contracts
 
     /// <summary>
     /// The request body of the <c>ICM Receive Bus Pass Online Request Wrapper WF</c>
-    /// workflow, exactly as <c>docs/integration/BusPassWorkflow_OpenApi.json</c> describes
+    /// workflow, exactly as <c>docs/integration/sit1/BusPassWorkflow_OpenApi.json</c> describes
     /// it: one <c>SRInboundMessage</c> wrapping single-element arrays all the way down.
     /// </summary>
     /// <remarks>

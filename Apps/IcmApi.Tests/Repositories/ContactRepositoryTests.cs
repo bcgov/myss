@@ -139,6 +139,26 @@ namespace Icm.Api.Tests.Repositories
         }
 
         [Fact]
+        public async Task SearchAsync_FindsAndReturnsTheBceidGuid()
+        {
+            // The live shape, MEASURED on SIT1 2026-12-14 (values synthetic).
+            (ContactRepository repository, RecordingHttpMessageHandler handler) = Create(
+                responseJson: """{ "items": [ { "Id": "1-TEST01", "GUID": "0123456789ABCDEF0123456789ABCDEF" } ] }""");
+
+            ContactPage page = await repository.SearchAsync(
+                "t",
+                new ContactQuery { BceidGuid = "0123456789abcdef0123456789abcdef" });
+
+            Contact contact = Assert.Single(page.Items);
+            Assert.Equal("0123456789ABCDEF0123456789ABCDEF", contact.BceidGuid);
+            Assert.Empty(contact.AdditionalFields);
+
+            string query = Uri.UnescapeDataString(handler.Request!.RequestUri!.AbsoluteUri);
+            Assert.Contains("searchspec=[GUID] ~= \"0123456789abcdef0123456789abcdef\"", query, StringComparison.Ordinal);
+            Assert.Contains(",GUID,", query, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public async Task ARefusedQueryNeverReachesIcm()
         {
             (ContactRepository repository, RecordingHttpMessageHandler handler) = Create();

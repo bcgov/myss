@@ -35,6 +35,23 @@ namespace Icm.Api.Host.Configuration.Models
         /// </summary>
         public string? TrustedUserName { get; set; }
 
+        /// <summary>
+        /// Gets or sets the Siebel workspace every ICM call is sent to, as
+        /// <c>?workspace=</c>, or null for none. Per environment: ICM's development
+        /// environment stages integration-object changes in workspaces (the BCeID
+        /// <c>GUID</c> on the contact, MEASURED 2026-12-02, is in
+        /// <c>dev_uutkarsh_myss_api_poc</c>), and an unknown name fails every call.
+        /// Letters, digits, <c>_</c>, <c>-</c> and <c>.</c> only; the host refuses to
+        /// start otherwise.
+        /// </summary>
+        public string? Workspace { get; set; }
+
+        /// <summary>
+        /// Gets or sets the workspace version, sent as <c>&amp;version=</c> alongside
+        /// <see cref="Workspace"/>; null lets ICM choose. Ignored without a workspace.
+        /// </summary>
+        public string? WorkspaceVersion { get; set; }
+
         /// <summary>Gets or sets the client-credentials details for ICM's authorization server.</summary>
         public IcmAuthConfig Auth { get; set; } = new();
 

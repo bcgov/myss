@@ -7,7 +7,7 @@ namespace Icm.Api.Contracts
     /// <summary>
     /// A Siebel <c>Activities/Activities</c> record as it appears on the wire — the fields
     /// this library asks for, not the 84 the business component declares
-    /// (<c>docs/integration/Activities_OpenApi.json</c>).
+    /// (<c>docs/integration/sit2/Activities_OpenApi.json</c>).
     /// </summary>
     /// <remarks>
     /// <para>

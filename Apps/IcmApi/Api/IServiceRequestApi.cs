@@ -8,7 +8,7 @@ namespace Icm.Api
     /// <summary>
     /// The ICM (Siebel) Service Request API:
     /// <c>data/ServiceRequest/ServiceRequest</c>, as described by
-    /// <c>docs/integration/SR_OpenApi.json</c>.
+    /// <c>docs/integration/sit1/SR_OpenApi.json</c>.
     /// </summary>
     /// <remarks>
     /// <para>

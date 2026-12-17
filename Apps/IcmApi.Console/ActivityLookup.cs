@@ -40,6 +40,24 @@ namespace Icm.Api.ConsoleApp
             Stopwatch stopwatch = Stopwatch.StartNew();
             try
             {
+                if (wanted.PlanCreate.Enabled)
+                {
+                    ActivityPlanInput input = wanted.PlanCreate.ToInput();
+                    ServiceRequestPrinter.WriteWarning(
+                        $"Applying activity plan \"{input.Template}\" to service request {input.ServiceRequestId} (PUT ServiceRequest/{{sr}}/ActivityPlan, Id NULL)"
+                        + " - this writes a plan, and ICM's first step, to the target ICM.");
+                    Console.WriteLine();
+
+                    ActivityPlan created = await activities.CreatePlanAsync(input);
+                    Console.WriteLine($"Created in {stopwatch.ElapsedMilliseconds} ms: plan {created.Id}  {created.Template}  {created.Status}");
+                    Console.WriteLine();
+                    Console.WriteLine($"Waiting {wanted.SettleSeconds} s, then reading the service request's plans and activities back...");
+                    await Task.Delay(TimeSpan.FromSeconds(wanted.SettleSeconds));
+                    Console.WriteLine();
+                    await WriteServiceRequestAsync(activities, input.ServiceRequestId!, wanted);
+                    return 0;
+                }
+
                 if (wanted.Create.Enabled)
                 {
                     ActivityInput input = wanted.Create.ToInput();
@@ -119,7 +137,9 @@ namespace Icm.Api.ConsoleApp
         public static string Title(ConsoleSettings settings)
         {
             ArgumentNullException.ThrowIfNull(settings);
-            return settings.Activity.Create.Enabled ? "ICM activity CREATE + read-back" : "ICM activity lookup";
+            return settings.Activity.PlanCreate.Enabled ? "ICM activity plan CREATE + read-back"
+                : settings.Activity.Create.Enabled ? "ICM activity CREATE + read-back"
+                : "ICM activity lookup";
         }
 
         /// <summary>Writes the mode's lines of the run header.</summary>
@@ -128,9 +148,12 @@ namespace Icm.Api.ConsoleApp
         {
             ArgumentNullException.ThrowIfNull(settings);
             ActivitySettings wanted = settings.Activity;
-            Console.WriteLine(wanted.Create.Enabled
-                ? $"  Create       {wanted.Create.Type} / {wanted.Create.ActionBy} \"{wanted.Create.ActionCode}\" on SR {wanted.Create.ServiceRequestId}"
-                : $"  Criteria     {string.Join(", ", wanted.CriteriaSet)}");
+            Console.WriteLine(
+                wanted.PlanCreate.Enabled
+                    ? $"  Plan         \"{wanted.PlanCreate.Template}\" ({wanted.PlanCreate.Status ?? "library default: In Progress"}) on SR {wanted.PlanCreate.ServiceRequestId}"
+                : wanted.Create.Enabled
+                    ? $"  Create       {wanted.Create.Type} / {wanted.Create.ActionBy} \"{wanted.Create.ActionCode}\" on SR {wanted.Create.ServiceRequestId}"
+                    : $"  Criteria     {string.Join(", ", wanted.CriteriaSet)}");
             Console.WriteLine($"  ViewMode     {wanted.ViewMode ?? "(library default: Organization)"}");
             Console.WriteLine($"  Values       {(wanted.ShowValues ? "shown" : "hidden (--Activity:ShowValues=true to print them)")}");
         }

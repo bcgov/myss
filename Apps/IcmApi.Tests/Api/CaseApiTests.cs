@@ -9,7 +9,7 @@ namespace Icm.Api.Tests.Api
 
     /// <summary>
     /// Checks the requests <see cref="ICaseApi"/> actually puts on the wire against
-    /// <c>docs/integration/Case_OpenApi.json</c> and the measured child-collection path.
+    /// <c>docs/integration/sit1/CaseContact_OpenApi.json</c> and ICM's hierarchical example.
     /// </summary>
     public class CaseApiTests
     {
@@ -29,39 +29,20 @@ namespace Icm.Api.Tests.Api
             string sent = handler.Request!.RequestUri!.AbsoluteUri;
             int start = sent.IndexOf(name + "=", StringComparison.Ordinal);
             Assert.True(start >= 0, $"{name} was not sent: {sent}");
-            return Uri.UnescapeDataString(sent[start..].Split('&')[0]);
+            return Uri.UnescapeDataString(sent[(start + name.Length + 1)..].Split('&')[0]);
         }
 
         [Fact]
-        public async Task SearchAsync_KeepsTheCollectionPathAndItsTrailingSlash()
+        public async Task SearchAsync_ReadsTheCaseContactComponent_WithItsSpacesEscapedAndTheTrailingSlash()
         {
             (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
 
-            await api.SearchAsync("t", null, new SiebelListQuery());
+            await api.SearchAsync("t", null, new SiebelHierarchyQuery());
 
             Assert.Equal(HttpMethod.Get, handler.Request!.Method);
-            Assert.Equal("/gov/v1.0/data/Cases/Case/", handler.Request.RequestUri!.AbsolutePath);
-        }
-
-        [Fact]
-        public async Task GetAsync_PutsTheKeyInThePath()
-        {
-            (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
-
-            await api.GetAsync("t", null, "1-5371KIQ", new SiebelItemQuery());
-
-            Assert.Equal(HttpMethod.Get, handler.Request!.Method);
-            Assert.Equal("/gov/v1.0/data/Cases/Case/1-5371KIQ/", handler.Request.RequestUri!.AbsolutePath);
-        }
-
-        [Fact]
-        public async Task GetContactsAsync_ReadsTheContactChildOfTheCase()
-        {
-            (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
-
-            await api.GetContactsAsync("t", null, "1-5371KIQ", new SiebelListQuery());
-
-            Assert.Equal("/gov/v1.0/data/Cases/Case/1-5371KIQ/Contact/", handler.Request!.RequestUri!.AbsolutePath);
+            Assert.Equal(
+                "/gov/v1.0/data/ICM%20Case%20Contact/HLS%20Case%20Contact/",
+                handler.Request.RequestUri!.AbsolutePath);
         }
 
         [Fact]
@@ -69,7 +50,7 @@ namespace Icm.Api.Tests.Api
         {
             (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
 
-            await api.GetContactsAsync("token-abc", "IDIR\\SOMEONE", "1-5371KIQ", new SiebelListQuery());
+            await api.SearchAsync("token-abc", "IDIR\\SOMEONE", new SiebelHierarchyQuery());
 
             Assert.Equal("Bearer", handler.Request!.Headers.Authorization!.Scheme);
             Assert.Equal("token-abc", handler.Request.Headers.Authorization.Parameter);
@@ -79,39 +60,21 @@ namespace Icm.Api.Tests.Api
         }
 
         [Fact]
-        public async Task TheSearchTravelsAsTheMapperBuiltIt()
+        public async Task TheHierarchyTravelsAsTheMapperBuiltIt_EncodedAsOneParameter()
         {
             (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
+            SiebelHierarchyQuery query = CaseMapper.ToSiebel(new CaseContactQuery { ContactId = "1-4O7WG8K" });
 
-            await api.SearchAsync("t", null, CaseMapper.ToSiebel(new CaseQuery
-            {
-                CaseNumber = "1-11077140770", KeyPlayerContactId = "1-532MU4J",
-            }));
+            await api.SearchAsync("t", null, query);
 
-            Assert.Equal(
-                "searchspec=[Case Num] = \"1-11077140770\" AND [Key Player Id] = \"1-532MU4J\"",
-                Parameter(handler, "searchspec"));
-            Assert.Equal("ViewMode=Manager", Parameter(handler, "ViewMode"));
-            Assert.Equal("childlinks=None", Parameter(handler, "childlinks"));
-            Assert.Equal("uniformresponse=Y", Parameter(handler, "uniformresponse"));
-        }
-
-        [Fact]
-        public async Task TheFieldListsTravelWithTheirAwkwardNamesIntact()
-        {
-            // "Key Player M/F": a slash in a query value, which the gateway is happy with
-            // (it is only a %2F in a *path* it answers 400 to).
-            (ICaseApi api, RecordingHttpMessageHandler handler) = CreateApi();
-
-            await api.GetAsync("t", null, "1-5371KIQ", CaseMapper.ToReadSiebel(null));
-            Assert.Equal($"fields={string.Join(',', CaseMapper.RequestedFields)}", Parameter(handler, "fields"));
-            Assert.Equal("ViewMode=Manager", Parameter(handler, "ViewMode"));
-
-            await api.GetContactsAsync("t", null, "1-5371KIQ", CaseMapper.ToContactsSiebel(new CaseReadOptions { ViewMode = "Group" }));
-            Assert.Equal($"fields={string.Join(',', CaseMapper.RequestedContactFields)}", Parameter(handler, "fields"));
-            Assert.Equal("ViewMode=Group", Parameter(handler, "ViewMode"));
-            Assert.Equal("uniformresponse=Y", Parameter(handler, "uniformresponse"));
-            Assert.DoesNotContain("searchspec", handler.Request!.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
+            // Its quotes, braces, spaces and colons must not split or end the parameter.
+            Assert.Equal(query.QueryHierarchy, Parameter(handler, "QueryHierarchy"));
+            Assert.Equal("Y", Parameter(handler, "uniformresponse"));
+            Assert.Equal("100", Parameter(handler, "PageSize"));
+            Assert.Equal("Catalog", Parameter(handler, "ViewMode"));
+            string sent = handler.Request!.RequestUri!.AbsoluteUri;
+            Assert.DoesNotContain("searchspec=", sent, StringComparison.Ordinal);
+            Assert.DoesNotContain("StartRowNum", sent, StringComparison.Ordinal);
         }
     }
 }

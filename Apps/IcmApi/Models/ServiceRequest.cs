@@ -62,6 +62,16 @@ namespace Icm.Api.Models
         /// <summary>Gets <c>Case Local Office</c> (max 255). Read-only in ICM.</summary>
         public string? CaseLocalOffice { get; init; }
 
+        /// <summary>
+        /// Gets <c>Case Id</c> (max 15). Read-only in ICM. The row id of the case the service
+        /// request is filed on — the <see cref="Models.Case.Id"/> a case search returns, and
+        /// searchable as <c>[Case Id]</c>.
+        /// </summary>
+        public string? CaseId { get; init; }
+
+        /// <summary>Gets <c>CP Outcome</c> (max 3500).</summary>
+        public string? CpOutcome { get; init; }
+
         /// <summary>Gets <c>Cell Phone</c> (max 40).</summary>
         public string? CellPhone { get; init; }
 

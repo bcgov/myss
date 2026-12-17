@@ -20,50 +20,71 @@ suite runs against canned responses, on purpose.
 
 | Upstream API | Spec | Published as |
 | --- | --- | --- |
-| Service Request (`data/ServiceRequest/ServiceRequest`, and its `ICMContact` child for linking contacts) | [`docs/integration/SR_OpenApi.json`](docs/integration/SR_OpenApi.json), [`SRContactLink_OpenApi.json`](docs/integration/SRContactLink_OpenApi.json) | `IServiceRequestService` / `IServiceRequestRepository` |
-| Contact (`data/ICMContact/ICMContact`) — search only | [`docs/integration/Contact_OpenApi.json`](docs/integration/Contact_OpenApi.json) | `IContactService` / `IContactRepository` |
-| Case (`data/Cases/Case`, and its `Contact` child) — reads only | [`docs/integration/Case_OpenApi.json`](docs/integration/Case_OpenApi.json) | `ICaseService` / `ICaseRepository` |
-| Prospect (`data/Prospects/SRProspects`, and a service request's `SRProspects` child) — reads and create | [`docs/integration/SRProspects_OpenApi.json`](docs/integration/SRProspects_OpenApi.json) | `IProspectService` / `IProspectRepository` |
-| Activity (`data/Activities/Activities`, and a service request's `Activities` child) — reads and create; activity plan (`data/ActivityPlan/ActivityPlan`, and the `ActivityPlan` child) — reads | [`docs/integration/Activities_OpenApi.json`](docs/integration/Activities_OpenApi.json), [`ActivityPlan_OpenApi.json`](docs/integration/ActivityPlan_OpenApi.json) | `IActivityService` / `IActivityRepository` |
-| Bus pass workflow (`workflow/ICM Receive Bus Pass Online Request Wrapper WF`) | [`docs/integration/BusPassWorkflow_OpenApi.json`](docs/integration/BusPassWorkflow_OpenApi.json) | `IBusPassService` / `IBusPassRepository` |
+| Service Request (`data/ServiceRequest/ServiceRequest`, and its `ICMContact` child for linking contacts) | [`docs/integration/sit1/SR_OpenApi.json`](docs/integration/sit1/SR_OpenApi.json), [`SRContactLink_OpenApi.json`](docs/integration/sit2/SRContactLink_OpenApi.json) | `IServiceRequestService` / `IServiceRequestRepository` |
+| Contact (`data/ICMContact/ICMContact`) — search only | [`docs/integration/sit1/Contact_OpenApi.json`](docs/integration/sit1/Contact_OpenApi.json) | `IContactService` / `IContactRepository` |
+| Case (`data/ICM Case Contact/HLS Case Contact`, with its `HLS Case` and `ICM Case Address` children) — reads only | [`docs/integration/sit1/CaseContact_OpenApi.json`](docs/integration/sit1/CaseContact_OpenApi.json), [`CaseContactCase_OpenApi.json`](docs/integration/sit1/CaseContactCase_OpenApi.json), [`CaseContactCaseAddress_OpenApi.json`](docs/integration/sit1/CaseContactCaseAddress_OpenApi.json) | `ICaseService` / `ICaseRepository` |
+| Prospect (`data/Prospects/SRProspects`, and a service request's `SRProspects` child) — reads and create | [`docs/integration/sit2/SRProspects_OpenApi.json`](docs/integration/sit2/SRProspects_OpenApi.json) | `IProspectService` / `IProspectRepository` |
+| Activity (`data/Activities/Activities`, and a service request's `Activities` child) — reads and create; activity plan (`data/ActivityPlan/ActivityPlan`, and the `ActivityPlan` child) — reads, and create on the child | [`docs/integration/sit2/Activities_OpenApi.json`](docs/integration/sit2/Activities_OpenApi.json), [`ActivityPlan_OpenApi.json`](docs/integration/sit2/ActivityPlan_OpenApi.json) | `IActivityService` / `IActivityRepository` |
+| Bus pass workflow (`workflow/ICM Receive Bus Pass Online Request Wrapper WF`) | [`docs/integration/sit1/BusPassWorkflow_OpenApi.json`](docs/integration/sit1/BusPassWorkflow_OpenApi.json) | `IBusPassService` / `IBusPassRepository` |
 | OAuth 2.0 token endpoint (client credentials) | RFC 6749 §4.4 | `IOAuthTokenService` |
 
 The token request uses **`client_secret_post`** (RFC 6749 §2.3.1) — `client_id` and
 `client_secret` as form fields, no `Authorization` header. That is what the ministry's
 existing integrations use.
 
-`docs/integration/` holds ICM's own OpenAPI 3.0.1 documents for the Service Request
-business component — `SR_OpenApi.json` (SIT1) and `SR_OpenApiSIT2.json` (SIT2) — kept in
-the repository so a change upstream shows up in the same diff as the change here.
+`docs/integration/` holds ICM's own OpenAPI 3.0.1 documents, kept in the repository so a
+change upstream shows up in the same diff as the change here. Each sits in a folder named
+for the environment it was fetched from — `sit1/` or `sit2/`, matching the `servers` URL
+inside it — under the same file name in either. The Service Request business component
+has one in each: `sit1/SR_OpenApi.json` and `sit2/SR_OpenApi.json`. Each folder's
+`README.md` lists its files with the path each was described from, when it was last
+refreshed, and what that refresh changed.
 
-`Contact_OpenApi.json` (SIT1, fetched 2026-09-17) is the contact business component's,
-and `Case_OpenApi.json` (SIT1, fetched 2026-09-24) the case's — the component is
-`Cases/Case`, although ICM's own business-object describe names it `ICM REST HLS Case`,
-a name that then answers `SBL-EAI-50257`. `SRProspects_OpenApi.json`, `Activities_OpenApi.json` and `ActivityPlan_OpenApi.json`
-(SIT2, fetched 2026-09-29) are the prospect, activity and activity plan components'; the `icmdev`
-gateway's copy differs only in its server URL and in six `x-siebel-readOnly` flags SIT2
-declares and dev does not, and the direct development host
+`Contact_OpenApi.json` is the contact business component's, refetched from SIT1 on
+2026-12-14; the refetch only added fields (`GUID` and `ICM Access Revoked Flag`, 82 in
+all), and SIT2 did not yet have either on 2026-12-14. `CaseContact_OpenApi.json`,
+`CaseContactCase_OpenApi.json` and `CaseContactCaseAddress_OpenApi.json` (SIT1,
+2026-12-17) are ICM's `ICM Case Contact` integration object, a component and its child
+and grandchild, described under SIT1 row `1-5B9Z5EH`. Their names match the wire bar two:
+`Id`, sent but not declared on the top two, and the case's `Last Name`, sent as
+`" Last Name"` with a leading space. They replace the `Cases/Case` documents and its
+`Contact`/`ICMContact` children, retired with the client for them on 2026-12-17.
+`SRProspects_OpenApi.json`, `Activities_OpenApi.json` and `ActivityPlan_OpenApi.json`
+(SIT2, refreshed 2026-12-16) are the prospect, activity and activity plan components'. As
+of that refresh they match the `icmdev` gateway's copies exactly bar the server URL: SIT2
+has dropped the `x-siebel-readOnly` flags dev never declared (17 on the activity, 13 on
+the plan, 2 on the prospect), and the plan has swapped `Id` for `Created`, `Created By`,
+`Updated`, `Updated By` and `Updated By Name`. The read-only flags the models carry came
+from the 2026-09-29 copies, which git history keeps. The direct development host
 (`development.icm.gov.bc.ca`) does not answer from outside its network. These come from ICM itself — every `data/` resource answers
 `GET …/data/{Resource}/{Resource}/describe` — and `IcmApi.Console --Mode=describe`
 fetches one with the tool's own token and writes it as ICM sent it (see
 [Functional test](#functional-test)).
 
-**The two service request documents are the same document.** 49 shared fields with identical read-only flags, Siebel
+icmdev's documents are not kept: its metadata is thinner than SIT's — it drops
+`x-siebel-readOnly` from fields SIT marks read-only and reports some id and date fields as
+`DTYPE_TEXT`. The SIT documents are the source of the read-only flags and types the
+models take.
+
+**The two service request documents are the same document.** 50 shared fields with identical read-only flags, Siebel
 datatypes, lengths and required lists; the only differences are the server URL and
-`CP Outcome`, which SIT1 declares and SIT2 does not. So the environment is not what makes
+`Case Id` (read-only, `DTYPE_ID`), which SIT1 declares and SIT2 does not (2026-12-16;
+before that the odd one out was `CP Outcome`, which SIT2 has since gained). Both now arrive
+under those same names on SIT1 reads and are modelled as `ServiceRequest.CaseId` and
+`CpOutcome` (2026-12-17); `[Case Id]` is searchable, which is how a case's service
+requests are found. So the environment is not what makes
 the field names disagree with the live endpoint — both documents disagree with it equally,
 and not one of the live names appears in either.
 
-The likely reason is the host. Both documents describe the **direct Siebel host**
-(`sit2-ai2.icm.gov.bc.ca:8443`); this client calls the **API gateway**
-(`icmsit2.api.gov.bc.ca`), which is a different address and appears to publish its own
-field naming — friendlier (`Service Request Number`, `Type`, `Created Date`) and with
-`Id` and `Row Id` added, neither of which is in any spec. That is inference, not
-established fact: it could equally be a different Siebel integration object behind the
-same path. Calling the direct host over the VPN, or asking whoever owns the ICM
-integration which layer renames, would settle it — and would be worth doing before
-trusting the specs for anything else, including the read-only flags the models still take
-from them.
+**It is not the host.** This client calls the Kong API gateway
+(`icmsit1.api.gov.bc.ca`, `icmsit2.api.gov.bc.ca`, `icmdev.api.gov.bc.ca`), which passes
+requests to Siebel unchanged; the direct Siebel hosts (`*-ai2.icm.gov.bc.ca:8443`) are
+internal and unreachable even on the VPN. A document's `servers` URL is what Siebel reports
+about itself, and a describe fetched through the gateway is byte-identical to the saved
+copy (MEASURED 2026-12-02). So the gateway does not rename the service request's fields:
+its describe and its records disagree at the source. Why ICM's describe of this one
+component uses different names from its own output is a question for ICM. The specs
+still supply the read-only flags.
 
 **It is not the source of the field names.** MEASURED against SIT on 2026-08-28 over 100
 records: the document and the live endpoint disagree on 27 of the 51 fields. The document
@@ -96,7 +117,8 @@ them — the bus pass workflow matches or creates the contact, creates the servi
 and files the transaction itself. The caller sends a message and gets an outcome, not a
 record. Everything published still comes out through `Models/`, `Repositories/` and
 `Services/`, so a consumer cannot tell which kind of endpoint served it — which is the
-point.
+point. New work uses `Api/` only: see [Use the data APIs, not
+workflows](#use-the-data-apis-not-workflows).
 
 Namespaces follow the folders, except that `Api/` adds no segment — `Icm.Api.Api` reads
 worse than it informs. So: `Icm.Api`, `Icm.Api.Contracts`, `Icm.Api.Models`,
@@ -122,6 +144,36 @@ Each layer has one job:
   repository; `ServiceRequestService` supplies the token so callers never handle one.
 - **Models** are typed from the spec, and are the reason the mapping is worth doing.
 
+## Use the data APIs, not workflows
+
+**New ICM work calls the data APIs (`Api/`) one record at a time, and does not add
+workflow clients (`Workflows/`).** A Siebel workflow bundles several steps behind one
+call and reports on them badly; the same steps as separate data calls are each visible,
+checkable and repeatable. Everything the bus pass workflow does has been reproduced with
+the data APIs on SIT1 (2026-12-17; see [Filing a bus pass with the data
+APIs](#filing-a-bus-pass-with-the-data-apis)). `IBusPassService` stays for the existing
+submission path until MySS moves off it; do not build on it.
+
+What the bus pass workflow taught us, all MEASURED (see [The bus pass
+integration](#the-bus-pass-integration-int-316)):
+
+- **It hides its outcome.** A rejected application answers `200`, `Status: "SUCCESS"`,
+  with an SR number. The rejection is visible only by reading the SR back: sub type
+  `Error - Web`, the reason in `Memo`. A data call answers with its own status and
+  Siebel error code (`SBL-…`), and returns the row id it created.
+- **Its input vocabulary is undocumented.** Which field fills what was found by trial:
+  `FreeText` becomes the prospect's `Purpose`, `Role` goes nowhere, `Memo: "New
+  Application"` is what lets a First Nations application file unmatched, and the upsert
+  needs caller-made keys. The data APIs take the stored field names directly.
+- **It cannot be inspected part-way.** Contact matching, the SR, the prospect and the
+  activity plan happen inside one call, and a failure part-way still files an SR.
+- **It needs its own permission.** Calling it was blocked for a week (`SBL-DAT-00825`,
+  BUS_PROC) after the data APIs already worked.
+
+What a workflow did for you, you now do yourself, explicitly: match the contact
+(`IContactService`), check the person's cases (`ICaseService`), choose the SR's
+classification, and apply the activity plan (`IActivityService.CreatePlanAsync`).
+
 ## Usage
 
 Register the services once, then work in service-request terms:
@@ -138,7 +190,7 @@ var credentials = new OAuthClientCredentials
 
 // One HttpClient per upstream host, from IHttpClientFactory.
 services.AddHttpClient<IServiceRequestRepository, ServiceRequestRepository>(client =>
-    client.BaseAddress = new Uri("https://sit1-ai2.icm.gov.bc.ca:8443/gov/v1.0"));
+    client.BaseAddress = new Uri("https://icmsit1.api.gov.bc.ca/gov/v1.0"));
 
 // The token cache must be a singleton — per-request means every request pays for a token.
 services.AddSingleton<IOAuthTokenRepository>(_ => new OAuthTokenRepository());
@@ -220,6 +272,7 @@ Contact? contact = byDetails.Items.Count == 1 ? byDetails.Items[0] : null;
 | --- | --- | --- |
 | `Id`, `PersonId`, `IntegrationId` | `Id`, `Person ID ICM`, `Integration Id` | exactly |
 | `BcServicesCardDid` | `ICM BCSC DID` | exactly |
+| `BceidGuid` | `GUID` | whole value, ignoring case |
 | `Sin`, `Phn` | `SIN`, `PHN` | exactly |
 | `FirstName`, `MiddleName`, `LastName` | `First Name`, `Middle Name`, `Last Name` | per `NameMatch`, ignoring case |
 | `BirthDate` | `Birth Date` | exactly (`MM/DD/YYYY` on the wire) |
@@ -227,10 +280,26 @@ Contact? contact = byDetails.Items.Count == 1 ? byDetails.Items[0] : null;
 | `CellPhone`, `HomePhone`, `WorkPhone`, `MessagePhone` | `Cellular Phone #`, … | exactly, as stored |
 
 Plus `PageSize`, `StartRowNum`, `ViewMode` and `IncludeTotalCount`, which are not criteria.
-There is no BCeID criterion because the business component has no BCeID field
-(`Contact_OpenApi.json`: 80 fields, `ICM BCSC DID` and nothing comparable). Adding a
-criterion is a property on `ContactQuery` and one line in `ContactMapper.ToSiebel` —
-every field of the component is searchable (MEASURED, below).
+Adding a criterion is a property on `ContactQuery` and one line in
+`ContactMapper.ToSiebel` — every field of the component is searchable (MEASURED, below).
+
+**BCeID is the GUID.** In MySS "BCeID" always means the BCeID GUID and "BCSC" the DID;
+there is no BCeID user name. A contact usually carries one or the other, depending on how
+the person signs in; both is possible but less common. `GUID` is a normal field: every
+search requests it, `Contact.BceidGuid` returns it and `ContactQuery.BceidGuid` searches
+it, with `~=` because ICM stores it upper-case and `=` misses a lower-cased one
+(MEASURED 2026-12-02 — 32 upper-case hex digits in every record seen).
+
+```csharp
+ContactPage byBceid = await contacts.SearchAsync(new ContactQuery { BceidGuid = guid }, ct);
+```
+
+**The field must exist in the target environment.** It is in SIT1 (`Contact_OpenApi.json`,
+82 fields, MEASURED 2026-12-14); SIT2 did not have it on 2026-12-14. Where it is missing,
+every contact search fails — `500`, "Input has invalid fields" — because the field list
+names it. On SIT1 a search by GUID, by DID, and by name with birth date, SIN or email each
+returned exactly one contact (2026-12-14), and the GUID match ignores case as it must:
+SIT1 stores some GUIDs in lower case (`1-505HXNQ`).
 
 **There is no raw `SearchSpec`, deliberately** — unlike `ServiceRequestQuery`. The values
 are interpolated into a Siebel expression that ICM evaluates as written. MEASURED against
@@ -304,30 +373,25 @@ if the contract and the list drift apart.
   returned exactly the expected contact; a three-letter last-name prefix alone matched
   253, paged correctly with `Total-Record-Count`.
 
-**It does not replace INT331.** The legacy MCP's login call (INT-331, "client
+**With the case lookup it replaces INT331.** The legacy MCP's login call (INT-331, "client
 authentication info") was case-centric: BCeID GUID + program type in; the open case, every
 contact on it with their relationship, the case's primary address, office, service region
-and organization out. This search covers the person and nothing else. MEASURED on SIT2,
-2026-09-17, looking for the rest:
+and organization out. The contact search finds the person; [Case lookup](#case-lookup)
+returns the rest, and a contact search by `Id` reads each household member's own details.
+A field-by-field check of what the legacy MySelfServe reads from INT-331 (2026-12-17)
+found everything available except:
 
-- The response carries nothing beyond `items` and `Link`, and no header of interest except
-  `total-record-count`.
-- The contact's child collections are `ContactEducation`, `ContactLanguages`,
-  `ContactMedicalBehavioral` and `LegalAuthority` (plus `CaregiverTypes` on SIT1 only) —
-  child-welfare and health records (describable at
-  `ICMContact/ICMContact/{key}/{child}/describe`). None is a case membership, relationship
-  or address, and MySS should not be reading them. Twenty-two guessed child names (`Case`,
-  `Contact Address`, `Relationship`, `Service Request`, `Household`…) all answer
-  `SBL-EAI-50257`.
-- No field on `ICMContact` or the stock `Contact` holds a BCeID GUID, MIS person id (unless
-  that is what `Integration Id` is — unconfirmed), access-revoked flag, ELMSD/RSD link
-  flags or relationship; `Case`, `ICMCase`, `HLSCase` and `HLS Case` answer "not enabled
-  for access via REST" (`SBL-EAI-50297`).
-- The one bridge that exists: `IServiceRequestService` can search
-  `[Primary Contact Id] = "<contact Id>"`, and an SR carries `Case Local Office`,
-  `Service Office`, `Primary Organization Id`/`Name` and `Assigned To`. That is office and
-  organization *as recorded on a service request* — absent for a contact with no SR, and
-  not the case's — so it is a stopgap at best, not the tombstone.
+- the EA portal access flag (`cn_RSDLinkFlag`) — `ICM EA Flag` on the case contact is its
+  expected home, not yet defined by ICM;
+- the employment plan attachment's id and status (`EPAttachID`, `EPAttachStatus`) — on
+  the retired `Cases/Case/{id}/Attachment` child, which still answers in ICM but has no
+  client here; the new case object refuses an attachment child (`SBL-EAI-50257`);
+- the case metadata the nightly TAAIMD feed supplies (case class and category, PWD/PPMB
+  eligibility, the future bus pass indicator), which no REST resource carries.
+
+The contact's own child collections (`ContactEducation`, `ContactLanguages`,
+`ContactMedicalBehavioral`, `LegalAuthority`, `CaregiverTypes`) are child-welfare and
+health records; MySS should not read them.
 
 **Search only.** The document describes the usual six operations, including PUT and
 DELETE on a person's record. `IContactApi` declares the search and nothing else: MySS has
@@ -352,92 +416,92 @@ the `ContactRepository` constructor the way the console app does.)
 ## Case lookup
 
 `ICaseService` is the other half of what the legacy INT-331 login call returned: the
-person's case — program, status, office, region, organization, file number — and every
-person on it with their relationship to it.
+person's cases — program, status, office, worker, file number, address, the Streamlined
+Application and SD81 flags — and every person on each case with their relationship to it.
+It reads ICM's `ICM Case Contact` integration object, one row per person per case, with
+the case (`HLS Case`) and its address (`ICM Case Address`) nested under each row.
 
 ```csharp
-// From a contact the contact search identified…
-CasePage cases = await caseService.SearchAsync(
-    new CaseQuery { KeyPlayerContactId = contact.Id, Status = "Open" }, ct);
+// The cases a person is on, in any relationship — from the Id a contact search returned.
+IReadOnlyList<CaseContact> mine = await caseService.SearchAsync(
+    new CaseContactQuery { ContactId = contact.Id }, ct);
 
-// …or by the number a citizen has in hand.
-CasePage byNumber = await caseService.SearchAsync(new CaseQuery { CaseNumber = "1-11077140770" }, ct);
+foreach (CaseContact membership in mine.Where(m => m.EndDate is null))
+{
+    Case theCase = membership.Case!;
+    bool streamlined = theCase.IsStreamlinedApplication == true;
+    string? sd81 = theCase.Sd81Received;
+    bool revoked = membership.IsAccessRevoked == true;
 
-Case? theCase = cases.Items.Count == 1 ? cases.Items[0] : null;
-Case? again = await caseService.GetAsync(theCase!.Id!, options: null, ct);         // by row id
-IReadOnlyList<CaseContact> people = await caseService.GetContactsAsync(theCase.Id!, null, ct);
-CaseContact? keyPlayer = people.SingleOrDefault(p => p.Relationship == "Key player");
+    // Everyone on the case.
+    IReadOnlyList<CaseContact> household = await caseService.SearchAsync(
+        new CaseContactQuery { CaseId = membership.CaseId }, ct);
+}
 ```
 
 | Criterion | ICM field (`searchspec` name) | What it is |
 | --- | --- | --- |
-| `Id` | `Id` | the case's row id, the `case_key` |
-| `CaseNumber` | `Case Num` | the number ICM's screens show, e.g. `1-11077140770` |
-| `KeyPlayerContactId` | `Key Player Id` | a `Contact.Id` |
-| `KeyPlayerPersonId` | `Key Player Contact Row Num` | a `Contact.PersonId` — the field's name is misleading |
-| `KeyPlayerIntegrationId` | `Key Player Integration Id` | a `Contact.IntegrationId` |
-| `Status`, `Type` | `Status`, `Type` | ICM's own vocabulary, e.g. `Open`, `Employment and Assistance` |
+| `ContactId` | `Contact Id` | a `Contact.Id` — finds every case the person is on |
+| `CaseId` | `Case Id` | a case's row id — lists everyone on it |
+| `Relationship` | `Type` | e.g. `Key player`, `Spouse`, `Son` |
 
 All matched exactly and ANDed, values vetted exactly as the contact search's are (shared
-`SiebelSearchValue`), at least one required. Plus `PageSize`, `StartRowNum`, `ViewMode`
-and `IncludeTotalCount`.
+`SiebelSearchValue`); `ContactId` or `CaseId` is required. Plus `ViewMode`. All three
+MEASURED on SIT1 on 2026-12-17.
 
-**`ViewMode` defaults to `Manager`, not to ICM's default.** MEASURED on SIT2 on
-2026-09-24: the reference case is a `404` under `Sales Rep` (ICM's default),
-`Organization` (what service requests need) and `Personal`, and visible under `Manager`,
-`Group`, `Sub-Organization` and `Catalog`. A SIT1 case was visible under `Organization`
-as well, so the modes are not consistent across cases; `Manager` saw both. Null or blank
-on `CaseQuery.ViewMode` / `CaseReadOptions.ViewMode` means `Manager`.
+**Any member finds the case.** The retired `Cases/Case` component could be searched only
+by its key player; a spouse or dependant had no way to their case. Here `[Contact Id]`
+finds the case whatever the relationship (MEASURED: the spouse `1-4O7WG8K` finds case
+`1-4O88X92`). A person who has left a case is still returned, with `EndDate` set —
+filter on it.
 
-**The contact-to-case link is the key player.** A case names the contact whose file it
-is three ways, and each finds it alone (MEASURED, same day): row id, person id,
-integration id. A person on a case in any other relationship cannot be found from the
-case side — the child collection that records relationships accepts no `searchspec`
-(`[Relationship]` → `SBL-DAT-00416`), a child-field search on the parent is rejected
-(`[Contact.Id]` → `SBL-DAT-00416`), and `ICMContact` carries no case field or child. So
-"no case as key player" is not "no case".
+**What each level carries.**
 
-**The case's `Contact` child is where the BCeID is.** `GetContactsAsync` reads
-`data/Cases/Case/{key}/Contact/` — a different business component from `ICMContact`,
-with no describe document (`Cases/Contact/describe` → `SBL-EAI-50257`) and reachable
-only under a case. Its rows carry the contact's row id (the same `Id` the contact search
-returns — verified by reading one back from `ICMContact`), `Relationship`, `Primary`,
-the person's names, birth date, SIN, PHN, person ids, phone, an address, citizenship and
-Indigenous status flags — and `BCeID User Name`, the only place a BCeID has been found
-in ICM's REST surface. The component also carries child-welfare fields, which are not
-asked for.
+| Model | ICM component | Fields |
+| --- | --- | --- |
+| `CaseContact` | `HLS Case Contact` | ids (row, case, contact), relationship, status, case type, start/end, birth date, `ICM Access Revoked Flag`, `ICM EA Flag`, `ICM EPBC Flag` |
+| `Case` | `HLS Case` | id, number, name, key player last name, type, status, classification, legacy file number, `Streamline Appn Flag`, `IA SD81 Received`, office name/code/phone/fax, region, organization, worker (`Sales Rep` login and names), local counter |
+| `CaseAddress` | `ICM Case Address` | primary flag, unit, street ×2, city, province, postal code, country |
 
-**`GetContactsAsync` returns everyone, not a page.** The child read is a list GET, so
-ICM pages it like any other; the repository asks for 100 rows at a time (the document's
-maximum) and follows the child's `lastpage` flag, continuing from `StartRowNum` = rows
-read so far, until ICM says `"lastpage": "true"`, answers `404`/`204` past the end, or
-sends an empty page. An ICM that never says "last" (one that ignored `StartRowNum`)
-becomes an `IcmResponseException` after 50 pages rather than a loop. MEASURED
-2026-09-24: a two-row case answers `"lastpage": "true"` on its only page; a case with
-more people than a page has not been seen, so the continuation is by the document's
-paging contract.
+`Sales Rep` is the worker's login — the value `Cases/Case` called `Assigned To` (both
+`HGWRK06` on case `1-4O88X92`). The worker's row id (`Assigned To Id`), `Work Queue` and
+the key player's demographic fields are not on this object; the contact search has the
+person's own.
 
-**Field names are the live ones, as on the service request.** `SiebelCase` follows what
-ICM sends (`Id`, `Assigned To`, `Created Date`, `Created By Id`…), and the document's
-`Created`, `Sales Rep`, `ICM Created By` and `ICM Updated By` are rejected in a `fields`
-list (`SBL-EAI-50258`), so they are not asked for. Every name in `CaseMapper.RequestedFields`
-and `RequestedContactFields` was accepted on 2026-09-24, and a test ties each list to its
-wire contract. Not asked for on purpose: the case's CSA-status, DIN and place-of-birth
-fields, and the child's maltreatment and AGT fields.
+**The flags.** `Streamline Appn Flag` is the Streamlined Application (the legacy portal's
+"rapid reinstatement") and `IA SD81 Received` the monthly report; ICM types the latter as
+text and only empty values have been seen, so `Case.Sd81Received` is the raw string.
+`ICM EA Flag` and `ICM EPBC Flag` are not yet defined by ICM: the EA one is the expected
+home of the EA portal access flag, but on 2026-12-17 it is `N` for the key player of an
+open Employment and Assistance case, so it does not mean "is on an EA case". A field ICM
+adds to any level lands in that model's `AdditionalFields`, and the console prints it.
 
-**Reads only.** The document describes the usual six operations; `ICaseApi` declares the
-search, the read by key and the child read, nothing else.
+**One page, never more.** The read asks for 100 rows and is not paged. MEASURED on SIT1
+on 2026-12-17: a hierarchical read ignores `StartRowNum` — every "next page" repeats the
+first rows, and without their nested case — so following `lastpage` would return
+duplicates. A `lastpage` other than `"true"` is an `IcmResponseException` rather than a
+silently partial answer. No person or household comes near 100 rows.
 
-**Reference records** (test data): SIT2 case `1-5371KIQ` / `1-11077140770` (Open,
-Employment and Assistance, key player contact `1-532MU4J`, Winnona Peircee, DOB
-1950-01-01, BCeID `winnona-afa-test`); SIT1 case `1-4OCEDUV` (Closed, Employment Program
-of BC, key player `1-4OCDTDT`).
+**`ViewMode` defaults to `Catalog`**, the mode in ICM's own example. ICM's default,
+`Organization`, `Manager` and `Catalog` all returned the same rows on SIT1; `Catalog` is
+the widest, and the retired component hid cases under the narrow modes.
+
+**`uniformresponse=Y` always.** Without it a single row, and each nested child, is an
+object rather than an array.
+
+**Reads only.** The document declares a PUT, a POST and a DELETE; `ICaseApi` declares the
+search alone.
+
+**Reference records** (SIT1 test data): contact `1-5B9Z78Y` (Tan Pollard, GUID
+`3CB91DAFBC204EC288BF5C99B8ABC33C`) is key player on WorkBC Self-Serve Online case
+`1-5B9Z5EC`, which has SR `1-5B9Z6MT`; Employment and Assistance case `1-4O88X92` has a
+key player, a spouse who left (`1-4O7WG8K`), a son and a grandchild.
 
 Wiring is the same shape as the contact's:
 
 ```csharp
 services.AddHttpClient<ICaseRepository, CaseRepository>(client =>
-    client.BaseAddress = new Uri("https://icmsit2.api.gov.bc.ca/gov/v1.0"));
+    client.BaseAddress = new Uri("https://icmsit1.api.gov.bc.ca/gov/v1.0"));
 
 services.AddScoped<ICaseService>(provider => new CaseService(
     provider.GetRequiredService<ICaseRepository>(),
@@ -450,8 +514,9 @@ services.AddScoped<ICaseService>(provider => new CaseService(
 A prospect is the applicant row a service request carries before, or instead of, a
 matched contact — what the bus pass workflow writes from a submission, and what the
 "Validate Address and Promote Prospect" step of the SR's activity plan turns into a
-contact. `IProspectService` reads them and, for the experiment of filing a bus pass
-application *without* the workflow, creates one directly.
+contact. `IProspectService` reads them and creates one directly — the unmatched
+applicant's half of [filing a bus pass with the data
+APIs](#filing-a-bus-pass-with-the-data-apis).
 
 ```csharp
 // The rows the workflow filed on a bus pass SR (the child path — MEASURED).
@@ -512,7 +577,9 @@ row id would rewrite an existing applicant row through a create-only API. Experi
 with other keys belong in the console's `raw` mode.
 
 **Required fields** (ICM's field list): `First Name`, `Last Name`, `Birth Date`
-(`MM/DD/YYYY`) and `M/F` (`Man/Boy`, `Woman/Girl`, `Non-Binary`, `Unknown`). The library
+(`MM/DD/YYYY`) and `M/F` (`Man/Boy`, `Woman/Girl`, `Non-Binary`, `Unknown`). ICM enforces
+`M/F` on this path (`SBL-DAT-00498`, MEASURED SIT1 2026-12-17) though the workflow files
+its rows without one; the bus pass form does not ask, so send `Unknown`. The library
 insists on those four and on `ServiceRequestId`; the list also gives the picklists for
 `Purpose` (`Residence/Mailing`, `Residence`, `Mailing`, `Work`, `Temporary`, `School`,
 `EFT`), `M/M` (`Dr`, `Miss`, `Mr.`, `Mrs.`, `Ms.`, `Sir`), `Portal Role` (the family
@@ -573,7 +640,7 @@ also PUTs the whole SR with `Primary Contact Id` and a nested `ICMContact` array
 links too, but nesting contacts on the SR *create* is "Invalid input" in both the bare
 and the `ListOf` shape, so the link is always a second call after the create.
 
-`docs/integration/SRContactLink_OpenApi.json` is the child's describe document: 20
+`docs/integration/sit2/SRContactLink_OpenApi.json` is the child's describe document: 20
 fields plus `Id`, where `Id` is the contact's own row id and the audit fields are the
 contact's, not the link's. `SR Start` reads as the SR's creation time whenever the link
 was made.
@@ -585,14 +652,15 @@ pass workflow applies ("Bus Pass - New Intake" on an Application, "Bus Pass – 
 Change" on a Change of Circumstance), each a row with an `Action Code` (the step's
 name), an `Action By` of `Staff` or `System`, a `Sequence` (`01`, `01-01`, …) and, once
 done, a `Result Code`. `IActivityService` reads them, reads the plan instances they hang
-off, and creates an activity.
+off, applies a plan to a service request, and creates a stand-alone activity.
 
 ```csharp
 IReadOnlyList<ActivityPlan> plans = await activityService.GetPlansForServiceRequestAsync(sr.Id!, null, ct);
 IReadOnlyList<Activity> events = await activityService.GetForServiceRequestAsync(sr.Id!, null, ct);
 ActivityPage open = await activityService.SearchAsync(new ActivityQuery { PlanName = "Bus Pass - New Intake", Status = "Open" }, ct);
 
-// Create one on a service request (MEASURED): ICM's "GET-PUT-POST Activities" guidance.
+// A stand-alone activity (MEASURED): ICM's "GET-PUT-POST Activities" guidance. To get a
+// workflow's steps, apply its plan instead — see "Applying an activity plan".
 Activity step = await activityService.CreateAsync(
     new ActivityInput
     {
@@ -627,15 +695,80 @@ matching the workflow's step 01 field for field — except that it has no `Plan 
 no `Activity Template Id`, and ICM assigns it to the trusted user (`Owned By`,
 `Primary Owned By` SIEBEL_EAI) where the workflow's step is unassigned.
 
-**A plan instance cannot be created through the REST API as it stands.** A PUT on
-`ActivityPlan/ActivityPlan` with the bus pass template answers `SBL-EAI-04401`, "Cannot
-find entry 'Bus Pass - New Intake' in the bounded picklist for the field 'Template'",
-with or without `Template Id` and whatever the body order; without `Template` it is a
-required field. The picklist the write validates against does not contain the template,
-so a directly created activity is a stand-alone task rather than a plan step, and ICM's
-chaining (completing step 01 spawns 01-01) has no plan to drive it. Whether an activity
-created with `Activity Template Id` pointing at a *workflow-created* plan would chain is
-untested. No plan write is declared; no activity update or delete is declared.
+No activity update or delete is declared: an activity is a worker's record once it exists.
+
+## Applying an activity plan and reading it back
+
+An activity plan is the set of steps ICM tracks the work on a service request with. The
+bus pass workflow applies one by SR sub type; a service request filed with the data APIs
+gets none until MySS applies it with `IActivityService.CreatePlanAsync`. ICM then creates
+the plan's first step itself, linked to the plan, and chains the rest as workers complete
+each step — exactly as on a workflow-filed SR.
+
+| SR sub type | Template | First step |
+| --- | --- | --- |
+| Application | `Bus Pass - New Intake` (template `1-30LDVGD`) | Staff task "Validate Address and Promote Prospect" |
+| Change of Circumstance | `Bus Pass – Address Change` (an en dash; template `1-3WRF9QG`) | Staff task "Perform Address Validation" |
+| Replacement, AANDC Online Request, Error - Web | none | — |
+| Portal Registration | `EA Portal Access` (applied by INT-330 today) | System steps that match or create the contact |
+
+```csharp
+// Apply the plan. Status defaults to "In Progress", what the workflow's plans read.
+ActivityPlan plan = await activityService.CreatePlanAsync(
+    new ActivityPlanInput { ServiceRequestId = sr.Id, Template = "Bus Pass - New Intake" }, ct);
+
+// ICM answers with the plan's id only; read it back for what ICM filled in.
+IReadOnlyList<ActivityPlan> plans = await activityService.GetPlansForServiceRequestAsync(sr.Id!, null, ct);
+ActivityPlan applied = plans.Single(p => p.Id == plan.Id);   // Template Id, SR number, creator
+
+// The steps: one row per step, linked to the plan by Activity.ActivityPlanId.
+IReadOnlyList<Activity> steps = await activityService.GetForServiceRequestAsync(sr.Id!, null, ct);
+Activity first = steps.Single(a => a.ActivityPlanId == plan.Id && a.Sequence == "01");
+```
+
+**What comes back** (MEASURED SIT1 2026-12-17: `1-5BASZTX` / plan `1-5BAY13H`, and
+`1-5BASZU7` / plan `1-5BASZUC` through the library, against the legacy form's
+`1-5BAY04Y`):
+
+| Read | Field | Value |
+| --- | --- | --- |
+| Plan | `Template` / `Template Id` | `Bus Pass - New Intake` / `1-30LDVGD` |
+| Plan | `Status` | `In Progress` (whatever was sent) |
+| Plan | `SR Type` / `SR Sub Type` / `SR Number` | the parent SR's |
+| Step | `Sequence`, `Type`, `Action By`, `Status` | `01`, `Task`, `Staff`, `Open` |
+| Step | `Plan Name`, `Activity Template Id` | the template's name, the plan's row id |
+| Step | `Action Code`, `Description` | "Validate Address and Promote Prospect", the template's text |
+| Step | `Planned`, `Due` | the creation time; creation + 30 days |
+| Step | `Primary Owner Id`, `Primary Contact Id` | `No Match Row Id` (unassigned), as on the workflow's |
+| Step | `ICM Service Region`, `Service Office` | follow the SR's organization: see below |
+
+Every field matches the workflow-applied plan except the last row. The SR's organization
+comes out as Default Organization on a data-API create (see [Creating a service request
+directly](#creating-a-service-request-directly)), so the step reads "Default Organization"
+and "Siebel Administration" where the workflow's reads "MHSD - Provincial Offices" and
+"055 - PROVINCIAL SERVICES CONTACT CENTRE".
+
+Things to know:
+
+- **Only the service request's child path takes the write.** `PUT
+  …/ServiceRequest/{sr}/ActivityPlan/` with `{"Id": "NULL", "Template": "…", "Status": "…"}`.
+  The standalone `ActivityPlan/ActivityPlan` refuses the same body (`SBL-EAI-04401`,
+  "Cannot find entry … in the bounded picklist for the field 'Template'"): the picklist
+  is bounded by the parent SR, which only the child path supplies.
+- **ICM runs the template's system steps before it answers.** The bus pass plan answers
+  in 1–5 s; `EA Portal Access`, whose system steps search for and create a contact, took
+  25–41 s — longer than the host's default 20 s `Icm:TimeoutSeconds`.
+- **A create is not idempotent.** Nothing stops a second plan on the same SR; check
+  `GetPlansForServiceRequestAsync` first when retrying after a lost answer.
+- **Read the steps back after the plan**, not before: the first step exists once the
+  create has answered. Later steps appear only as workers complete earlier ones
+  (`01` → `01-01` → …); a closed SR cancels its open plan.
+- No plan update or delete is declared: a plan is a worker's record once it exists.
+
+`IcmApi.Console --Mode=activity --Activity:PlanCreate:Enabled=true
+--Activity:PlanCreate:ServiceRequestId=<an SR you own>` applies a plan and prints the
+plans and activities read back; `--Mode=activity --Activity:ServiceRequestId=<sr>` reads
+them alone.
 
 ## Creating a service request directly
 
@@ -665,21 +798,93 @@ What it took, each point measured against a refusal:
 - **The write's answer carries `Link` as one object**, not a read's array;
   `SiebelLinkListConverter` reads both.
 
-**A directly created SR gets no activity plan, with or without its prospect.** The
+**A directly created SR gets no activity plan, with or without its prospect, until MySS
+applies one** (see [Applying an activity plan](#applying-an-activity-plan-and-reading-it-back)). The
 workflow's Application SRs receive "Bus Pass - New Intake" one to two seconds after
 creation (see the bus pass section); `1-53MU3X7` and `1-53MU3XD`, identical in type, sub
 types, status, priority, comm method and office, had no `Activities` and no
 `ActivityPlan` minutes later, and adding their prospects (`1-53MU3XZ`, `1-53MU3Y0`)
 changed nothing. The plan is applied by `ICM Receive Bus Pass Online Request Wrapper WF`,
 not by anything that fires on the SR or the prospect — so replacing the workflow call
-means MySS, or ICM, would have to apply the plan some other way.
+means MySS applies the plan itself.
+
+**Compared field for field with the legacy form's SR** (SIT1 2026-12-17: direct
+`1-5BASZTX` against test2's `1-5BAY04Y`, same applicant data), the SR header, prospect,
+plan and step 01 match, except:
+
+- **Organization.** The direct SR reads Default Organization (`0-R9NH`), not MHSD
+  (`1-5ZF8`); a later PUT of `Primary Organization Id` answers 200 and changes nothing.
+  The step follows it: `ICM Service Region` "Default Organization" and `Service Office`
+  "Siebel Administration" where the workflow's read "MHSD - Provincial Offices" and
+  "055 - PROVINCIAL SERVICES CONTACT CENTRE". `Assigned To` is SIEBEL_EAI, where the
+  workflow's SR is unassigned. Needs ICM.
+- **`M/F` is required on a prospect create** (`SBL-DAT-00498`), though the workflow's
+  prospect has none; the form does not ask, so send `Unknown`.
+- **No attachment.** The legacy path attaches the rendered form as a PDF (`Attachment`
+  child: Template "Bus Pass Online Form", Category "Application & Request", Sub-Category
+  "Bus Pass Online", ~17 KB). Nothing in this library writes or reads one.
+
+### Filing a bus pass with the data APIs
+
+The whole recipe, MEASURED end to end through the library on SIT1 on 2026-12-17 (SR
+`1-5BASZU7`, prospect `1-5BASZUB`, plan `1-5BASZUC`, step `1-5BASZUE`):
+
+```csharp
+// 1. The service request. The mapper adds the placeholder Id and the empty prospect list.
+ServiceRequest sr = await serviceRequests.CreateAsync(
+    new ServiceRequestInput
+    {
+        Type = "Bus Pass", SRSubType = "Application", SRSubSubType = "One Address",
+        Status = "Ready", Priority = "3-Standard", CommMethod = "Web",
+        ServiceOffice = "055 - PROVINCIAL SERVICES CONTACT CENTRE",
+    },
+    ct);
+
+// 2a. A matched applicant: link the contact as primary key player (the workflow's matched shape) ...
+await serviceRequests.LinkContactAsync(sr.Id!, new ServiceRequestContactLink { ContactId = contact.Id }, ct);
+
+// 2b. ... or an unmatched one: the applicant as a prospect row.
+await prospects.CreateAsync(
+    new ProspectInput
+    {
+        ServiceRequestId = sr.Id, FirstName = "…", LastName = "…", BirthDate = dob,
+        Gender = "Unknown",                       // required by ICM; the form does not ask
+        Sin = "…", Purpose = "Residence/Mailing", // one address; a separate mailing row is unmeasured here
+        StreetAddress = "…", City = "…", Province = "BC", PostalCode = "…",
+        HomePhone = "…", AlternatePhone = "…",     // the alternate phone is the leave-message consent
+        PreferredCommunicationMethod = "Home Phone",
+    },
+    ct);
+
+// 3. The plan for the sub type; read it and its first step back as in "Applying an activity plan".
+await activities.CreatePlanAsync(new ActivityPlanInput { ServiceRequestId = sr.Id, Template = "Bus Pass - New Intake" }, ct);
+```
+
+Each call fails loudly on its own, so a failure part-way leaves a known state: an SR with
+no prospect or no plan, which MySS can complete or report. Before step 1, the checks the
+workflow made are MySS's: match the contact (by SIN, or GUID/DID) and, for a new
+application, look for an existing bus pass case — the workflow's "Bus Pass Case already
+exists" rejection. Which case type marks a bus pass case has not been measured.
+
+**Reference records** (SIT1 test data, 2026-12-17). The legacy form on
+`test2.myselfserve.gov.bc.ca/BusPass` files into **SIT1**; `test1` files into **SIT2**.
+The test2 SR `1-5BAY04Y` (SR 1-11567422258; prospect `1-5BAY059`, plan `1-5BAY051`, step
+`1-5BAY053`, attachment `1-5BAY05A`) and the direct SR `1-5BASZTX` (SR 1-11567188581;
+prospect `1-5BASZU2`, plan `1-5BAY13H`, step `1-5BAY13J`) were filed with the same
+synthetic applicant for the comparison above.
+
 `IcmApi.Console --Mode=direct` creates the SR; `--Mode=srcontact --SrContact:ContactId=…`
 links the matched contact (see [Linking a contact](#linking-a-contact-to-a-service-request));
 `--Mode=prospect --Prospect:Create:Enabled=true` adds the prospect;
-`--Mode=activity --Activity:Create:Enabled=true` adds the workflow's step 01 as a
-stand-alone activity (see [Activities](#activities) for why not as a plan step).
+`--Mode=activity --Activity:PlanCreate:Enabled=true` applies the plan, and ICM adds
+its step 01.
 
 ## The bus pass integration (INT-316)
+
+**Kept for the existing submission path only.** New work files bus passes with the data
+APIs ([Filing a bus pass with the data APIs](#filing-a-bus-pass-with-the-data-apis));
+this section records what the workflow was measured to do, which is also the
+specification the data-API path reproduces.
 
 Two names, two things: **INT-316 is MySS's integration** — the only MySS integration
 that calls this workflow, named in the message header's `TransactionName` — and
@@ -895,8 +1100,8 @@ SIT on 2026-08-28. The
 [Oracle date-format page](https://docs.oracle.com/en/applications/siebel/siebel-crm/26.3/szapc/c-Date-and-Time-Formats-ja1008698.html)
 specifies ISO 8601, but it describes the Financial Services Connector and this endpoint
 does not follow it; both shapes are accepted on reads. Writes go out in the observed
-format and are **untested** — no write has yet been made against a real ICM, and a
-rejected date would be loud rather than silent.
+format: a prospect's `Birth Date` written `MM/DD/YYYY` is stored as sent (MEASURED
+2026-09-14). The SR's own date fields have not been written yet.
 
 **Month-first is evidence, not an assumption.** `10/06/2015` alone cannot say whether it
 is 6 October or 10 June. Three of the eleven distinct values observed settle it, because
@@ -941,7 +1146,7 @@ They mirror the layers, and each one exists for a reason the layer above cannot 
 ICM and prints what came back. With `Query:ServiceRequestKey` set it then reads that row,
 and with `Query:ChildCollection` set (say `SRProspects`) it reads that child collection
 of the row raw. The library itself does read child collections — `SRProspects`
-(`IProspectService`), the case `Contact` child (`ICaseService`), the SR's `ICMContact`
+(`IProspectService`), a case's `HLS Case` and `ICM Case Address` (`ICaseService`), the SR's `ICMContact`
 (`IServiceRequestService.GetContactsAsync`) and `Activities`/the activity plan
 (`IActivityService`); the raw read is for collections it does not model. It has a second mode, `--Mode=buspass`, which **creates a
 record in the target ICM**: it submits the synthetic application in the committed
@@ -954,13 +1159,16 @@ client. Two more modes are read-only. `--Mode=contact` searches contacts through
 `--Contact:BcServicesCardDid='…'` and so on; by default it prints each row id and *which*
 fields came back filled rather than their values (every contact field is personal
 information — `--Contact:ShowValues=true` prints them), and it echoes which criteria were
-set but never their values. `--Mode=case` looks a case up through `ICaseService` —
-`--Case:Id=1-5371KIQ` reads it by row id; `--Case:CaseNumber=…`, `--Case:ContactId=…`
-(a contact's `Id`), `--Case:PersonId=…`, `--Case:IntegrationId=…`, `--Case:Status=…`
-and `--Case:Type=…` search, ANDed — and prints each case found in full, then the people
-on it with their relationship (`--Case:IncludeContacts=false` skips that;
-`--Case:ShowValues=false` reduces values to presence — SIT is test data, so they print
-by default). `--Mode=prospect` reads prospects through `IProspectService`:
+set but never their values. `--Mode=case` fetches everything hanging off a person
+or a case in one run: from `--Case:BceidGuid=…` or `--Case:BcscDid=…` (a contact search
+first, which must identify exactly one person) or `--Case:ContactId=…`, it lists the
+person's cases with each case's flags and address, then for each case everyone on it and
+its service requests (searched by `[Case Id]` under `--Case:ServiceRequestViewMode`,
+`Organization` by default); `--Case:CaseId=…` starts from the case instead.
+`--Case:Relationship=Key player` narrows the person's cases,
+`--Case:IncludeHousehold=false` and `--Case:IncludeServiceRequests=false` skip those
+reads, and `--Case:ShowValues=false` reduces values to presence — SIT is test data, so
+they print by default. `--Mode=prospect` reads prospects through `IProspectService`:
 `--Prospect:ServiceRequestId=1-53CJXK6` lists the rows on that SR (the child path),
 `--Prospect:Id=1-53CJXKH` reads one on the standalone path, and
 `--Prospect:ProspectiveContactUId=…` / `--Prospect:Source=…` search there. With
@@ -977,7 +1185,10 @@ activities on an SR (the events on it), one line per activity, or every field wi
 / `--Activity:Status=…` / `--Activity:CaseId=…` search. With
 `--Activity:Create:Enabled=true --Activity:Create:ServiceRequestId=<an SR you own>` it
 **creates an activity** from the committed `Activity:Create` values — the workflow's
-step 01, field for field — and reads the SR's plans and activities back.
+step 01, field for field — and reads the SR's plans and activities back. With
+`--Activity:PlanCreate:Enabled=true --Activity:PlanCreate:ServiceRequestId=<an SR you own>`
+it **applies an activity plan** (`Activity:PlanCreate:Template`, default
+"Bus Pass - New Intake") and reads the plans and activities back.
 `--Mode=raw --Raw:Method=PUT --Raw:Path=data/Prospects/SRProspects/
 --Raw:BodyFile=…` sends any body to any path, which is how the verbs were found. `--Mode=direct` **creates a bus pass service
 request without the workflow** from the committed `Direct` settings, waits
@@ -990,7 +1201,7 @@ SR — the comparison in [Creating a service request directly](#creating-a-servi
 its shape — how the measurements above were made.
 `--Mode=describe --Describe:Resource=ICMContact/ICMContact
 --Describe:OutputFile=…` fetches a business component's OpenAPI document from ICM's
-`describe` endpoint, which is how the files under `docs/integration/` are refreshed. Add
+`describe` endpoint, which is how the files under `docs/integration/<environment>/` are refreshed. Add
 `--Icm:BaseUrl=https://icmsit1.api.gov.bc.ca/gov/v1.0` to point any mode at another
 environment for one run. The default mode remains the read-only query. Everything in `IcmApi.Tests` runs against canned responses —
 deliberately, so the suite is fast and needs no credentials — which leaves exactly one
@@ -1080,23 +1291,19 @@ things worth watching in the output:
 - A prospect's `Purpose`, `M/M`, `Portal Role` and communication-method picklists are
   from ICM's field list, not measured value by value; only `Residence/Mailing`,
   `Man/Boy`, `Dr`, `Cousin` and `Home Phone` have been written.
-- **A directly created SR gets no activity plan** (see [Creating a service request
-  directly](#creating-a-service-request-directly)); dropping the workflow call needs an
-  answer for that. The SR update path (`UpdateAsync`) is still untested live, as are the
-  SR date fields on a write.
-- Lookup by **BCeID**: the only BCeID field found is on a case's `Contact` child (see
-  [Case lookup](#case-lookup)), which cannot be searched — so a BCeID can be *confirmed*
-  once the case is known, but not used to *find* it. Needs an ICM-side answer.
-- The case lookup is measured against one SIT2 case and one SIT1 case, one trusted user.
-  The view-mode inconsistency between them (`Organization` saw the SIT1 case and not the
-  SIT2 one) is unexplained; `Manager` saw both. Neither case has more people on it than
-  a page, so the contact child's continuation (`lastpage: "false"`, then `StartRowNum`)
-  is implemented from the document and unit-tested, not measured.
+- **A directly created SR is not yet the workflow's equal** (see [Creating a service
+  request directly](#creating-a-service-request-directly)): its organization and
+  assignee differ, and it has no form attachment. The SR update path (`UpdateAsync`) is
+  still untested live, as are the SR date fields on a write.
+- **Attachments have no client.** The SR's `Attachment` child (where the legacy form's
+  PDF lands) and the retired `Cases/Case/{id}/Attachment` (the employment plan) both
+  answer in ICM; neither is read or written here. Whether a data-API bus pass needs the
+  form PDF is a question for ICM.
+- **The organization of a data-API SR** is the trusted user's default, not the one sent;
+  a fix needs ICM (or a different trusted user).
+- The case lookup is measured on SIT1 only, one trusted user.
 - The contact search is measured against **SIT1**, one trusted user. On SIT2 only a
   first + last name search has been run (2026-09-17 — it returned the same three records
   as SIT1, so the two share a data refresh), and SIT2's describe has not been fetched or
   compared. PHN and phone criteria are built the same way as the measured ones, but no
   sample record carried a value to match against, so their stored formats are unseen.
-- Only a simple query has been run against a live ICM. The date format and the `ViewMode`
-  defaults are the two things to confirm first against SIT — run `IcmApi.Console` above,
-  which exists for exactly that.

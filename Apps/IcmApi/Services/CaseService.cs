@@ -43,45 +43,17 @@ namespace Icm.Api.Services
         }
 
         /// <inheritdoc/>
-        public async Task<CasePage> SearchAsync(CaseQuery query, CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<CaseContact>> SearchAsync(
+            CaseContactQuery query,
+            CancellationToken cancellationToken = default)
         {
-            // The whole of the mapper's vetting — null, no criterion, blank, unsafe —
-            // before the token, so a caller's mistake does not cost a round trip to the
-            // authorization server. The repository vets again when it builds the query.
+            // The whole of the mapper's vetting before the token, so a caller's mistake
+            // does not cost a round trip to the authorization server. The repository vets
+            // again when it builds the query.
             CaseMapper.Validate(query);
 
-            return await _repository.SearchAsync(
-                await TokenAsync(cancellationToken).ConfigureAwait(false), query, cancellationToken)
-                .ConfigureAwait(false);
+            string token = await _tokenService.GetTokenAsync(_credentials, cancellationToken).ConfigureAwait(false);
+            return await _repository.SearchAsync(token, query, cancellationToken).ConfigureAwait(false);
         }
-
-        /// <inheritdoc/>
-        public async Task<Case?> GetAsync(
-            string caseKey,
-            CaseReadOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(caseKey);
-
-            return await _repository.GetAsync(
-                await TokenAsync(cancellationToken).ConfigureAwait(false), caseKey, options, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        /// <inheritdoc/>
-        public async Task<IReadOnlyList<CaseContact>> GetContactsAsync(
-            string caseKey,
-            CaseReadOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(caseKey);
-
-            return await _repository.GetContactsAsync(
-                await TokenAsync(cancellationToken).ConfigureAwait(false), caseKey, options, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        private Task<string> TokenAsync(CancellationToken cancellationToken) =>
-            _tokenService.GetTokenAsync(_credentials, cancellationToken);
     }
 }

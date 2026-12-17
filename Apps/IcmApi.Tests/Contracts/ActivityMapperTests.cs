@@ -136,6 +136,48 @@ namespace Icm.Api.Tests.Contracts
         }
 
         [Fact]
+        public void ToSiebel_WritesAPlanCreateWithThePlaceholderKey_AndDefaultsTheStatusToTheWorkflows()
+        {
+            ActivityPlanInput input = new() { ServiceRequestId = "1-5BASZTX", Template = "Bus Pass - New Intake" };
+
+            SiebelActivityPlan row = ActivityMapper.ToSiebel(input);
+
+            Assert.Equal("NULL", row.Id);
+            Assert.Equal("Bus Pass - New Intake", row.Template);
+            Assert.Equal("In Progress", row.Status);
+
+            // The service request travels in the path; the body carries only the plan.
+            string json = JsonSerializer.Serialize(row, IcmRefitSettings.JsonOptions);
+            Assert.Equal("""{"Id":"NULL","Template":"Bus Pass - New Intake","Status":"In Progress"}""", json);
+
+            input.Status = "Open";
+            input.Comments = "Filed by MySS";
+            row = ActivityMapper.ToSiebel(input);
+            Assert.Equal("Open", row.Status);
+            Assert.Equal("Filed by MySS", row.Comments);
+
+            ActivityPlan created = ActivityMapper.ToCreatedModel(input, row, "1-5BAY13H");
+            Assert.Equal("1-5BAY13H", created.Id);
+            Assert.Equal("1-5BASZTX", created.ServiceRequestId);
+            Assert.Equal("Bus Pass - New Intake", created.Template);
+            Assert.Equal("Open", created.Status);
+            Assert.Null(created.TemplateId);
+        }
+
+        [Fact]
+        public void APlanCreateNeedsAServiceRequestAndATemplate()
+        {
+            Assert.Throws<ArgumentNullException>(() => ActivityMapper.ToSiebel((ActivityPlanInput)null!));
+            Assert.Equal(
+                nameof(ActivityPlanInput.ServiceRequestId),
+                Assert.Throws<ArgumentException>(() => ActivityMapper.ToSiebel(new ActivityPlanInput { Template = "Bus Pass - New Intake" })).ParamName);
+            Assert.Equal(
+                nameof(ActivityPlanInput.Template),
+                Assert.Throws<ArgumentException>(() => ActivityMapper.ToSiebel(new ActivityPlanInput { ServiceRequestId = "1-5BASZTX", Template = " " })).ParamName);
+            Assert.Throws<ArgumentException>(() => ActivityMapper.Validate(new ActivityPlanInput()));
+        }
+
+        [Fact]
         public void ToModel_TypesWhatSiebelSendsAsText()
         {
             // The workflow's step 01 on SR 1-53CJXO6, MEASURED SIT2 2026-09-29.
