@@ -4,6 +4,7 @@ import { createBdd, test as base } from "playwright-bdd";
 
 import { AccountContextPage } from "./pages/AccountContextPage";
 import { BusPassPage } from "./pages/BusPassPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { EstimatorPage } from "./pages/EstimatorPage";
 import { HomePage } from "./pages/HomePage";
 import { RegistrationPage } from "./pages/RegistrationPage";
@@ -24,6 +25,7 @@ type Fixtures = {
   accountContext: AccountContextPage;
   signInOptions: SignInOptionsPage;
   registration: RegistrationPage;
+  dashboard: DashboardPage;
 };
 
 // The Playwright test instance the generated specs run on. Step definitions
@@ -80,6 +82,9 @@ export const test = base.extend<Fixtures>({
   },
   registration: async ({ page, registrationApi: _registrationApi }, use) => {
     await use(new RegistrationPage(page));
+  },
+  dashboard: async ({ page, registrationApi: _registrationApi }, use) => {
+    await use(new DashboardPage(page));
   },
 });
 

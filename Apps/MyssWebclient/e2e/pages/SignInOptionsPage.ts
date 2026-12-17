@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { SignInProvider } from "../support/identities";
+import { APP_RELOAD_TIMEOUT_MS } from "./timeouts";
 
 const REGISTER_BUTTON: Readonly<Record<SignInProvider, string>> = {
   bcServicesCard: "Register with BC Services Card",
@@ -42,6 +43,15 @@ export class SignInOptionsPage {
 
   signInButton(provider: SignInProvider): Locator {
     return this.page.getByRole("button", { name: SIGN_IN_BUTTON[provider], exact: true });
+  }
+
+  /** Waits for the chooser, which may follow a return from the identity provider that reloads the app. */
+  async waitForSignInButtons(): Promise<void> {
+    for (const provider of ["bcServicesCard", "bceid"] as const) {
+      await expect(this.signInButton(provider)).toBeVisible({
+        timeout: APP_RELOAD_TIMEOUT_MS,
+      });
+    }
   }
 
   async signInWith(provider: SignInProvider): Promise<void> {

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { APP_RELOAD_TIMEOUT_MS } from "./timeouts";
+
 /** The public home page, signed out: its account card offers sign-in and account creation. */
 export class HomePage {
   private readonly page: Page;
@@ -21,6 +23,11 @@ export class HomePage {
 
   signInButton(): Locator {
     return this.accountCard().getByRole("button", { name: "Sign in", exact: true });
+  }
+
+  /** Waits for the signed-out card after signing out, which loads the app again. */
+  async waitForSignedOut(): Promise<void> {
+    await expect(this.signInButton()).toBeVisible({ timeout: APP_RELOAD_TIMEOUT_MS });
   }
 
   createAccountButton(): Locator {

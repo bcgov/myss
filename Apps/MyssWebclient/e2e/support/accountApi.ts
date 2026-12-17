@@ -14,6 +14,8 @@ const ACCOUNT_FEATURES = {
   HomePage: true,
   EmailVerification: true,
   Attachments: true,
+  // A signed-in page other than the dashboard, which needs no API.
+  Notifications: true,
 };
 
 const VIDEO_HOST = /(^|\.)youtube\.com$/;

@@ -12,6 +12,8 @@ const REALM_PATH = "/auth/realms/standard";
 const DISCOVERY = `**${REALM_PATH}/.well-known/openid-configuration`;
 const AUTHORIZE = `**${REALM_PATH}/protocol/openid-connect/auth*`;
 const TOKEN = `**${REALM_PATH}/protocol/openid-connect/token`;
+/** SiteMinder's log-off, which signing out passes through first. */
+const SITEMINDER_LOGOFF = "**/clp-cgi/logoff.cgi*";
 
 const TOKEN_LIFETIME_SECONDS = 3600;
 
@@ -37,6 +39,13 @@ function unsignedToken(claims: Record<string, unknown>): string {
   return `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url(claims)}.`;
 }
 
+/** Where the realm's logout, wrapped in a SiteMinder log-off address, returns to; null if it names none. */
+function returnAddress(siteMinderLogoff: string): string | null {
+  const realmLogout = new URL(siteMinderLogoff).searchParams.get("returl");
+  if (!realmLogout || !URL.canParse(realmLogout)) return null;
+  return new URL(realmLogout).searchParams.get("post_logout_redirect_uri");
+}
+
 /** The hint the app sends for a provider: BC Services Card's alias is the client id. */
 export function providerHint(provider: SignInProvider, clientId: string): string {
   return provider === "bceid" ? "bceidboth" : clientId;
@@ -49,6 +58,7 @@ export class IdentityProviderStub {
   private refusal: string | null = null;
   private readonly codes = new Map<string, IssuedCode>();
   private readonly authorizeRequests: AuthorizeRequest[] = [];
+  private readonly siteMinderLogoffs: string[] = [];
 
   constructor(page: Page) {
     this.page = page;
@@ -74,6 +84,11 @@ export class IdentityProviderStub {
     return this.signedInIdentity;
   }
 
+  /** Every SiteMinder log-off address the app sent the browser to, oldest first. */
+  get signOuts(): readonly string[] {
+    return this.siteMinderLogoffs;
+  }
+
   /** Sign-ins from now on succeed as this person. */
   signInAs(identity: Identity): void {
     this.chosen = identity;
@@ -88,6 +103,26 @@ export class IdentityProviderStub {
     await this.page.route(DISCOVERY, (route) => this.discovery(route));
     await this.page.route(AUTHORIZE, (route) => this.authorize(route));
     await this.page.route(TOKEN, (route) => this.token(route));
+    await this.page.route(SITEMINDER_LOGOFF, (route) => this.siteMinderLogoff(route));
+  }
+
+  /**
+   * SiteMinder's log-off goes on to the realm's logout, which returns to the
+   * app. Playwright does not route the request a redirect leads to, so this
+   * plays both and returns to the app's address at once.
+   */
+  private siteMinderLogoff(route: Route): Promise<void> {
+    const address = route.request().url();
+    this.siteMinderLogoffs.push(address);
+    this.signedInIdentity = null;
+    const back = returnAddress(address);
+    if (!back) {
+      return route.fulfill({
+        status: 400,
+        body: "The sign-out address names no address to return to.",
+      });
+    }
+    return route.fulfill({ status: 302, headers: { location: back } });
   }
 
   private discovery(route: Route): Promise<void> {

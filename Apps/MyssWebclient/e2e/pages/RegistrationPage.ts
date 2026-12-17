@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { fieldName } from "./fieldName";
 import { enterDate, enterText, type DateParts } from "./formFields";
+import { APP_RELOAD_TIMEOUT_MS } from "./timeouts";
 
 // The labels as the seeded registration spec and the page word them.
 
@@ -29,9 +30,6 @@ const STEP_HEADING: Readonly<Record<RegistrationStep, string>> = {
 };
 
 const CONSENT = /^I agree to the Terms of Use and Privacy Policy\./;
-
-/** The first form after sign-in also waits for the app to load again. */
-const FORM_TIMEOUT_MS = 15_000;
 
 /** Step 1's answers to enter; a field left out is left as it is. */
 export interface InformationToEnter {
@@ -110,7 +108,7 @@ export class RegistrationPage {
    */
   async waitForForm(): Promise<void> {
     await expect(this.stepHeading("info")).toBeVisible({
-      timeout: FORM_TIMEOUT_MS,
+      timeout: APP_RELOAD_TIMEOUT_MS,
     });
   }
 
