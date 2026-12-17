@@ -1,6 +1,7 @@
 // Configuration for the Form.io builder: which component types a designer may
 // add, and what the component settings dialog exposes.
 
+import { ADDRESS_BLOCK_SCHEMA } from "./addressBlock";
 import {
   CHANNEL_RULES_PROPERTY,
   CHANNEL_RULES_SCOPE,
@@ -27,6 +28,9 @@ const DATE_TYPES = ["datetime"] as const;
 
 /** Question types answered with uploaded files. */
 const DOCUMENT_TYPES = ["bcgovDocumentUpload"] as const;
+
+/** A street address line that looks the address up and fills the fields it names. */
+const ADDRESS_TYPE = "bcgovAddressAutocomplete";
 
 /**
  * Question types a designer may add. Each is registered with Form.io, drawn
@@ -69,6 +73,23 @@ export const ALLOWED_COMPONENT_TYPES: readonly string[] = [
   ...CONTENT_TYPES,
   REPEAT_SECTION_TYPE,
 ];
+
+/** Types a palette section adds that are not offered on their own. */
+export const SECTION_COMPONENT_TYPES: readonly string[] = [
+  "fieldset",
+  ADDRESS_TYPE,
+];
+
+/** Palette entries that add a ready-made section of questions. */
+export const PALETTE_SECTIONS = {
+  addressSection: {
+    title: "Address lookup",
+    key: "addressSection",
+    icon: "home",
+    weight: 100,
+    schema: ADDRESS_BLOCK_SCHEMA,
+  },
+} as const;
 
 /**
  * The rules a designer can pick for a field. Each name is a rule the browser
@@ -409,6 +430,88 @@ export function isRepeatCountQuestion(spec: unknown, key: unknown): boolean {
   return typeof key === "string" && repeatCountKeys(spec).has(key);
 }
 
+const ADDRESS_TARGET_TYPES = new Set(["textfield", "textarea", "select"]);
+
+/**
+ * The questions an address lookup can fill: text and select questions outside
+ * every repeat section, whose rows it cannot reach, other than `ownKey`.
+ */
+export function addressTargetOptions(
+  spec: unknown,
+  ownKey?: unknown,
+): { label: string; value: string }[] {
+  const options: { label: string; value: string }[] = [];
+  forEachComponent(spec, (component) => {
+    if (component.type === REPEAT_SECTION_TYPE) return false;
+    if (
+      typeof component.type === "string" &&
+      ADDRESS_TARGET_TYPES.has(component.type) &&
+      typeof component.key === "string" &&
+      component.key !== ownKey
+    ) {
+      const label = typeof component.label === "string" ? component.label : "";
+      options.push({
+        label: `${label || component.key} (${component.key})`,
+        value: component.key,
+      });
+    }
+  });
+  return options;
+}
+
+function addressTargetChoice(
+  part: "line2" | "city" | "province" | "postalCode",
+  label: string,
+  weight: number,
+  required: boolean,
+) {
+  return {
+    type: "select",
+    key: `addressFields.${part}`,
+    label,
+    input: true,
+    weight,
+    dataSrc: "custom",
+    valueProperty: "value",
+    ...(required ? { validate: { required: true } } : {}),
+    data: {
+      custom(context: EditFormContext) {
+        const options = context.instance?.options;
+        return addressTargetOptions(
+          options?.editForm,
+          options?.editComponent?.key,
+        );
+      },
+    },
+  };
+}
+
+// The question's own answer is line 1; a chosen address fills the questions
+// picked here, and the citizen can still type every part by hand.
+const addressFieldsSettings = {
+  key: "addressFields",
+  label: "Address fields",
+  weight: 15,
+  components: [
+    {
+      type: "htmlelement",
+      tag: "p",
+      key: "addressFieldsHelp",
+      input: false,
+      content:
+        "As the citizen types, this question suggests Canada Post addresses. Choosing one puts the street number and name, with any unit number, in this question and fills the questions picked below. Add those questions to the form first.",
+    },
+    addressTargetChoice("city", "City question", 1, true),
+    addressTargetChoice("province", "Province question", 2, true),
+    addressTargetChoice("postalCode", "Postal code question", 3, true),
+    {
+      ...addressTargetChoice("line2", "Street address line 2 question", 4, false),
+      description:
+        "Optional. Left blank, any second address line is added to this question's answer.",
+    },
+  ],
+};
+
 // A choice left empty, or cleared, reads "As authored" and writes an empty
 // value, which the editor drops before it keeps the spec
 // (dropUnsetChannelRules), so a component left alone has no rule.
@@ -508,7 +611,7 @@ const answerChannelRules = channelRulesTab(true);
 const displayChannelRules = channelRulesTab(false);
 
 /** Question types no longer offered that published forms still use. */
-const OLDER_QUESTION_TYPES = ["bcgovRadio", "phoneNumber", "bcgovAddressAutocomplete"];
+const OLDER_QUESTION_TYPES = ["bcgovRadio", "phoneNumber"];
 
 const editForm: Record<string, unknown> = {
   ...Object.fromEntries(
@@ -529,6 +632,13 @@ const editForm: Record<string, unknown> = {
   ...Object.fromEntries(
     OLDER_QUESTION_TYPES.map((type) => [type, [answerChannelRules]]),
   ),
+  [ADDRESS_TYPE]: [
+    lockedKey,
+    lockedMultiple,
+    textValidationSettings,
+    addressFieldsSettings,
+    answerChannelRules,
+  ],
   // Its answer is its files, so there is no default or stored value to set.
   bcgovDocumentUpload: [
     lockedKey,
@@ -537,6 +647,7 @@ const editForm: Record<string, unknown> = {
     answerChannelRules,
   ],
   htmlelement: [displayChannelRules],
+  fieldset: [lockedKey, displayChannelRules],
   bcgovAccordion: [...accordionSettings, displayChannelRules],
   checkbox: [
     lockedKey,
@@ -582,7 +693,10 @@ export const builderOptions = {
       title: "Text entry",
       weight: 5,
       default: false,
-      components: palette([...TEXT_TYPES, ...DATE_TYPES]),
+      components: {
+        ...palette([...TEXT_TYPES, ...DATE_TYPES]),
+        ...PALETTE_SECTIONS,
+      },
     },
     documents: {
       title: "Documents",

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALLOWED_COMPONENT_TYPES,
+  PALETTE_SECTIONS,
+  addressTargetOptions,
   builderOptions,
   countQuestionOptions,
   isRepeatCountQuestion,
@@ -40,14 +42,14 @@ describe("builderOptions", () => {
     ]);
   });
 
-  it("offers exactly the allowed types across its four groups", () => {
+  it("offers exactly the allowed types across its four groups, and the sections", () => {
     const { choices, text, documents, content } = builderOptions.builder;
     const offered = [choices, text, documents, content].flatMap((group) =>
       Object.keys(group.components),
     );
 
     expect(offered.slice().sort()).toEqual(
-      ALLOWED_COMPONENT_TYPES.slice().sort(),
+      [...ALLOWED_COMPONENT_TYPES, ...Object.keys(PALETTE_SECTIONS)].sort(),
     );
     // No type is offered twice, which would show it in both groups.
     expect(new Set(offered).size).toBe(offered.length);
@@ -227,6 +229,73 @@ describe("the repeat section in the builder", () => {
   });
 });
 
+describe("the address lookup in the builder", () => {
+  const spec = {
+    components: [
+      { type: "bcgovAddressAutocomplete", key: "street", label: "Street address line 1" },
+      { type: "textfield", key: "city", label: "City" },
+      { type: "select", key: "province", label: "Province" },
+      { type: "number", key: "age", label: "Age" },
+      {
+        type: "panel",
+        key: "more",
+        components: [{ type: "textfield", key: "postalCode", label: "" }],
+      },
+      {
+        type: "bcgovRepeatSection",
+        key: "children",
+        components: [{ type: "textfield", key: "childCity", label: "City" }],
+      },
+    ],
+  };
+
+  function addressTab() {
+    return overridesFor("bcgovAddressAutocomplete").find((t) => t.key === "addressFields")
+      ?.components;
+  }
+
+  it("is offered only inside the address section", () => {
+    expect(ALLOWED_COMPONENT_TYPES).not.toContain("bcgovAddressAutocomplete");
+    expect(Object.keys(builderOptions.builder.text.components)).toContain(
+      "addressSection",
+    );
+  });
+
+  it("asks which questions take the city, province, postal code and line 2", () => {
+    const fields = (addressTab() ?? []).filter((f) => f.type === "select") as unknown as {
+      key: string;
+      validate?: { required?: boolean };
+    }[];
+
+    expect(fields.map((f) => [f.key, f.validate?.required ?? false])).toEqual([
+      ["addressFields.city", true],
+      ["addressFields.province", true],
+      ["addressFields.postalCode", true],
+      ["addressFields.line2", false],
+    ]);
+  });
+
+  it("offers the text and select questions outside repeat sections, but not itself", () => {
+    expect(addressTargetOptions(spec, "street")).toEqual([
+      { label: "City (city)", value: "city" },
+      { label: "Province (province)", value: "province" },
+      { label: "postalCode (postalCode)", value: "postalCode" },
+    ]);
+  });
+
+  it("is what each question list is built from", () => {
+    const city = (addressTab() ?? []).find((f) => f.key === "addressFields.city") as unknown as {
+      data: { custom(context: unknown): unknown };
+    };
+
+    expect(
+      city.data.custom({
+        instance: { options: { editForm: spec, editComponent: { key: "street" } } },
+      }),
+    ).toEqual(addressTargetOptions(spec, "street"));
+  });
+});
+
 describe("countQuestionOptions", () => {
   const spec = {
     components: [
@@ -300,7 +369,7 @@ describe("the Channel rules tab", () => {
     return (channelTab(type)?.components ?? []).flatMap((node) => node.components ?? []);
   }
 
-  const OLDER_QUESTION_TYPES = ["bcgovRadio", "phoneNumber", "bcgovAddressAutocomplete"];
+  const OLDER_QUESTION_TYPES = ["bcgovRadio", "phoneNumber"];
   const NO_ANSWER_TYPES = [
     "bcgovAccordion",
     "bcgovCallout",

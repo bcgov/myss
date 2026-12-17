@@ -18,6 +18,7 @@ import { getEstimatorRates } from "@/api/eligibilityRates";
 import {
   ALLOWED_COMPONENT_TYPES,
   CHANNEL_RULES_SCOPE,
+  PALETTE_SECTIONS,
   builderOptions,
   registerBcgovComponents,
 } from "@myss/formio";
@@ -1001,7 +1002,7 @@ describe("FormEditorPage build mode", () => {
     );
 
     expect(offered.slice().sort()).toEqual(
-      ALLOWED_COMPONENT_TYPES.slice().sort(),
+      [...ALLOWED_COMPONENT_TYPES, ...Object.keys(PALETTE_SECTIONS)].sort(),
     );
     for (const stray of ["survey", "signature", "file", "datagrid"]) {
       expect(offered).not.toContain(stray);

@@ -1,6 +1,10 @@
 import type { FormType } from "@formio/react/lib/components/Form";
 
-import { ALLOWED_COMPONENT_TYPES, QUESTION_TYPES } from "./builderOptions";
+import {
+  ALLOWED_COMPONENT_TYPES,
+  QUESTION_TYPES,
+  SECTION_COMPONENT_TYPES,
+} from "./builderOptions";
 import {
   findDuplicateKeys,
   findInvalidChannelRules,
@@ -183,7 +187,10 @@ export function checkSpec(value: unknown, current?: unknown): SpecCheck {
     };
   }
 
-  const allowedTypes = new Set(ALLOWED_COMPONENT_TYPES);
+  const allowedTypes = new Set([
+    ...ALLOWED_COMPONENT_TYPES,
+    ...SECTION_COMPONENT_TYPES,
+  ]);
   forEachComponent(current, (component) => {
     if (typeof component.type === "string") allowedTypes.add(component.type);
   });
