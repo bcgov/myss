@@ -125,6 +125,24 @@ namespace Myss.Api.Tests.BusPassV2
         }
 
         [Fact]
+        public async Task WhileBusPassIsOff_BothVersionsAreAbsent_EvenWithBusPassV2On()
+        {
+            HttpClient client = CreateClient(busPassV2: true, busPass: false);
+
+            using HttpResponseMessage v1 = await client.PostAsJsonAsync(V1Route, Body(version: 9));
+            using HttpResponseMessage v2 = await client.PostAsJsonAsync(V2Route, Body(version: 1));
+            using HttpResponseMessage documents = await client.PostAsync(
+                DocumentsRoute, Form(JsonSerializer.Serialize(Body(version: 1)), "proof.pdf"));
+            using HttpResponseMessage v2Spec = await client.GetAsync(V2SpecRoute);
+
+            Assert.Equal(HttpStatusCode.NotFound, v1.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, v2.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, documents.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, v2Spec.StatusCode);
+            Assert.Empty(_middleware.Submitted);
+        }
+
+        [Fact]
         public async Task V2_WithDocuments_IsSubmittedAnonymously_AndSendsThemToIcm()
         {
             HttpClient client = CreateClient(busPassV2: true);
@@ -233,7 +251,7 @@ namespace Myss.Api.Tests.BusPassV2
             return body.RootElement.GetProperty("payload");
         }
 
-        private HttpClient CreateClient(bool busPassV2, bool attachments = true)
+        private HttpClient CreateClient(bool busPassV2, bool attachments = true, bool busPass = true)
         {
             string dbName = Guid.NewGuid().ToString();
             return _factory
@@ -243,6 +261,7 @@ namespace Myss.Api.Tests.BusPassV2
                     builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                         new Dictionary<string, string?>
                         {
+                            [$"{FeatureFlags.SectionName}:{FeatureFlags.BusPass}"] = busPass ? "true" : "false",
                             [$"{FeatureFlags.SectionName}:{FeatureFlags.BusPassV2}"] = busPassV2 ? "true" : "false",
                             [$"{FeatureFlags.SectionName}:{FeatureFlags.Attachments}"] = attachments ? "true" : "false",
                         }));

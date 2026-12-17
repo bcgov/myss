@@ -21,13 +21,13 @@ namespace Myss.Api.BusPassV2
 
     /// <summary>
     /// Bus Pass V2 submission endpoint (ADR-0012): public like V1's, and absent (404)
-    /// while the <c>BusPassV2</c> flag is off. Copied from V1's <c>BusPassController</c>;
+    /// unless both the <c>BusPass</c> and <c>BusPassV2</c> flags are on. Copied from V1's <c>BusPassController</c>;
     /// V2's API changes are made here.
     /// </summary>
     [ApiVersion("1.0")]
     [Route("v{version:apiVersion}/bus-pass/v2")]
     [ApiController]
-    [FeatureGate(FeatureFlags.BusPassV2)]
+    [FeatureGate(FeatureFlags.BusPass, FeatureFlags.BusPassV2)]
     public class BusPassV2Controller : Controller
     {
         /// <summary>The documents' limit, plus room for the answers and the multipart framing.</summary>

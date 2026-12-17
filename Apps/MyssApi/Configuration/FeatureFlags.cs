@@ -36,13 +36,17 @@ namespace Myss.Api.Configuration
         /// <summary>The public Pre-Eligibility Estimator.</summary>
         public const string EligibilityEstimator = "EligibilityEstimator";
 
-        /// <summary>The public BC Bus Pass request.</summary>
+        /// <summary>
+        /// The public BC Bus Pass request, whichever version <see cref="BusPassV2"/>
+        /// picks. Off, there is no bus pass at all.
+        /// </summary>
         public const string BusPass = "BusPass";
 
         /// <summary>
         /// Bus Pass V2 (ADR-0012): its submit endpoint, its spec read anonymously,
         /// and which form the webclient's <c>/buspass</c> shows (V2 on, V1 off).
-        /// Off, V2 answers as if it did not exist.
+        /// Off, V2 answers as if it did not exist. Does nothing without
+        /// <see cref="BusPass"/>.
         /// </summary>
         public const string BusPassV2 = "BusPassV2";
 

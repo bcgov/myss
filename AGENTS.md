@@ -247,9 +247,9 @@ and its own copy of the bus pass code in `BusPassV2` folders: `Myss.Api.BusPassV
 (`POST v1/bus-pass/v2/submissions`), `Myss.AdminApi.BusPassV2` (its PDF and
 `bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's `BusPassV2*` files. A V2 change edits only those; `BusPassV1IsolationTests` fails if a V1 bus
 pass file mentions V2. Shared: the forms module, the tables, the ICM middleware client and
-models, the rate limit and the error keywords. Flags: `BusPass` (V1) and `BusPassV2` (V2's
-endpoint and its anonymous spec read, absent while off; on, `/buspass` shows V2 instead of
-V1, `routes/BusPassRoute.tsx`).
+models, the rate limit and the error keywords. Flags: `BusPass` switches the
+whole feature, both versions; `BusPassV2` picks the version (on, `/buspass` shows V2 instead
+of V1, `routes/BusPassRoute.tsx`; off, V2's endpoint and anonymous spec read are absent).
 
 Only V2 takes supporting documents (MYSS-390), from a new applicant over 65 and only with
 the `Attachments` flag on. The upload area is the webclient's, not the spec's: `BusPassV2Form`
