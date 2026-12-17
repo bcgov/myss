@@ -94,5 +94,15 @@ namespace Myss.Api.Intake
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Ok, NotFound or NotEditable.</returns>
         Task<IntakeOutcome> CheckAttachmentAccessAsync(Guid id, bool change, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Whether the form of one of the caller's applications has a document
+        /// upload question with the given key.
+        /// </summary>
+        /// <param name="id">The application.</param>
+        /// <param name="questionKey">The question's key.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>False also when the application or its form cannot be found.</returns>
+        Task<bool> HasDocumentQuestionAsync(Guid id, string questionKey, CancellationToken cancellationToken);
     }
 }

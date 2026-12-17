@@ -48,7 +48,8 @@ namespace Myss.Api.Tests.TestDoubles
             Stream content,
             CancellationToken cancellationToken,
             Guid? submissionId = null,
-            Func<CancellationToken, Task<bool>>? stillAccepting = null) => throw new NotSupportedException();
+            Func<CancellationToken, Task<bool>>? stillAccepting = null,
+            string? questionKey = null) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public Task<IReadOnlyList<AttachmentResponseModel>> ListForSubmissionAsync(

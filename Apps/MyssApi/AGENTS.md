@@ -86,7 +86,9 @@ clamd's `StreamMaxLength`.
 Supporting documents on an application go through the same pipeline at
 `v1/intake/applications/{id}/attachments` (`ApplicationAttachmentsController`: `GET` lists,
 `POST` adds, `DELETE {attachmentId}` removes). The row's `submission_id` is the
-application id. Only the application's owner reaches these routes (anyone else gets a
+application id. `POST` takes an optional `questionKey`, the document upload question the
+file answers (400 `DOC.UPLOAD.UNKNOWN_QUESTION` when the form has no such question; see the
+root AGENTS.md). Only the application's owner reaches these routes (anyone else gets a
 404); adding or removing needs the application to be a draft or returned for more
 information (`IIntakeService.CheckAttachmentAccessAsync`, otherwise 409
 `INTAKE.APPLICATION.NOT_EDITABLE`). Both the `Attachments` flag and `Intake` or

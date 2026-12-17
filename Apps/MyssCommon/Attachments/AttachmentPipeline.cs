@@ -50,6 +50,9 @@ namespace Myss.Common.Attachments
         /// </summary>
         public IReadOnlyList<string>? AllowedContentTypes { get; init; }
 
+        /// <summary>Gets the key of the document upload question the file answers, if any.</summary>
+        public string? QuestionKey { get; init; }
+
         /// <summary>Gets the IDIR user name of the worker uploading for the owner, if any.</summary>
         public string? UploadedByIdir { get; init; }
 
@@ -205,6 +208,7 @@ namespace Myss.Common.Attachments
                 StorageKey = string.Empty,
                 Status = AttachmentStatus.Quarantined,
                 UploadedAt = DateTimeOffset.UtcNow,
+                QuestionKey = request.QuestionKey,
                 UploadedByIdir = request.UploadedByIdir,
                 IdSlot = request.IdSlot,
                 IdPerson = request.IdPerson,

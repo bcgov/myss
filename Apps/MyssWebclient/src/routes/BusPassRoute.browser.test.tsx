@@ -2,8 +2,8 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 
-// `/buspass` shows V1 or V2 from the flags (ADR-0012), and never V2 when the
-// flags cannot be read.
+// `/buspass` shows V2 while the BusPassV2 flag is on, otherwise V1 (ADR-0012),
+// and never V2 when the flags cannot be read.
 
 const query = vi.hoisted(() => ({
   data: undefined as Record<string, boolean> | undefined,
@@ -35,31 +35,9 @@ describe("BusPassRoute", () => {
   });
 
   it.each([
-    [
-      "only V1 is on",
-      { BusPass: true, BusPassV2: false, BusPassV2Default: false },
-      "Bus Pass V1",
-    ],
-    [
-      "V2 is on for testers only",
-      { BusPass: true, BusPassV2: true, BusPassV2Default: false },
-      "Bus Pass V1",
-    ],
-    [
-      "V2 is the default",
-      { BusPass: true, BusPassV2: true, BusPassV2Default: true },
-      "Bus Pass V2",
-    ],
-    [
-      "V1 is retired",
-      { BusPass: false, BusPassV2: true, BusPassV2Default: false },
-      "Bus Pass V2",
-    ],
-    [
-      "V2 is the default but switched off",
-      { BusPass: true, BusPassV2: false, BusPassV2Default: true },
-      "Bus Pass V1",
-    ],
+    ["only V1 is on", { BusPass: true, BusPassV2: false }, "Bus Pass V1"],
+    ["both are on", { BusPass: true, BusPassV2: true }, "Bus Pass V2"],
+    ["V1 is retired", { BusPass: false, BusPassV2: true }, "Bus Pass V2"],
   ])("shows the right version when %s", async (_, flags, shown) => {
     query.data = flags;
     const screen = await renderRoute();
@@ -75,7 +53,7 @@ describe("BusPassRoute", () => {
   });
 
   it("sends the visitor home when both versions are off", async () => {
-    query.data = { BusPass: false, BusPassV2: false, BusPassV2Default: true };
+    query.data = { BusPass: false, BusPassV2: false };
     const screen = await renderRoute();
 
     await expect

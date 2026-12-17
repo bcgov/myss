@@ -4,6 +4,7 @@ import { ApplicationRequestError } from "@myss/web-common/api";
 import {
   addReviewNote,
   getReviewApplication,
+  listDocumentRequirements,
   listReviewQueue,
   performReviewAction,
   type ReviewActionRoute,
@@ -64,6 +65,14 @@ export function useReviewApplication(id: string) {
     queryKey: reviewApplicationKey(id),
     queryFn: () => getReviewApplication(id),
     retry: shouldRetry,
+  });
+}
+
+/** The documents an application's form asked for, and whether each was submitted. */
+export function useDocumentRequirements(id: string) {
+  return useQuery({
+    queryKey: [...reviewApplicationKey(id), "document-requirements"],
+    queryFn: () => listDocumentRequirements(id),
   });
 }
 

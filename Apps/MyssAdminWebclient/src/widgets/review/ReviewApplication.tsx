@@ -16,6 +16,7 @@ import {
   type ReviewActionRoute,
 } from "@/hooks/useReview";
 import { paths } from "@/routes/paths";
+import DocumentSubmissionStatus from "@/widgets/review/DocumentSubmissionStatus";
 import ReviewDocuments from "@/widgets/review/ReviewDocuments";
 import ReviewHistory from "@/widgets/review/ReviewHistory";
 import ReviewNotes from "@/widgets/review/ReviewNotes";
@@ -237,6 +238,7 @@ export default function ReviewApplication({
           is no longer available from the content engine.
         </p>
       )}
+      <DocumentSubmissionStatus applicationId={application.id} />
       <ReviewDocuments applicationId={application.id} />
       <ReviewHistory history={application.history} />
     </div>

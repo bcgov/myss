@@ -158,7 +158,8 @@ CI (`.github/workflows/tests-dev.yml`, on PRs into `dev` and daily) runs a Trivy
 scan; the API, form spec, shared API library (MyssCommon), admin API, ICM client and ICM
 middleware tests; MyssContent's build and `test:coverage`; `npm run test:coverage` (both
 suites) for each npm workspace (MyssFormio, MyssWebCommon, MyssWebclient,
-MyssAdminWebclient); and the SonarQube Cloud analyses. `dev` is the main branch.
+MyssAdminWebclient); the webclient's Gherkin scenarios, stubbed (`npm run test:e2e`);
+and the SonarQube Cloud analyses. `dev` is the main branch.
 
 After changing an API contract, regenerate the typed client: with the API running,
 `cd Apps/MyssWebclient && npm run generate:schema` (writes `src/api/generated/`, never
@@ -244,12 +245,11 @@ form id, `bc-bus-pass-v2` (its own spec versions; v1 is seeded as a copy of V1 v
 versions are published in the form editor),
 and its own copy of the bus pass code in `BusPassV2` folders: `Myss.Api.BusPassV2`
 (`POST v1/bus-pass/v2/submissions`), `Myss.AdminApi.BusPassV2` (its PDF and
-`bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's `BusPassV2*` files and
-`/buspass/v2`. A V2 change edits only those; `BusPassV1IsolationTests` fails if a V1 bus
+`bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's `BusPassV2*` files. A V2 change edits only those; `BusPassV1IsolationTests` fails if a V1 bus
 pass file mentions V2. Shared: the forms module, the tables, the ICM middleware client and
-models, the rate limit and the error keywords. Flags: `BusPass` (V1), `BusPassV2` (V2's
-endpoint, its anonymous spec read and `/buspass/v2`; off, all three are absent) and
-`BusPassV2Default` (`/buspass` serves V2; `routes/BusPassRoute.tsx`).
+models, the rate limit and the error keywords. Flags: `BusPass` (V1) and `BusPassV2` (V2's
+endpoint and its anonymous spec read, absent while off; on, `/buspass` shows V2 instead of
+V1, `routes/BusPassRoute.tsx`).
 
 Only V2 takes supporting documents (MYSS-390), from a new applicant over 65 and only with
 the `Attachments` flag on. The upload area is the webclient's, not the spec's: `BusPassV2Form`
@@ -283,9 +283,28 @@ its count question does, and the count question takes the section's limits in th
 and in `FormSpecValidator`: required, a whole number, from 1 to the maximum. A row's
 conditional reads the row first, then the whole form. The publish rule (a number count
 question that is not hidden, outside every repeat section; a maximum from 1 to 50; no
-section inside another) has three copies, Strapi's `form-spec-rules.ts`, the editor's
+section and no document upload question inside one) has three copies, Strapi's `form-spec-rules.ts`, the editor's
 `specRules.ts` and `FormSpecValidator.ValidateSpecStructure`, held together by
 `Shared/validation/repeat-section-specs.json`.
+
+**Document upload questions** (MYSS-367). A `bcgovDocumentUpload`
+(`Apps/MyssFormio/src/documentUpload.tsx`) is answered with files: each one is a supporting
+document of the application whose `attachments.question_key` names the question, null for
+the general uploader. The answer is the list of those files' ids, and the API writes it:
+`IntakeService` replaces whatever the client sent on every save and submit
+(`DocumentUploads.WithFiles` in `Apps/MyssFormSpec`), so `required` holds only when a file is
+there. The citizen app hands the component its files through the Form.io option
+`documentUploads`; without it (the editor's preview, the worker override form, the
+`Attachments` flag off) nothing can be uploaded. Where that flag is off, a required question
+of this type still blocks a citizen's submit, so do not publish one there. A worker override has no
+upload for these questions: their answers are dropped and `required` is not applied to them.
+On the citizen's
+page `withDocumentSection` (`Apps/MyssFormio/src/documentSection.ts`) gathers the questions
+under one "Supporting documents" heading above the submit button, the general uploader last;
+only the form as shown changes, not the published one or the editor's preview, and a question inside a group with
+a condition stays there. The staff review lists the questions from the application's pinned form
+(`DocumentUploads.Find`), so a new one needs no code. The repeat section publish rule
+refuses one inside a section, whose rows would share its files.
 
 **Channel rules.** An intake application stores how it was started, its request channel
 (`RequestChannels` in `Apps/MyssFormSpec`: `client`, or `worker-override` for a worker

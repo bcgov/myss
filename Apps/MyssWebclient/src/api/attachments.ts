@@ -15,6 +15,8 @@ export interface AttachmentPayload {
   sizeBytes: number;
   status: string;
   submissionId?: string | null;
+  /** The form's document upload question it answers; none for the general uploader. */
+  questionKey?: string | null;
   uploadedAt: string;
 }
 
@@ -121,8 +123,13 @@ async function throwUploadError(res: Response): Promise<never> {
   throw new AttachmentUploadError(res.status, keyword, detail);
 }
 
-async function postFile(url: string, file: File): Promise<AttachmentPayload> {
+async function postFile(
+  url: string,
+  file: File,
+  questionKey?: string,
+): Promise<AttachmentPayload> {
   const form = new FormData();
+  if (questionKey) form.append("questionKey", questionKey);
   form.append("file", file);
   // No Content-Type header here: the browser must set the multipart boundary
   // itself.
@@ -162,12 +169,16 @@ export async function listApplicationAttachments(
   return (await res.json()).payload;
 }
 
-/** Adds one supporting document to a draft or returned application. */
+/**
+ * Adds one supporting document to a draft or returned application, as the
+ * answer to a document upload question when `questionKey` names one.
+ */
 export function uploadApplicationAttachment(
   applicationId: string,
   file: File,
+  questionKey?: string,
 ): Promise<AttachmentPayload> {
-  return postFile(applicationAttachmentsUrl(applicationId), file);
+  return postFile(applicationAttachmentsUrl(applicationId), file, questionKey);
 }
 
 /** Removes a supporting document from a draft or returned application. */

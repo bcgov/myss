@@ -154,6 +154,38 @@ namespace Myss.FormSpec
             }
         }
 
+        /// <summary>
+        /// The form's document upload questions, in form order (see
+        /// <see cref="DocumentUploads"/>). The publish rule keeps them out of
+        /// repeat sections, so only the form's own level is read.
+        /// </summary>
+        internal static IReadOnlyList<DocumentUploadQuestion> FindDocumentUploads(JsonElement spec, JsonElement answers)
+        {
+            FieldSet fields = new();
+            if (spec.ValueKind == JsonValueKind.Object)
+            {
+                Collect(spec, fields, []);
+            }
+
+            JsonElement given = answers.ValueKind == JsonValueKind.Object
+                ? answers
+                : JsonSerializer.SerializeToElement(new Dictionary<string, string>());
+            AnswerScope scope = new(given, given, Visible: true);
+            List<DocumentUploadQuestion> questions = [];
+            foreach (ComponentInfo component in fields.Components.Values)
+            {
+                if (string.Equals(component.Type, DocumentUploads.ComponentType, StringComparison.Ordinal))
+                {
+                    questions.Add(new DocumentUploadQuestion(
+                        component.Key,
+                        component.Label ?? component.Key,
+                        !component.Hidden && component.IsVisible(scope)));
+                }
+            }
+
+            return questions;
+        }
+
         private static void ValidateField(ComponentInfo component, AnswerScope scope, List<ValidationErrorModel> errors)
         {
             bool visible = scope.Visible && component.IsVisible(scope);
@@ -467,7 +499,8 @@ namespace Myss.FormSpec
         /// <summary>
         /// Each repeat section names a number question that is not hidden,
         /// outside every repeat section, as its count, sets a maximum from 1 to
-        /// 50 if it sets one, and holds no repeat section of its own. A keyless section is left to the key rule. The
+        /// 50 if it sets one, and holds no repeat section and no document upload
+        /// question (a file records the question it answers, not a row). A keyless section is left to the key rule. The
         /// wording is shared with the two TypeScript copies of this rule through
         /// <c>Shared/validation/repeat-section-specs.json</c>.
         /// </summary>
@@ -561,6 +594,15 @@ namespace Myss.FormSpec
                 if (string.Equals(ReadString(component, "type"), RepeatSectionType, StringComparison.Ordinal))
                 {
                     problems.Add($"The repeat section \"{key}\" contains another repeat section, \"{ReadString(component, "key")}\".");
+                    break;
+                }
+            }
+
+            foreach (JsonElement component in inside)
+            {
+                if (string.Equals(ReadString(component, "type"), DocumentUploads.ComponentType, StringComparison.Ordinal))
+                {
+                    problems.Add($"The repeat section \"{key}\" contains a document upload question, \"{ReadString(component, "key")}\".");
                     break;
                 }
             }
@@ -993,7 +1035,9 @@ namespace Myss.FormSpec
                     && clearOnHide.ValueKind == JsonValueKind.False,
                 ValidateWhenHidden: component.TryGetProperty("validateWhenHidden", out JsonElement validateWhenHidden)
                     && validateWhenHidden.ValueKind == JsonValueKind.True,
-                conditions);
+                conditions,
+                Label: ReadString(component, "label"),
+                Hidden: component.TryGetProperty("hidden", out JsonElement hidden) && hidden.ValueKind == JsonValueKind.True);
         }
 
         private static string? ReadString(JsonElement element, string name) =>
@@ -1121,6 +1165,8 @@ namespace Myss.FormSpec
                 JsonValueKind.Null or JsonValueKind.Undefined => true,
                 JsonValueKind.String => string.IsNullOrWhiteSpace(value.GetString()),
                 JsonValueKind.False => string.Equals(type, "checkbox", StringComparison.Ordinal),
+                JsonValueKind.Array => string.Equals(type, DocumentUploads.ComponentType, StringComparison.Ordinal)
+                    && value.GetArrayLength() == 0,
                 _ => false,
             };
 
@@ -1141,6 +1187,7 @@ namespace Myss.FormSpec
                 "textfield" or "textarea" or "email" or "bcgovAddressAutocomplete"
                     or "phoneNumber" or "day" or "datetime" or "sin" or "phn" or "password"
                     => value.ValueKind == JsonValueKind.String,
+                DocumentUploads.ComponentType => value.ValueKind == JsonValueKind.Array,
                 _ => true,
             };
 
@@ -1245,7 +1292,9 @@ namespace Myss.FormSpec
             bool ValidateWhenHidden,
             IReadOnlyList<SimpleCondition> Conditions,
             RepeatSection? Repeat = null,
-            bool WholeNumber = false)
+            bool WholeNumber = false,
+            string? Label = null,
+            bool Hidden = false)
         {
             /// <summary>
             /// The rules Form.io itself runs in the browser. Their wording follows

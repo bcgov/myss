@@ -1,0 +1,104 @@
+name: E2E after dev deployment
+
+# After each push to dev, waits until Tekton has built and deployed the pushed
+# commit, then runs the webclient's Gherkin scenarios against dev, without
+# submissions (e2e-live.yml). A push that builds no app runs no scenario.
+# The wait reads PipelineRuns with the read-only github-e2e-watcher token
+# (OPENSHIFT_WATCH_TOKEN in the dev-e2e environment, which only dev may use).
+#
+# No concurrency group: cancelling an older run could leave its deployment
+# untested. Instead each run waits for the builds still running, and leaves
+# the test to a newer commit's run once that commit's builds have started.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on dev whose builds to wait for (default the tip of dev). Its PipelineRuns must still exist.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: Find the apps the commit builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.apps.outputs.sha }}
+      apps: ${{ steps.apps.outputs.apps }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Tekton builds an app when a push changes its paths, which release.sh
+      # lists too: an app is built by this commit when its latest change on dev
+      # (release.sh latest) is this commit.
+      - name: Find the apps
+        id: apps
+        env:
+          SHA_INPUT: ${{ inputs.sha }}
+        run: |
+          sha=$(git rev-parse --verify "${SHA_INPUT:-$GITHUB_SHA}^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/dev; then
+            echo "::error::$sha is not on dev."
+            exit 1
+          fi
+          apps=$(.github/scripts/release.sh latest "$sha" |
+            awk -v s="${sha:0:7}" '$2 == s { sub(":", "", $1); print $1 }' | xargs)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          if [ -z "$apps" ]; then
+            echo "Nothing deployed: $sha changes no app's paths, so no scenario runs." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$sha builds: $apps" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  wait:
+    name: Wait for the dev deployment
+    needs: apps
+    if: needs.apps.outputs.apps != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: dev-e2e
+    outputs:
+      test: ${{ steps.wait.outputs.test }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install oc
+        run: |
+          curl -fsSL https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable-4.18/openshift-client-linux.tar.gz \
+            | sudo tar -xz -C /usr/local/bin oc
+          oc version --client
+
+      - name: Log in to OpenShift
+        env:
+          OPENSHIFT_WATCH_TOKEN: ${{ secrets.OPENSHIFT_WATCH_TOKEN }}
+        run: |
+          oc login --server="${{ vars.OPENSHIFT_SERVER }}" --token="$OPENSHIFT_WATCH_TOKEN" >/dev/null
+          # Not `oc project`: the watcher may only read PipelineRuns and
+          # TaskRuns. This only sets the kubeconfig default.
+          oc config set-context --current --namespace=e07f31-tools >/dev/null
+
+      - name: Wait for the builds
+        id: wait
+        env:
+          SHA: ${{ needs.apps.outputs.sha }}
+          APPS: ${{ needs.apps.outputs.apps }}
+        # $APPS is split into one argument per app.
+        run: bash .github/scripts/wait-for-dev-builds.sh "$SHA" $APPS
+
+  e2e:
+    needs: wait
+    if: needs.wait.outputs.test == 'true'
+    uses: ./.github/workflows/e2e-live.yml
+    with:
+      environment: dev
+      artifact-name: e2e-dev-deploy
+      retention-days: 30
