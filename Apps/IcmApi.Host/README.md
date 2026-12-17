@@ -23,6 +23,10 @@ is MyssApi's stored submission id. It matters because ICM files a service reques
 every call: a resend after an ambiguous failure that carries the same key is what
 lets Siebel's upsert recognise it instead of filing a second request.
 
+`attachments` (`[{fileName, content}]`, content in base64) is optional. Deploy this host
+before, or with, a MyssApi that sends it: an older host ignores the property, and the
+request is filed without its files.
+
 | Answer | Meaning |
 |---|---|
 | 200 `{applicationNumber, errorCode, errorMessage, status}` | The workflow answered. A populated `errorCode` is a business rejection that ICM still filed. |

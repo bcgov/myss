@@ -9,9 +9,7 @@ const busPassProgramUrl =
     "https://www2.gov.bc.ca/gov/content/family-social-supports/income-assistance/on-assistance/bus-pass";
 
 export default function BusPassCallout() {
-    const v1 = useFeature("BusPass");
-    const v2 = useFeature("BusPassV2");
-    if (!v1 && !v2) return null;
+    if (!useFeature("BusPass")) return null;
     return (
         <section className={styles.band} aria-label="BC Bus Pass">
             <div className={styles.column}>

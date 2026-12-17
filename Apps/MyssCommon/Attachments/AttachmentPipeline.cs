@@ -1,9 +1,12 @@
 namespace Myss.Common.Attachments
 {
     using System;
+    using System.Collections.Generic;
     using System.Data.Common;
     using System.IO;
+    using System.IO.Compression;
     using System.Linq;
+    using System.Text;
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
@@ -40,6 +43,12 @@ namespace Myss.Common.Attachments
         /// to an application.
         /// </summary>
         public Guid? SubmissionId { get; init; }
+
+        /// <summary>
+        /// Gets the content types this upload may have, where they differ from
+        /// the configured ones. Null takes <see cref="AttachmentsConfig.AllowedContentTypes"/>.
+        /// </summary>
+        public IReadOnlyList<string>? AllowedContentTypes { get; init; }
 
         /// <summary>Gets the key of the document upload question the file answers, if any.</summary>
         public string? QuestionKey { get; init; }
@@ -164,11 +173,12 @@ namespace Myss.Common.Attachments
                     $"The file exceeds the maximum size of {_config.MaxSizeBytes} bytes.");
             }
 
-            if (!_config.AllowedContentTypes.Contains(request.ContentType, StringComparer.OrdinalIgnoreCase))
+            IReadOnlyList<string> allowed = request.AllowedContentTypes ?? _config.AllowedContentTypes;
+            if (!allowed.Contains(request.ContentType, StringComparer.OrdinalIgnoreCase))
             {
                 return AttachmentUploadResult.Rejected(
                     AttachmentRejectionReason.TypeNotAllowed,
-                    $"Content type '{request.ContentType}' is not accepted. Accepted: {string.Join(", ", _config.AllowedContentTypes)}.");
+                    $"Content type '{request.ContentType}' is not accepted. Accepted: {string.Join(", ", allowed)}.");
             }
 
             // Buffer the file once so we sniff, scan and store the same bytes.
@@ -179,7 +189,7 @@ namespace Myss.Common.Attachments
             // Check the magic bytes; the browser's Content-Type header is
             // caller-supplied and not to be trusted on its own. Accepting it
             // unchecked was a confirmed defect in the legacy upload path.
-            if (!MatchesSignature(request.ContentType, buffer.GetBuffer().AsSpan(0, (int)buffer.Length)))
+            if (!MatchesSignature(request.ContentType, buffer))
             {
                 return AttachmentUploadResult.Rejected(
                     AttachmentRejectionReason.TypeNotAllowed,
@@ -343,16 +353,45 @@ namespace Myss.Common.Attachments
         /// Magic-byte check for the declared content type. A type with no
         /// check here is rejected, not waved through.
         /// </summary>
-        private static bool MatchesSignature(string contentType, ReadOnlySpan<byte> head)
+        private static bool MatchesSignature(string contentType, MemoryStream content)
         {
+            ReadOnlySpan<byte> head = content.GetBuffer().AsSpan(0, (int)content.Length);
             return contentType.ToLowerInvariant() switch
             {
                 "application/pdf" => head.Length >= 5 && head[..5].SequenceEqual("%PDF-"u8),
                 "image/png" => head.Length >= 8
                     && head[..8].SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
                 "image/jpeg" => head.Length >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF,
+                AttachmentContentTypes.Doc => IsDoc(head),
+                AttachmentContentTypes.Docx => IsDocx(content),
                 _ => false,
             };
+        }
+
+        /// <summary>
+        /// Word 97-2003: an OLE container, as old Excel files and installers
+        /// are too, so it must also name Word's own stream (in UTF-16).
+        /// </summary>
+        private static bool IsDoc(ReadOnlySpan<byte> content) =>
+            content.StartsWith((ReadOnlySpan<byte>)[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])
+            && content.IndexOf(Encoding.Unicode.GetBytes("WordDocument")) >= 0;
+
+        /// <summary>
+        /// Word since 2007: a zip, so it must also hold the document part. Only
+        /// the zip's directory is read; nothing is unpacked.
+        /// </summary>
+        private static bool IsDocx(MemoryStream content)
+        {
+            try
+            {
+                content.Position = 0;
+                using var zip = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true);
+                return zip.GetEntry("[Content_Types].xml") is not null && zip.GetEntry("word/document.xml") is not null;
+            }
+            catch (InvalidDataException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

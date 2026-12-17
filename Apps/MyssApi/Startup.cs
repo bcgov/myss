@@ -237,6 +237,7 @@ namespace Myss.Api
             services.AddSingleton<IBusPassSubmissionProvider, IcmApiBusPassSubmissionProvider>();
             services.AddScoped<IBusPassSubmissionService, BusPassSubmissionService>();
             services.AddScoped<IBusPassV2SubmissionService, BusPassV2SubmissionService>();
+            services.AddScoped<IBusPassV2DocumentStore, BusPassV2DocumentStore>();
 
             // The submit route is anonymous and every accepted call files a service
             // request in ICM, so it is throttled per client address (see

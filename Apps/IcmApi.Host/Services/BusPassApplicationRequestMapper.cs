@@ -1,6 +1,7 @@
 namespace Icm.Api.Host.Services
 {
     using System;
+    using System.Linq;
     using Icm.Api.Host.Contracts;
     using Icm.Api.Models;
 
@@ -38,6 +39,9 @@ namespace Icm.Api.Host.Services
                 PreferredContactMethod = request.PreferredContactMethod,
                 ResidentialAddress = ToAddress(request.ResidentialAddress),
                 MailingAddress = ToAddress(request.MailingAddress),
+                Attachments = request.Attachments?
+                    .Select(file => new BusPassAttachment { FileName = file.FileName, Content = file.Content })
+                    .ToList(),
             };
         }
 
