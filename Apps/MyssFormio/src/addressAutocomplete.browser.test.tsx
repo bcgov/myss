@@ -347,7 +347,7 @@ test("the address section asks for a mailing address only when it differs", asyn
   await screen.getByRole("textbox", { name: "City" }).fill("Victoria");
   await screen.getByRole("textbox", { name: "Province" }).fill("BC");
   await screen.getByRole("textbox", { name: "Postal code" }).fill("V8W 9R6");
-  await screen.getByRole("radio", { name: "Yes" }).click();
+  await screen.getByText("Yes", { exact: true }).click();
 
   await expect
     .element(screen.getByRole("heading", { name: "Mailing address" }))
@@ -356,7 +356,7 @@ test("the address section asks for a mailing address only when it differs", asyn
     .element(screen.getByRole("combobox", { name: "Street address line 1" }).nth(1))
     .toBeVisible();
 
-  await screen.getByRole("radio", { name: "No" }).click();
+  await screen.getByText("No", { exact: true }).click();
   await screen.getByRole("button", { name: "Submit" }).click();
 
   await vi.waitFor(() => expect(submissions).toHaveLength(1));
