@@ -11,6 +11,12 @@ namespace Icm.Api.ConsoleApp
     /// <summary>Case mode, as its own class so <see cref="Program"/> stays readable.</summary>
     internal static class CaseLookup
     {
+        // ICM's largest page.
+        private const int ServiceRequestPageSize = 100;
+
+        // A guard against a total that never arrives: 5,000 requests, far beyond any case.
+        private const int MaxServiceRequestPages = 50;
+
         /// <summary>
         /// Case mode: everything hanging off a person or a case, in one run. From a GUID or
         /// DID (a contact search first) or a contact id, the person's cases — each with its
@@ -171,14 +177,34 @@ namespace Icm.Api.ConsoleApp
 
                 // caseId came from ICM or from the command line; the library's searchspec
                 // takes it verbatim, so it is vetted the way every case criterion is.
-                ServiceRequestPage page = await serviceRequests.SearchAsync(new ServiceRequestQuery
+                string searchSpec = $"[Case Id] = \"{Vet(caseId)}\"";
+
+                // A page holds at most 100, so read on until a short page or the total:
+                // every request on the case is printed, however many there are.
+                List<ServiceRequest> all = [];
+                long? total = null;
+                for (int page = 0; page < MaxServiceRequestPages; page++)
                 {
-                    SearchSpec = $"[Case Id] = \"{Vet(caseId)}\"",
-                    ViewMode = wanted.ServiceRequestViewMode,
-                    PageSize = 100,
-                    IncludeTotalCount = true,
-                });
-                CasePrinter.WriteServiceRequests(page, watch.ElapsedMilliseconds, wanted.ShowValues);
+                    ServiceRequestPage read = await serviceRequests.SearchAsync(new ServiceRequestQuery
+                    {
+                        SearchSpec = searchSpec,
+                        ViewMode = wanted.ServiceRequestViewMode,
+                        PageSize = ServiceRequestPageSize,
+                        StartRowNum = all.Count,
+                        IncludeTotalCount = true,
+                    });
+                    all.AddRange(read.Items);
+                    total = read.TotalCount ?? total;
+                    if (read.Items.Count < ServiceRequestPageSize || (total is { } known && all.Count >= known))
+                    {
+                        break;
+                    }
+                }
+
+                CasePrinter.WriteServiceRequests(
+                    new ServiceRequestPage { Items = all, TotalCount = total },
+                    watch.ElapsedMilliseconds,
+                    wanted.ShowValues);
             }
         }
 
