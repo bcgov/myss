@@ -55,7 +55,9 @@ describe("DocumentThumbnail", () => {
     clearInterval(watch);
     expect(most.inUse).toBeGreaterThan(0);
     expect(most.inUse).toBeLessThanOrEqual(THUMBNAIL_SLOTS);
-    expect(thumbnailSlotUse()).toEqual({ inUse: 0, waiting: 0 });
+    // A canvas is sized before its page is drawn, and the slot comes back
+    // when the drawing ends, so the last one may still be held here.
+    await expect.poll(thumbnailSlotUse, SLOW).toEqual({ inUse: 0, waiting: 0 });
   });
 
   it("gives slots back and leaves the queue when thumbnails unmount mid-load", async () => {
@@ -71,7 +73,9 @@ describe("DocumentThumbnail", () => {
         ))}
       </div>,
     );
-    await expect.poll(() => thumbnailSlotUse().waiting, SLOW).toBeGreaterThan(0);
+    await expect
+      .poll(() => thumbnailSlotUse().waiting, SLOW)
+      .toBeGreaterThan(0);
 
     await s.unmount();
 
@@ -159,7 +163,10 @@ describe("DocumentThumbnail", () => {
       "an image too large to preview",
       () => Promise.resolve(new Blob([pngHeader(100_000, 100_000)])),
     ],
-    ["an image no decoder accepts", () => Promise.resolve(new Blob([pngHeader(1, 1)]))],
+    [
+      "an image no decoder accepts",
+      () => Promise.resolve(new Blob([pngHeader(1, 1)])),
+    ],
     ["a password-protected PDF", () => Promise.resolve(passwordPdf())],
     ["a damaged PDF", () => Promise.resolve(truncatedPdf())],
     ["a load that fails", () => Promise.reject(new Error("offline"))],
