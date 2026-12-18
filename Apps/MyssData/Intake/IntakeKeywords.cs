@@ -23,5 +23,8 @@ namespace Myss.Data.Intake
 
         /// <summary>The application is Under Review by another worker; only they can act on it.</summary>
         public const string AssignedToAnother = "INTAKE.REVIEW.ASSIGNED_TO_ANOTHER";
+
+        /// <summary>The applicant has resubmitted since the worker loaded the submission they tried to mark.</summary>
+        public const string SubmissionSuperseded = "INTAKE.REVIEW.SUBMISSION_SUPERSEDED";
     }
 }

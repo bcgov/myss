@@ -15,6 +15,10 @@ export const paths = {
     // from it. Ministry workers only (WORKER or ADMIN role).
     applications: "/applications",
     application: "/applications/:id",
+    // The assessment workspace for one application, opened from the queue:
+    // its sections, marks, notes and documents side by side. Decisions stay
+    // on the review page above.
+    applicationAssessment: "/applications/:id/assessment",
     // Worker override (MYSS-321): start an Application for Assistance for a
     // client, and one opened by its link. Workers only.
     workerOverride: "/worker-override",
@@ -89,4 +93,9 @@ export function workerOverridePath(id: string): string {
 /** Concrete review URL for one application, kept beside the `application` pattern. */
 export function applicationPath(id: string): string {
     return `/applications/${encodeURIComponent(id)}`;
+}
+
+/** Concrete assessment workspace URL for one application. */
+export function applicationAssessmentPath(id: string): string {
+    return `${applicationPath(id)}/assessment`;
 }

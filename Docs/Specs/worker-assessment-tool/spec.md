@@ -1,8 +1,8 @@
 # Worker assessment tool
 
-**Status:** Draft
+**Status:** Approved
 **Owner:** Manuel Rodriguez
-**Approved by:** _not yet approved_
+**Approved by:** Manuel Rodriguez, 2026-12-17
 
 ## Problem
 
@@ -17,9 +17,10 @@ A worker can review a whole submission in one workspace: read each section besid
 **Included**
 
 - Opening a case from the queue into the workspace
-- Overview, and navigation between the sections of the form
+- Overview, and navigation between sections, which group the questions by eligibility category
 - Marking each answer, including the documents the form asked for
 - Reading and adding notes
+- Looking back at earlier submissions of the same application and how they were marked
 - Browsing and previewing the documents already on the case
 
 **Not included**
@@ -33,7 +34,7 @@ A worker can review a whole submission in one workspace: read each section besid
 
 The mockups are a reference only. Where they differ from this spec, the spec applies.
 
-**First form:** Application for Assistance, submitted by the applicant or by a worker on their behalf. Applications on the two older forms, which have no pages, must still open (R4).
+**Eligibility category:** a label on each question of the form that says which part of the review it belongs to. It is set when the form is authored, not by the worker. The grouping differs from the pages the applicant saw.
 
 ## Behaviour
 
@@ -47,7 +48,7 @@ Selecting a case in the queue must open the workspace on its Overview.
 
 ### R2: Overview
 
-The Overview must show the fields below, using the full width beside the navigator.
+The Overview must show the fields below. It uses the full width beside the navigator unless a document is selected, when the preview sits beside it as it does for a section.
 
 | Group   | Field                 | Shows                                                                         |
 | ------- | --------------------- | ----------------------------------------------------------------------------- |
@@ -72,20 +73,22 @@ It includes submissions, assignment and release, status changes, documents added
 
 ### R4: Navigate by section
 
-The navigator must list Overview, then one entry for each page of the form, in form order.
+The navigator must list Overview, then one section for each eligibility category in the application.
 
-- **Given** a form with several pages, **when** the case opens, **then** each page is a numbered section named by its page title.
-- **Given** a form with no pages, **when** the case opens, **then** there is one section named "Application".
-- **Given** a page where no question applied to this applicant, **when** the case opens, **then** that page is not listed.
+- **Given** questions from different pages of the form share a category, **when** the case opens, **then** they appear together in that category's section.
+- **Given** several categories, **when** the navigator is shown, **then** sections are numbered and follow the order in which each category first appears in the form.
+- **Given** a category where no question applied to this applicant, **when** the case opens, **then** that section is not listed.
+- **Given** a question with no category, **when** the case opens, **then** it appears in a last section named "Other", so no answer is left out of the review.
+- **Given** a form where no question has a category, **when** the case opens, **then** there is one section named "Application".
 - **Given** the worker collapses the navigator, **when** they change section or pane, **then** it stays collapsed until they expand it.
 
 ### R5: Read a section
 
-A section must show each question in bold with the submitted answer beneath it, as text that cannot be edited.
+A section must show each of its questions in bold, in form order, with the submitted answer beneath it, as text that cannot be edited.
 
 - **Given** a question the applicant left blank, **when** the section is shown, **then** it appears with "No answer".
 - **Given** a question that was hidden from the applicant, **when** the section is shown, **then** it does not appear.
-- **Given** a question answered more than once, such as once per child, **when** the section is shown, **then** each answer appears and is marked separately.
+- **Given** a question answered more than once, such as once per child, **when** the section is shown, **then** each answer appears, says which one it belongs to (such as "Child 2"), and is marked separately.
 - **Given** a question that asked for a document, **when** the section is shown, **then** it lists the names of the files submitted for it, or "Not submitted" if there are none.
 
 ### R6: Mark an answer
@@ -126,6 +129,17 @@ When an applicant resubmits, marks must be kept for unchanged answers and cleare
 - **Given** an answer marked Verified, **when** the applicant resubmits it unchanged, **then** it is still Verified.
 - **Given** an answer marked Incorrect, **when** the applicant resubmits with a new value, **then** it is Not reviewed, and the earlier mark is kept on record.
 - **Given** a marked document question, **when** the applicant resubmits with a file added, removed or replaced, **then** it is Not reviewed.
+- **Given** a question answered more than once, such as once per child, **when** the applicant resubmits with anything changed for one child, **then** every answer for that child is Not reviewed, and answers for children who are unchanged and in the same place keep their marks.
+
+### R14: Earlier submissions
+
+An application can be returned and resubmitted any number of times. Workers must be able to look back at each earlier submission and its review.
+
+- **Given** an application submitted more than once, **when** a worker opens it, **then** the latest submission is shown and they can choose an earlier one by its submission date.
+- **Given** a worker chooses an earlier submission, **when** it is shown, **then** they see its answers with the marks as they stood when it was replaced, and who set them. Nothing can be changed.
+- **Given** an earlier submission is open, **when** the worker looks at any section, **then** it is clear they are not viewing the latest, and they can return to it in one step.
+- **Given** an earlier submission included a file that has since been removed, **when** its document question is shown, **then** it says the file is no longer available.
+- **Given** an application submitted once, **when** a worker opens it, **then** no choice of submission is offered.
 
 ### R10: Notes
 
@@ -150,6 +164,7 @@ Attached files must open in the top pane and list every document on the case, wh
 Selecting a document must show it beside the section, without downloading it.
 
 - **Given** a PDF, PNG or JPEG, **when** the worker selects it, **then** it appears in the preview, where they can zoom and, in a PDF, move between pages.
+- **Given** a PDF with more than one page, **when** it is shown, **then** its pages appear as thumbnails, the current page is indicated, and selecting a thumbnail goes to that page.
 - **Given** an open preview, **when** the worker closes it, **then** no document is selected and the section uses the full width.
 - **Given** a document that cannot be displayed, **when** it is selected, **then** the worker is told and can download it.
 - **Given** an ID document and a worker without permission to open it, **when** it is listed, **then** it has no thumbnail or preview, and the reason is shown.
@@ -163,7 +178,7 @@ Changing section must change only the section content.
 - **Given** no document is selected, **when** a section is shown, **then** it uses the full width.
 - **Given** a selected document, **when** the worker drags the divider, **then** the section and preview resize, and neither can be hidden by dragging.
 - **Given** Notes is open, **when** the worker selects Attached files, **then** it replaces Notes. Selecting the open one again closes the pane.
-- **Given** a selected document, **when** the worker goes to Overview and back to a section, **then** the document is still selected.
+- **Given** a selected document, **when** the worker goes to Overview and back to a section, **then** the document stays selected and in view throughout.
 - **Given** the worker opens another case, **when** it loads, **then** no document is selected and the pane sizes are reset.
 
 ## Limits
@@ -175,22 +190,24 @@ Changing section must change only the section content.
 
 ## Assumptions
 
-- **Categories come from how a file was submitted.** Workers cannot set or correct them until the document spec is built.
+- **Every question has, or will have, an eligibility category.** The category is added to the form itself and is outside this spec. Until a form has them, R4's "Other" and "Application" sections apply.
+- **Document categories come from how a file was submitted.** They are separate from eligibility categories. Workers cannot set or correct them until the document spec is built.
 - **Workers cannot upload files for document questions** when applying on someone's behalf, so on those applications they always read "Not submitted".
 - **Marks do not affect decisions.** If they later must, R7 is the likely starting point.
 
 ## Open questions
 
-| Question                                                                                                                                                       | Blocking? | Who answers | Answer                     |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----------- | -------------------------- |
-| Which form is this built and tested against first?                                                                                                             | Yes       |             | Application for Assistance |
-| Does each page of Application for Assistance work as a section, or do some need splitting, merging or leaving out (for example introduction or consent pages)? | Yes       |             |                            |
-| Must optional questions left blank, including documents not submitted, be marked before a section counts as Verified? The draft says yes.                      | No        |             |                            |
-| Should selecting a file name in a section open its preview? The draft says no; documents open from Attached files.                                             | No        |             |                            |
-| Should the applicant ever see marks? The draft assumes not.                                                                                                    | No        |             |                            |
+| Question                                                                                                                                  | Blocking? | Who answers      | Answer                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------- | ----------------------- |
+| Which form is this built and tested against first?                                                                                        | Yes       | Manuel Rodriguez | `income-assistance-poc` |
+| Is the order in which categories first appear in the form the right order for sections? The draft says yes.                               | No        |                  |                         |
+| Must optional questions left blank, including documents not submitted, be marked before a section counts as Verified? The draft says yes. | No        |                  |                         |
+| Should selecting a file name in a section open its preview? The draft says no; documents open from Attached files.                        | No        |                  |                         |
+| Should the applicant ever see marks? The draft assumes not.                                                                               | No        |                  |                         |
 
 ## Changes after approval
 
-| Date | Requirement | What changed and why |
-| ---- | ----------- | -------------------- |
-|      |             |                      |
+| Date       | Requirement | What changed and why                                                                                                                                                                                               |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-17 | R2, R13     | The preview stays beside the Overview when a document is selected. The first version gave the Overview the full width, so choosing a file there would have appeared to do nothing.                                 |
+| 2026-12-17 | R9          | Marks on repeated answers now clear for the whole child when anything about that child changes. Comparing answer by answer could leave Verified on a different child's answer after a child was replaced or moved. |

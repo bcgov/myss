@@ -1,0 +1,29 @@
+.heading {
+    margin: 0;
+}
+
+.groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: var(--layout-margin-large);
+}
+
+.list {
+    margin: 0;
+}
+
+.field {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: var(--layout-margin-small);
+    padding: var(--layout-padding-xsmall) 0;
+}
+
+.field dt {
+    font-weight: var(--typography-font-weights-bold);
+}
+
+.field dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}

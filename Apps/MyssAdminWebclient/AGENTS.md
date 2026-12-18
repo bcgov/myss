@@ -58,15 +58,24 @@ adds what is specific to the admin app.
 (`FormFromJsonPage`), the form messages list and editor (`FormMessagesPage`,
 `FormMessagePage`), the rates panel, the application review queue and review
 page, worker override's start page, unsubmitted drafts list and application
-page, Support View client search) · `hooks/` (`useForms`, `useEstimatorRates`,
-`useFormMessages`, `useReview`, `useWorkerOverride`, `useIdDocuments`, `useClientSearch`) · `api/`
+page, the assessment workspace (`ApplicationAssessmentPage`, the queue's way
+into a case; it alone lifts `main`'s 1100px limit), Support View client
+search) · `hooks/` (`useForms`, `useEstimatorRates`, `useFormMessages`,
+`useReview`, `useAssessment`, `useWorkerOverride`, `useIdDocuments`,
+`useClientSearch`) · `api/`
 (raw fetches to MyssAdminApi; no generated client) · `auth/` · `lib/` (rate
 column metadata, `bcTime`, `formSpecId`, `formVersions`, `idDocuments`: the ID document
-labels, refusal wording and blob save) · `components/`
-(`ErrorSummary`) · `routes/` (`paths.ts`, every URL) · `widgets/admin/` (the
+labels, refusal wording and blob save; `reviewDocuments`: a document's name and
+category; `reviewHistory`: history wording) · `components/`
+(`ErrorSummary`, `Downloading`) · `routes/` (`paths.ts`, every URL) · `widgets/admin/` (the
 form JSON dialog) · `widgets/formio/` (the form preview) ·
 `widgets/review/` (queue, application, history, notes, documents and their
 preview dialog) ·
+`widgets/assessment/` (the assessment workspace: navigator, Overview and
+Latest Updates, sections with their mark buttons, earlier submissions, Notes
+and Attached files in the top pane, the preview and the resizable divider;
+spec in `Docs/Specs/worker-assessment-tool/`. Writes on one case share a
+mutation scope, so they run one at a time) ·
 `widgets/workerOverride/` (the worker override form, drafts list and the ID documents
 panel, shown to the APPLICANT_OVERRIDE and REVIEWER roles; `useRoles().canReadIdDocuments`) ·
 `widgets/support/` (the client search) ·

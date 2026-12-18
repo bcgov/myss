@@ -11,6 +11,7 @@ import FormMessagePage from "@/pages/FormMessagePage";
 import SignedOutPage from "@/pages/SignedOutPage";
 import ApplicationsPage from "@/pages/ApplicationsPage";
 import ApplicationReviewPage from "@/pages/ApplicationReviewPage";
+import ApplicationAssessmentPage from "@/pages/ApplicationAssessmentPage";
 import WorkerOverrideStartPage from "@/pages/WorkerOverrideStartPage";
 import WorkerOverridePage from "@/pages/WorkerOverridePage";
 import WorkerOverrideDraftsPage from "@/pages/WorkerOverrideDraftsPage";
@@ -97,6 +98,16 @@ export const router = createBrowserRouter([
                     <RequireIdir>
                         <RequireWorker>
                             <ApplicationReviewPage />
+                        </RequireWorker>
+                    </RequireIdir>
+                ),
+            },
+            {
+                path: paths.applicationAssessment,
+                element: (
+                    <RequireIdir>
+                        <RequireWorker>
+                            <ApplicationAssessmentPage />
                         </RequireWorker>
                     </RequireIdir>
                 ),

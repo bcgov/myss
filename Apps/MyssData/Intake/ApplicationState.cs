@@ -3,7 +3,10 @@ namespace Myss.Data.Intake
     using System;
     using System.Collections.Generic;
     using System.Collections.Immutable;
+    using System.Linq;
+    using System.Text.Json;
     using Myss.Data.Platform;
+    using Myss.FormSpec;
 
     /// <summary>
     /// Where an application is in its lifecycle. Computed, never stored.
@@ -123,6 +126,31 @@ namespace Myss.Data.Intake
     public sealed record ApplicationNote(string Text, string AuthorIdir, DateTimeOffset CreatedAt);
 
     /// <summary>
+    /// The mark on one answer, and who set it when.
+    /// </summary>
+    /// <param name="Mark">One of <see cref="ReviewMarks"/>.</param>
+    /// <param name="MarkedBy">The worker's IDIR, or the event's actor when it is not a worker.</param>
+    /// <param name="MarkedAt">When.</param>
+    public sealed record AnswerMark(string Mark, string MarkedBy, DateTimeOffset MarkedAt);
+
+    /// <summary>
+    /// One submission of an application, the first or a resubmission, with
+    /// the marks its answers carry. Once a later one replaces it, its marks
+    /// stay as they stood.
+    /// </summary>
+    /// <param name="Number">Its number, from 1.</param>
+    /// <param name="Actor">The event's actor: the applicant, or the worker who submitted on their behalf.</param>
+    /// <param name="SubmittedAt">When.</param>
+    /// <param name="Payload">What was submitted.</param>
+    /// <param name="Marks">The marks by answer path; an answer without one is Not reviewed.</param>
+    public sealed record ApplicationSubmission(
+        int Number,
+        string Actor,
+        DateTimeOffset SubmittedAt,
+        SubmittedPayload Payload,
+        ImmutableDictionary<string, AnswerMark> Marks);
+
+    /// <summary>
     /// The folded state of an application.
     /// </summary>
     /// <param name="Status">The lifecycle status.</param>
@@ -166,6 +194,12 @@ namespace Myss.Data.Intake
         /// Gets what happened to the file, oldest first. Notes are not in it.
         /// </summary>
         public ImmutableList<ApplicationHistoryEntry> History { get; init; } = [];
+
+        /// <summary>
+        /// Gets every submission, oldest first, each with its marks. The last
+        /// is the one <see cref="Submitted"/> holds.
+        /// </summary>
+        public ImmutableList<ApplicationSubmission> Submissions { get; init; } = [];
 
         /// <summary>
         /// Gets the API status code for this state.
@@ -286,12 +320,14 @@ namespace Myss.Data.Intake
                     QueueStatus = ApplicationStatus.Submitted,
                     SubmittedAt = evt.OccurredAt,
                     Submitted = SubmittedPayload.From(evt.Payload),
+                    Submissions = WithSubmission(state, evt),
                 },
                 ApplicationEventTypes.Resubmitted => Logged(state, evt, ApplicationHistoryCodes.Resubmit) with
                 {
                     Status = ApplicationStatus.Resubmitted,
                     QueueStatus = ApplicationStatus.Resubmitted,
                     Submitted = SubmittedPayload.From(evt.Payload),
+                    Submissions = WithSubmission(state, evt),
                 },
 
                 // ReviewStarted is the first slice's marker: same meaning, the
@@ -340,6 +376,9 @@ namespace Myss.Data.Intake
                 {
                     Status = ApplicationStatus.PromotionFailed,
                 },
+
+                // A mark is not history: it changes only the submission it names.
+                ApplicationEventTypes.AnswerMarked => Marked(state, evt),
 
                 // An event type this fold does not know leaves the state untouched.
                 _ => state,
@@ -455,6 +494,19 @@ namespace Myss.Data.Intake
         }
 
         /// <summary>
+        /// Whether the caller may mark answers on the latest submission: the
+        /// assignee, while the file is Under Review.
+        /// </summary>
+        /// <param name="state">The state.</param>
+        /// <param name="idir">The caller's IDIR username.</param>
+        /// <returns>True for the assignee of a file Under Review.</returns>
+        public static bool CanMark(ApplicationState state, string idir)
+        {
+            ArgumentNullException.ThrowIfNull(state);
+            return state.Status == ApplicationStatus.UnderReview && IsAssignee(state, idir);
+        }
+
+        /// <summary>
         /// The event a worker action appends.
         /// </summary>
         /// <param name="action">One of <see cref="WorkerActions"/>.</param>
@@ -471,6 +523,66 @@ namespace Myss.Data.Intake
                 WorkerActions.Deny => ApplicationEventTypes.Denied,
                 _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown worker action."),
             };
+        }
+
+        /// <summary>
+        /// Whether a mark made on one submission still applies to the next.
+        /// An answer keeps its mark only when it is unchanged. An answer in a
+        /// repeated row keeps it only when the whole row, at the same
+        /// position, is unchanged, whatever the number of rows: a replaced,
+        /// reordered or removed child moves another child's answers into the
+        /// row, and a matching answer there may be another child's.
+        /// </summary>
+        /// <param name="before">The earlier submission's answers.</param>
+        /// <param name="after">The later submission's answers.</param>
+        /// <param name="key">The answer's path.</param>
+        /// <returns>True when the mark carries over.</returns>
+        public static bool MarkCarriesOver(JsonElement before, JsonElement after, string key)
+        {
+            AnswerPath path = AnswerPaths.Parse(key);
+            return path.Row is int row
+                ? AnswerPaths.Same(AnswerPaths.RowOf(before, path.Key, row), AnswerPaths.RowOf(after, path.Key, row))
+                : AnswerPaths.Same(AnswerPaths.Resolve(before, key), AnswerPaths.Resolve(after, key));
+        }
+
+        private static ImmutableList<ApplicationSubmission> WithSubmission(ApplicationState state, StoredEvent evt)
+        {
+            SubmittedPayload payload = SubmittedPayload.From(evt.Payload);
+            ImmutableDictionary<string, AnswerMark> marks = ImmutableDictionary<string, AnswerMark>.Empty.WithComparers(StringComparer.Ordinal);
+            if (state.Submissions.Count > 0)
+            {
+                ApplicationSubmission previous = state.Submissions[^1];
+                marks = marks.AddRange(previous.Marks.Where(m =>
+                    MarkCarriesOver(previous.Payload.Answers, payload.Answers, m.Key)));
+            }
+
+            return state.Submissions.Add(new ApplicationSubmission(
+                state.Submissions.Count + 1,
+                evt.Actor,
+                evt.OccurredAt,
+                payload,
+                marks));
+        }
+
+        /// <summary>
+        /// Sets or clears one mark on the latest submission. A mark naming an
+        /// earlier submission changes nothing: that review is closed.
+        /// </summary>
+        private static ApplicationState Marked(ApplicationState state, StoredEvent evt)
+        {
+            AnswerMarkedPayload payload = AnswerMarkedPayload.From(evt.Payload);
+            if (state.Submissions.Count == 0 || payload.Submission != state.Submissions[^1].Number)
+            {
+                return state;
+            }
+
+            ApplicationSubmission latest = state.Submissions[^1];
+            ImmutableDictionary<string, AnswerMark> marks = payload.Mark is null
+                ? latest.Marks.Remove(payload.Key)
+                : latest.Marks.SetItem(
+                    payload.Key,
+                    new AnswerMark(payload.Mark, ApplicationActors.IdirOf(evt.Actor) ?? evt.Actor, evt.OccurredAt));
+            return state with { Submissions = state.Submissions.SetItem(state.Submissions.Count - 1, latest with { Marks = marks }) };
         }
 
         private static bool IsAssignee(ApplicationState state, string idir)

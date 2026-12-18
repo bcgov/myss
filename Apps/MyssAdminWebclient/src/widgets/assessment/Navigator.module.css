@@ -1,0 +1,84 @@
+.host {
+    padding: var(--layout-padding-medium);
+    width: 18rem;
+    box-sizing: border-box;
+}
+
+.collapsed {
+    padding: var(--layout-padding-small);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--layout-margin-small);
+}
+
+/* "Hide navigator" stays on one line. */
+.header :global(.bcds-react-aria-Button) {
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.title {
+    font-size: var(--typography-font-size-h4);
+    margin: 0;
+}
+
+.list {
+    list-style: none;
+    margin: var(--layout-margin-medium) 0 0;
+    padding: 0;
+}
+
+/* A plain button styled as a navigation entry: the name as a link, the
+   status as text beneath it. */
+.entry {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: var(--layout-padding-small);
+    border: none;
+    border-left: var(--layout-border-width-large) solid transparent;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.entry:focus-visible {
+    outline: var(--layout-border-width-medium) solid
+        var(--surface-color-border-active);
+    outline-offset: var(--layout-margin-hair);
+}
+
+.name {
+    color: var(--typography-color-link);
+    text-decoration: underline;
+}
+
+/* The current entry is bold, not underlined, and has a bar beside it, so it
+   is not told apart by colour alone. */
+.entry[aria-current="page"] {
+    border-left-color: var(--surface-color-border-active);
+    background: var(--surface-color-background-light-gray);
+}
+
+.entry[aria-current="page"] .name {
+    color: var(--typography-color-primary);
+    font-weight: var(--typography-font-weights-bold);
+    text-decoration: none;
+}
+
+.status {
+    color: var(--typography-color-secondary);
+    font-size: var(--typography-font-size-small-body);
+}
+
+@media (max-width: 991px) {
+    .host {
+        width: auto;
+    }
+}

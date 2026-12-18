@@ -148,3 +148,101 @@
 .textLayer[data-main-rotation="270"] {
     transform: rotate(270deg) translateX(-100%);
 }
+
+/* Page thumbnails. A container, so the strip can move above the pages in a
+   narrow pane. Only when thumbnails are asked for: a container's width no
+   longer follows its content. */
+.sized {
+    container-type: inline-size;
+}
+
+.pdfLayout {
+    display: flex;
+    flex: 1;
+    gap: var(--layout-margin-small);
+    min-height: 0;
+}
+
+.pdfLayout > .viewport {
+    min-width: 0;
+}
+
+.thumbnails {
+    display: flex;
+    flex: none;
+    min-height: 0;
+}
+
+.thumbnailList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+    margin: 0;
+    padding: var(--layout-padding-small);
+    overflow: auto;
+    list-style: none;
+    border: var(--layout-border-width-small) solid var(--surface-color-border-default);
+    background-color: var(--surface-color-background-light-gray);
+}
+
+@container (max-width: 479px) {
+    .pdfLayout {
+        flex-direction: column;
+    }
+
+    .thumbnailList {
+        flex-direction: row;
+        width: 100%;
+    }
+
+    .thumbnails {
+        max-width: 100%;
+    }
+}
+
+.thumbnail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--layout-margin-xsmall);
+    padding: var(--layout-padding-xsmall);
+    border: var(--layout-border-width-small) solid transparent;
+    border-radius: var(--layout-border-radius-medium);
+    background: none;
+    cursor: pointer;
+    font: var(--typography-regular-small-body);
+    color: var(--typography-color-secondary);
+}
+
+.thumbnail:hover {
+    background-color: var(--surface-color-secondary-hover);
+}
+
+.thumbnail:focus-visible {
+    outline: var(--layout-border-width-medium) solid var(--surface-color-border-active);
+    outline-offset: var(--layout-border-width-small);
+}
+
+/* The current page has a thick border and a bold, underlined number, not only
+   another colour. */
+.thumbnail[aria-current="page"] {
+    border: var(--layout-border-width-large) solid var(--surface-color-border-active);
+    font: var(--typography-bold-small-body);
+    color: var(--typography-color-primary);
+}
+
+.thumbnail[aria-current="page"] .thumbnailNumber {
+    text-decoration: underline;
+}
+
+.thumbnailFrame {
+    position: relative;
+    display: block;
+    flex: none;
+    background-color: var(--surface-color-background-white);
+    box-shadow: var(--surface-shadow-small);
+}
+
+.thumbnailFrame > .canvas {
+    object-fit: contain;
+}

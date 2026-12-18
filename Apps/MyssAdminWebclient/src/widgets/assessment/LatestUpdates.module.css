@@ -1,0 +1,33 @@
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.entry {
+    padding: var(--layout-padding-small) 0;
+    border-bottom: var(--layout-border-width-small) solid
+        var(--surface-color-border-default);
+}
+
+.what {
+    margin: 0;
+    font-weight: var(--typography-font-weights-bold);
+}
+
+.meta {
+    margin: 0;
+    color: var(--typography-color-secondary);
+    font-size: var(--typography-font-size-small-body);
+}
+
+.text {
+    margin: var(--layout-margin-xsmall) 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.changes {
+    margin: var(--layout-margin-xsmall) 0 0;
+    overflow-wrap: anywhere;
+}

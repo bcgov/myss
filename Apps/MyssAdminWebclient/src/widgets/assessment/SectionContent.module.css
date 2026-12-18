@@ -1,0 +1,14 @@
+.heading {
+    margin: 0;
+}
+
+.status {
+    margin: var(--layout-margin-xsmall) 0 0;
+    color: var(--typography-color-secondary);
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}

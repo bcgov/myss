@@ -39,6 +39,21 @@ The API behind the admin webclient, in two parts:
   stored submissions (`GET v1/forms/{id}/submissions`, `GET v1/forms/submissions/{id}`)
   and the bus pass PDF (`GET v1/bus-pass/submissions/{id}/pdf`, rendered by CDOGS).
 
+**Assessment workspace** (`AssessmentController` / `AssessmentService`, same policy and
+route prefix as review). `GET .../{id}/workspace?submission=n` returns one submission (the
+latest by default) worked out in full: the questions its answers showed
+(`ReviewQuestions` in MyssFormSpec, on the pinned form resolved for the row's channel),
+grouped into sections by the eligibility category in each component's
+`properties.<Review:EligibilityCategoryProperty>` (default `eligibilityCategory`; "Other"
+for untagged questions, one "Application" section when none is tagged), answers as display
+text, marks and section statuses, contact, notes and Latest Updates. `POST .../{id}/marks`
+(`{ key, mark, submission }`) appends an `AnswerMarked` event: assignee only, while Under
+Review, on the latest submission (409 `INTAKE.REVIEW.SUBMISSION_SUPERSEDED` otherwise);
+no stream version is sent, so a lost race is reloaded, re-checked and retried. The fold
+keeps every submission with its marks and carries a mark onto a resubmission only when its
+answer is unchanged (`ApplicationProjection.MarkCarriesOver`). Keys, marks and answers are
+never logged.
+
 `GET v1/auth/me` returns the caller with their effective roles, for the webclient to
 choose which screens to show. Every route is the one MyssApi served before the split.
 

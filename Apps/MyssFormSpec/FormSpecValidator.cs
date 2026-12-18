@@ -88,6 +88,9 @@ namespace Myss.FormSpec
         /// <summary>A section of questions repeated once per unit of a count answer.</summary>
         private const string RepeatSectionType = "bcgovRepeatSection";
 
+        /// <summary>Form.io's hidden input: a value the form carries that the applicant never sees.</summary>
+        private const string HiddenInputType = "hidden";
+
         /// <summary>The most rows a repeat section takes when its spec sets no maximum.</summary>
         private const int DefaultRepeatMax = 10;
 
@@ -184,6 +187,93 @@ namespace Myss.FormSpec
             }
 
             return questions;
+        }
+
+        /// <summary>
+        /// Every question the answers showed the applicant, in form order (see
+        /// <see cref="ReviewQuestions"/>). A question set hidden, inside a hidden
+        /// container, or hidden by a simple conditional is left out. A repeat
+        /// section gives one question per field per row, keyed by its path
+        /// (<c>children[1].childFirstName</c>, from 0 as the validator's
+        /// failures are named). The form must already be resolved for the
+        /// application's channel.
+        /// </summary>
+        internal static IReadOnlyList<ShownQuestion> FindShownQuestions(JsonElement spec, JsonElement answers)
+        {
+            FieldSet fields = new();
+            if (spec.ValueKind == JsonValueKind.Object)
+            {
+                Collect(spec, fields, []);
+                ApplyCountRules(fields);
+            }
+
+            JsonElement given = answers.ValueKind == JsonValueKind.Object
+                ? answers
+                : JsonSerializer.SerializeToElement(new Dictionary<string, string>());
+            AnswerScope scope = new(given, given, Visible: true);
+            List<ShownQuestion> shown = [];
+            foreach (ComponentInfo component in fields.Components.Values)
+            {
+                if (component.Hidden || component.HiddenAbove || !component.IsVisible(scope))
+                {
+                    continue;
+                }
+
+                if (component.Repeat is RepeatSection section)
+                {
+                    AddRows(component, section, scope, shown);
+                }
+                else if (!string.Equals(component.Type, HiddenInputType, StringComparison.Ordinal))
+                {
+                    shown.Add(new ShownQuestion(
+                        component.Key,
+                        component.Type,
+                        component.Source,
+                        scope.Row.TryGetProperty(component.Key, out JsonElement value) ? value : null,
+                        RowIndex: null,
+                        Section: null));
+                }
+            }
+
+            return shown;
+        }
+
+        private static void AddRows(ComponentInfo component, RepeatSection section, AnswerScope scope, List<ShownQuestion> shown)
+        {
+            if (!scope.Row.TryGetProperty(component.Key, out JsonElement rows) || rows.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
+
+            int index = 0;
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                if (row.ValueKind == JsonValueKind.Object)
+                {
+                    AnswerScope rowScope = new(row, scope.Root, Visible: true);
+                    foreach (ComponentInfo field in section.Fields.Components.Values)
+                    {
+                        if (field.Repeat is not null
+                            || field.Hidden
+                            || field.HiddenAbove
+                            || string.Equals(field.Type, HiddenInputType, StringComparison.Ordinal)
+                            || !field.IsVisible(rowScope))
+                        {
+                            continue;
+                        }
+
+                        shown.Add(new ShownQuestion(
+                            $"{component.Key}[{index}].{field.Key}",
+                            field.Type,
+                            field.Source,
+                            row.TryGetProperty(field.Key, out JsonElement value) ? value : null,
+                            index,
+                            component.Source));
+                    }
+                }
+
+                index++;
+            }
         }
 
         private static void ValidateField(ComponentInfo component, AnswerScope scope, List<ValidationErrorModel> errors)
@@ -849,16 +939,18 @@ namespace Myss.FormSpec
         /// <param name="node">The node whose children to collect.</param>
         /// <param name="into">Accumulator for the fields and the tolerated keys.</param>
         /// <param name="conditions">The conditionals on every container above this node.</param>
+        /// <param name="hiddenAbove">Whether a container above this node is hidden.</param>
         private static void Collect(
             JsonElement node,
             FieldSet into,
-            IReadOnlyList<SimpleCondition> conditions)
+            IReadOnlyList<SimpleCondition> conditions,
+            bool hiddenAbove = false)
         {
             if (node.TryGetProperty("components", out JsonElement children) && children.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement child in children.EnumerateArray())
                 {
-                    Visit(child, into, conditions);
+                    Visit(child, into, conditions, hiddenAbove);
                 }
             }
 
@@ -866,7 +958,7 @@ namespace Myss.FormSpec
             {
                 foreach (JsonElement column in columns.EnumerateArray())
                 {
-                    Collect(column, into, conditions);
+                    Collect(column, into, conditions, hiddenAbove);
                 }
             }
 
@@ -881,7 +973,7 @@ namespace Myss.FormSpec
 
                     foreach (JsonElement cell in row.EnumerateArray())
                     {
-                        Collect(cell, into, conditions);
+                        Collect(cell, into, conditions, hiddenAbove);
                     }
                 }
             }
@@ -890,7 +982,8 @@ namespace Myss.FormSpec
         private static void Visit(
             JsonElement component,
             FieldSet into,
-            IReadOnlyList<SimpleCondition> inherited)
+            IReadOnlyList<SimpleCondition> inherited,
+            bool hiddenAbove)
         {
             if (component.ValueKind != JsonValueKind.Object)
             {
@@ -917,7 +1010,11 @@ namespace Myss.FormSpec
             {
                 if (key is not null)
                 {
-                    into.Components.TryAdd(key, Describe(key, type, component, conditions) with { Repeat = ReadRepeatSection(component) });
+                    into.Components.TryAdd(key, Describe(key, type, component, conditions) with
+                    {
+                        Repeat = ReadRepeatSection(component),
+                        HiddenAbove = hiddenAbove,
+                    });
                 }
 
                 return;
@@ -935,12 +1032,15 @@ namespace Myss.FormSpec
                 }
                 else
                 {
-                    into.Components.TryAdd(key, Describe(key, type, component, conditions));
+                    into.Components.TryAdd(key, Describe(key, type, component, conditions) with { HiddenAbove = hiddenAbove });
                 }
             }
 
-            // Recurse regardless: a panel is not a field but holds them.
-            Collect(component, into, conditions);
+            // Recurse regardless: a panel is not a field but holds them. A
+            // hidden container hides what is inside it.
+            bool hidden = hiddenAbove
+                || (component.TryGetProperty("hidden", out JsonElement hiddenFlag) && hiddenFlag.ValueKind == JsonValueKind.True);
+            Collect(component, into, conditions, hidden);
         }
 
         /// <summary>
@@ -1037,7 +1137,10 @@ namespace Myss.FormSpec
                     && validateWhenHidden.ValueKind == JsonValueKind.True,
                 conditions,
                 Label: ReadString(component, "label"),
-                Hidden: component.TryGetProperty("hidden", out JsonElement hidden) && hidden.ValueKind == JsonValueKind.True);
+                Hidden: component.TryGetProperty("hidden", out JsonElement hidden) && hidden.ValueKind == JsonValueKind.True)
+            {
+                Source = component.Clone(),
+            };
         }
 
         private static string? ReadString(JsonElement element, string name) =>
@@ -1296,6 +1399,12 @@ namespace Myss.FormSpec
             string? Label = null,
             bool Hidden = false)
         {
+            /// <summary>Gets the component as authored, for reading its label, options and properties.</summary>
+            public JsonElement Source { get; init; }
+
+            /// <summary>Gets a value indicating whether a container above the component is hidden.</summary>
+            public bool HiddenAbove { get; init; }
+
             /// <summary>
             /// The rules Form.io itself runs in the browser. Their wording follows
             /// Form.io's precedence so the inline message and the 422 agree.

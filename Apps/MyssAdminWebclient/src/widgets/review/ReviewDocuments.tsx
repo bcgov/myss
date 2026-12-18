@@ -1,20 +1,24 @@
 import {
   Button,
   InlineAlert,
-  ProgressCircle,
 } from "@bcgov/design-system-react-components";
-import { plainText } from "@myss/formio";
-import { useQuery } from "@tanstack/react-query";
 import { useState, type FocusEvent } from "react";
 
 import styles from "./ReviewDocuments.module.css";
 import {
   downloadReviewAttachment,
-  listReviewAttachments,
   type ReviewAttachmentPayload,
 } from "@/api/review";
-import { useDocumentRequirements } from "@/hooks/useReview";
-import { formatFileSize, idDocumentLabel, saveBlob } from "@/lib/idDocuments";
+import {
+  useDocumentRequirements,
+  useReviewAttachments,
+} from "@/hooks/useReview";
+import Downloading from "@/components/Downloading";
+import { formatFileSize, saveBlob } from "@/lib/idDocuments";
+import {
+  describeDocument as describe,
+  documentQuestionLabels,
+} from "@/lib/reviewDocuments";
 import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 
 // The documents on a submitted application: the ID documents an Applicant
@@ -24,22 +28,6 @@ import DocumentPreviewDialog from "@/widgets/review/DocumentPreviewDialog";
 // object URL under its original name, or opens in a preview. An ID document
 // opens only for the AO and REVIEWER roles; the API says which the caller may
 // download.
-
-function describe(doc: ReviewAttachmentPayload): string {
-  if (doc.idPerson && doc.idSlot) {
-    const kind = doc.idTypeLabel ? `: ${doc.idTypeLabel}` : "";
-    return `${idDocumentLabel(doc.idPerson, doc.idSlot)}${kind}`;
-  }
-  return doc.fileName;
-}
-
-// Shown inside a Download button while its download runs; React Aria's Button
-// announces a pending state through it.
-function Downloading() {
-  return (
-    <ProgressCircle isIndeterminate size="small" aria-label="Downloading" />
-  );
-}
 
 // The browser leaves a button that is partly in view where it is when it takes
 // focus, so the table scrolls it fully into its view.
@@ -55,20 +43,11 @@ interface DownloadFailure {
 export default function ReviewDocuments({
   applicationId,
 }: Readonly<{ applicationId: string }>) {
-  const { data, error, isPending } = useQuery({
-    queryKey: ["review", "applications", applicationId, "attachments"],
-    queryFn: () => listReviewAttachments(applicationId),
-  });
+  const { data, error, isPending } = useReviewAttachments(applicationId);
   // Which of the form's document questions each file answers. Extra detail
   // only: the list still shows when this cannot be read.
   const { data: requirements } = useDocumentRequirements(applicationId);
-  const questionLabels = new Map(
-    requirements
-      ?.filter((row) => row.questionKey)
-      .flatMap((row) =>
-        row.attachmentIds.map((id) => [id, plainText(row.label, undefined)]),
-      ),
-  );
+  const questionLabels = documentQuestionLabels(requirements);
   const [downloading, setDownloading] = useState<ReadonlySet<string>>(
     new Set(),
   );

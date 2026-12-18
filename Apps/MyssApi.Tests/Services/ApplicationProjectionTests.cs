@@ -4,6 +4,7 @@ namespace Myss.Api.Tests.Services
     using Myss.Api.Intake;
     using Myss.Data.Intake;
     using Myss.Data.Platform;
+    using Myss.FormSpec;
 
     /// <summary>
     /// The fold is a table: same events, same state. Nothing here touches a
@@ -303,6 +304,203 @@ namespace Myss.Api.Tests.Services
             Assert.Empty(ApplicationProjection.AvailableWorkerActions(state, "MWORKER"));
             Assert.Equal(ApplicationHistoryCodes.Withdraw, state.History[^1].Code);
             Assert.Equal("applicant:mock-alice", state.History[^1].Actor);
+        }
+
+        [Fact]
+        public void EverySubmission_IsKeptWithItsSubmitterTimeAndPayload()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"a":"1"}"""),
+                Marker(2, ApplicationEventTypes.PickedUp),
+                Marker(3, ApplicationEventTypes.MoreInfoRequested),
+                Submission(4, ApplicationEventTypes.Resubmitted, """{"a":"2"}"""),
+                Marker(5, ApplicationEventTypes.PickedUp),
+                Marker(6, ApplicationEventTypes.MoreInfoRequested),
+                Submission(7, ApplicationEventTypes.Resubmitted, """{"a":"3"}"""),
+            ]));
+
+            Assert.Equal([1, 2, 3], state.Submissions.Select(s => s.Number));
+            Assert.Equal(["1", "2", "3"], state.Submissions.Select(s => s.Payload.Answers.GetProperty("a").GetString()));
+            Assert.All(state.Submissions, s => Assert.Equal("applicant:mock-alice", s.Actor));
+            Assert.Equal(state.Submissions[^1].Payload.Answers.GetProperty("a").GetString(), state.Submitted!.Answers.GetProperty("a").GetString());
+        }
+
+        [Fact]
+        public void AMark_IsSetReplacedAndCleared_WithWhoAndWhen_AndIsNotHistory()
+        {
+            DateTimeOffset later = When.AddMinutes(5);
+            ApplicationState set = ApplicationProjection.Fold(new([Ada(1), Marker(2, ApplicationEventTypes.PickedUp), Mark(3, "firstName", ReviewMarks.Verified, 1)]));
+            ApplicationState replaced = ApplicationProjection.Fold(new(
+                [Ada(1), Marker(2, ApplicationEventTypes.PickedUp), Mark(3, "firstName", ReviewMarks.Verified, 1), Mark(4, "firstName", ReviewMarks.Incorrect, 1, "worker:OTHER", later)]));
+            ApplicationState cleared = ApplicationProjection.Fold(new(
+                [Ada(1), Marker(2, ApplicationEventTypes.PickedUp), Mark(3, "firstName", ReviewMarks.Verified, 1), Mark(4, "firstName", null, 1)]));
+
+            Assert.Equal(new AnswerMark(ReviewMarks.Verified, "MWORKER", When), set.Submissions[0].Marks["firstName"]);
+            Assert.Equal(new AnswerMark(ReviewMarks.Incorrect, "OTHER", later), replaced.Submissions[0].Marks["firstName"]);
+            Assert.Empty(cleared.Submissions[0].Marks);
+            Assert.Equal(4, cleared.Version);
+            Assert.Equal([ApplicationHistoryCodes.Submit, ApplicationHistoryCodes.PickUp], replaced.History.Select(h => h.Code));
+            Assert.Equal(ApplicationStatus.UnderReview, replaced.Status);
+        }
+
+        [Fact]
+        public void AMarkOnAnEarlierSubmission_ChangesNothing()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"a":"1"}"""),
+                Mark(2, "a", ReviewMarks.Verified, 1),
+                Submission(3, ApplicationEventTypes.Resubmitted, """{"a":"2"}"""),
+                Mark(4, "a", ReviewMarks.Incorrect, 1),
+            ]));
+
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[0].Marks["a"].Mark);
+            Assert.Empty(state.Submissions[1].Marks);
+        }
+
+        [Fact]
+        public void MarksSurviveAReleaseAndAPickUpByAnotherWorker()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Ada(1),
+                Marker(2, ApplicationEventTypes.PickedUp),
+                Mark(3, "firstName", ReviewMarks.Verified, 1),
+                Marker(4, ApplicationEventTypes.Released),
+                Marker(5, ApplicationEventTypes.PickedUp, "worker:OTHER"),
+            ]));
+
+            Assert.Equal("OTHER", state.Assignee);
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[0].Marks["firstName"].Mark);
+        }
+
+        [Fact]
+        public void AResubmission_KeepsMarksOnUnchangedAnswers_AndClearsChangedOnes_KeepingTheEarlierRecord()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"same":"x","changed":"old","files":["f1","f2"],"swapped":["f1"],"gone":"y"}"""),
+                Mark(2, "same", ReviewMarks.Verified, 1),
+                Mark(3, "changed", ReviewMarks.Incorrect, 1),
+                Mark(4, "files", ReviewMarks.Verified, 1),
+                Mark(5, "swapped", ReviewMarks.Verified, 1),
+                Mark(6, "gone", ReviewMarks.MissingInformation, 1),
+                Submission(7, ApplicationEventTypes.Resubmitted, """{"same":"x","changed":"new","files":["f2","f1"],"swapped":["f3"]}"""),
+            ]));
+
+            ApplicationSubmission second = state.Submissions[1];
+            Assert.Equal(["files", "same"], second.Marks.Keys.Order(StringComparer.Ordinal));
+            Assert.Equal(When, second.Marks["same"].MarkedAt);
+            Assert.Equal(ReviewMarks.Incorrect, state.Submissions[0].Marks["changed"].Mark);
+        }
+
+        [Theory]
+        [InlineData("""["f1"]""", """["f1","f2"]""")]
+        [InlineData("""["f1","f2"]""", """["f1"]""")]
+        [InlineData("""["f1"]""", """["f2"]""")]
+        public void ADocumentQuestion_WithAFileAddedRemovedOrReplaced_IsNotReviewed(string before, string after)
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, $$"""{"lease":{{before}}}"""),
+                Mark(2, "lease", ReviewMarks.Verified, 1),
+                Submission(3, ApplicationEventTypes.Resubmitted, $$"""{"lease":{{after}}}"""),
+            ]));
+
+            Assert.Empty(state.Submissions[1].Marks);
+        }
+
+        [Fact]
+        public void TwoResubmissions_CarryEachMarkForwardOnlyWhileItsAnswerStaysTheSame()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"a":"1","b":"1"}"""),
+                Mark(2, "a", ReviewMarks.Verified, 1),
+                Mark(3, "b", ReviewMarks.Verified, 1),
+                Submission(4, ApplicationEventTypes.Resubmitted, """{"a":"1","b":"2"}"""),
+                Mark(5, "b", ReviewMarks.Incorrect, 2),
+                Submission(6, ApplicationEventTypes.Resubmitted, """{"a":"1","b":"2"}"""),
+            ]));
+
+            Assert.Equal(3, state.Submissions.Count);
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[2].Marks["a"].Mark);
+            Assert.Equal(ReviewMarks.Incorrect, state.Submissions[2].Marks["b"].Mark);
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[1].Marks["a"].Mark);
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[0].Marks["b"].Mark);
+        }
+
+        [Fact]
+        public void RemovingARow_ClearsMarksOnRowsThatMoved_EvenWhereAnAnswerMatches()
+        {
+            // Child 1 (Ann) is removed: Ben moves to row 0. Both children were in school.
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"count":2,"children":[{"name":"Ann","school":"yes"},{"name":"Ben","school":"yes"}]}"""),
+                Mark(2, "children[0].school", ReviewMarks.Verified, 1),
+                Mark(3, "children[0].name", ReviewMarks.Verified, 1),
+                Mark(4, "children[1].name", ReviewMarks.Verified, 1),
+                Submission(5, ApplicationEventTypes.Resubmitted, """{"count":1,"children":[{"name":"Ben","school":"yes"}]}"""),
+            ]));
+
+            Assert.Empty(state.Submissions[1].Marks);
+        }
+
+        [Fact]
+        public void AddingARow_KeepsMarksOnRowsThatAreWhollyUnchanged()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"children":[{"name":"Ann","school":"yes"}]}"""),
+                Mark(2, "children[0].name", ReviewMarks.Verified, 1),
+                Submission(3, ApplicationEventTypes.Resubmitted, """{"children":[{"name":"Ann","school":"yes"},{"name":"Ben"}]}"""),
+            ]));
+
+            Assert.Equal(ReviewMarks.Verified, state.Submissions[1].Marks["children[0].name"].Mark);
+        }
+
+        [Theory]
+        [InlineData("""[{"name":"Cy","school":"yes"},{"name":"Ben","school":"yes"}]""", new[] { "children[1].name", "children[1].school" })]
+        [InlineData("""[{"name":"Ben","school":"yes"},{"name":"Ann","school":"yes"}]""", new string[0])]
+        [InlineData("""[{"name":"Ann","school":"no"},{"name":"Ben","school":"yes"}]""", new[] { "children[1].name", "children[1].school" })]
+        [InlineData("""[{"name":"Ann","school":"yes"},{"name":"Ben","school":"yes"},{"name":"Cy"}]""", new[] { "children[0].name", "children[0].school", "children[1].name", "children[1].school" })]
+        public void ARepeatedAnswer_KeepsItsMarkOnlyWhenItsWholeRowIsUnchangedAtTheSamePosition(string rows, string[] kept)
+        {
+            // Replaced, reordered, corrected in row 0, and a row added at the end.
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"other":"x","children":[{"name":"Ann","school":"yes"},{"name":"Ben","school":"yes"}]}"""),
+                Mark(2, "children[0].name", ReviewMarks.Verified, 1),
+                Mark(3, "children[0].school", ReviewMarks.Verified, 1),
+                Mark(4, "children[1].name", ReviewMarks.Verified, 1),
+                Mark(5, "children[1].school", ReviewMarks.Verified, 1),
+                Mark(6, "other", ReviewMarks.Verified, 1),
+                Submission(7, ApplicationEventTypes.Resubmitted, $$"""{"other":"x","children":{{rows}}}"""),
+            ]));
+
+            Assert.Equal([.. kept, "other"], state.Submissions[1].Marks.Keys.Order(StringComparer.Ordinal));
+        }
+
+        [Fact]
+        public void RemovingAMiddleRow_KeepsOnlyTheRowsBeforeIt()
+        {
+            ApplicationState state = ApplicationProjection.Fold(new(
+            [
+                Submitted(1, """{"children":[{"name":"Ann"},{"name":"Ben"},{"name":"Cy"}]}"""),
+                Mark(2, "children[0].name", ReviewMarks.Verified, 1),
+                Mark(3, "children[1].name", ReviewMarks.Verified, 1),
+                Mark(4, "children[2].name", ReviewMarks.Verified, 1),
+                Submission(5, ApplicationEventTypes.Resubmitted, """{"children":[{"name":"Ann"},{"name":"Cy"}]}"""),
+            ]));
+
+            Assert.Equal(["children[0].name"], state.Submissions[1].Marks.Keys);
+        }
+
+        private static StoredEvent Mark(int version, string key, string? mark, int submission, string actor = "worker:MWORKER", DateTimeOffset? at = null)
+        {
+            var payload = new AnswerMarkedPayload { Key = key, Mark = mark, Submission = submission };
+            return new StoredEvent(version, ApplicationEventTypes.AnswerMarked, payload.ToEvent().Payload, actor, at ?? When);
         }
 
         private static StoredEvent Note(int version, string text)

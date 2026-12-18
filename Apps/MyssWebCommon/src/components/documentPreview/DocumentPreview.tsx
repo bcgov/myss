@@ -35,6 +35,11 @@ export interface DocumentPreviewProps {
   onClose: () => void;
   /** Another way to get the document, offered when it cannot be shown. */
   alternative?: ReactNode;
+  /**
+   * Shows a strip of page thumbnails beside a PDF of more than one page. The
+   * strip moves above the pages when the preview is narrow.
+   */
+  pageThumbnails?: boolean;
 }
 
 type Shown =
@@ -56,6 +61,7 @@ export default function DocumentPreview({
   load,
   onClose,
   alternative,
+  pageThumbnails = false,
 }: Readonly<DocumentPreviewProps>) {
   const [shown, setShown] = useState<Shown>({ status: "loading" });
   const [zoom, setZoom] = useState(FIT_WIDTH);
@@ -179,6 +185,7 @@ export default function DocumentPreview({
                   onPageChange={showPagePosition}
                   onNoText={showNoTextNotice}
                   onError={failPdf}
+                  thumbnails={pageThumbnails}
                 />
               </Suspense>
             </ViewerBoundary>
@@ -190,7 +197,11 @@ export default function DocumentPreview({
   const pdfShown = shown.status === "pdf" && pages !== undefined;
 
   return (
-    <div className={styles.preview}>
+    <div
+      className={
+        pageThumbnails ? `${styles.preview} ${styles.sized}` : styles.preview
+      }
+    >
       <PreviewToolbar
         zoom={shown.status === "image" || pdfShown ? zoom : undefined}
         onZoomChange={setZoom}
