@@ -37,6 +37,12 @@ e2e/
   plays the identity provider (`support/identityProvider.ts`). C3 is not
   automated: the page opens with an answer chosen, so it can never be continued
   without one.
+- `sign-in.feature` (`@sign-in`): signing in with BC Services Card or Basic
+  BCeID, a page that needs a signed-in citizen, signing out, and a refused
+  sign-in, tagged `@S1`, `@S2` and `@S4` to `@S6`. A citizen without an account
+  who signs in is R15 in the registration feature. Every scenario signs in
+  through the stand-in, so the feature is tagged `@fakes-sign-in` and a live
+  run includes none of them.
 
 Some of the analyst's bus pass scenarios are deliberately not automated, so
 their ids are missing from the features: NA5, NA6, NA14, AC10 and RP6, and the
@@ -74,6 +80,31 @@ Four tags mark what a scenario does:
   in shared components are listed in that file and skipped on their elements
   only. The check fails once such a defect is fixed, so that its entry is
   removed.
+
+## Signing in
+
+The app signs in with its own OpenID Connect client, against the Keycloak
+realm its settings name. A BC Services Card or Basic BCeID sign-in needs a real
+person, so no automated run signs in for real.
+
+In the stubbed run, `support/identityProvider.ts` stands in for the realm, on
+any host. It serves the discovery document. It answers the authorize address
+with a redirect to the app's callback, and the token address with tokens for
+the person the scenario chose (`support/identities.ts`). When the citizen signs
+out, it also answers SiteMinder's log-off. The tokens are unsigned, because the
+app reads the ID token's claims without checking a signature.
+`support/accountApi.ts` answers `/v1/auth/me` as the person who holds the
+tokens. The app's own redirect, callback and session handling therefore run
+unchanged. Every scenario that needs the stand-in to complete or refuse a
+sign-in is tagged `@fakes-sign-in`.
+
+In a live run the `@fakes-sign-in` scenarios are left out, and the real realm
+serves the discovery document. The stand-in records what the app sends to the
+authorize address and cancels that navigation, so the browser stays on the
+MySS page and no sign-in page opens. R3 and R4 check what the app sent: the
+provider hint, an interactive sign-in, and the app's callback as the address
+to return to. Of the account features, a live run therefore runs R1 to R4 and
+the account creation context scenarios that end before sign-in.
 
 ## Running
 
@@ -139,7 +170,9 @@ checks; one that passes on a retry is reported as flaky. The run's artifact,
 environment. It sets `MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the
 environment's webclient route, so no Vite server is started and nothing is
 stubbed: the deployed `config.js`, MyssApi, MyssContent and the Canada Post
-lookup are what the scenarios exercise. It first waits up to five minutes for
+lookup are what the scenarios exercise. No scenario signs in: those that need
+a signed-in citizen are left out, and the account scenarios are stopped before
+the real sign-in page (see Signing in). It first waits up to five minutes for
 the webclient and `/v1/features` to answer 200, and fails with the connection
 detail if one does not. Two workflows use it:
 

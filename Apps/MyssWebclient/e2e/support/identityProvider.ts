@@ -1,12 +1,15 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 import type { Identity, SignInProvider } from "./identities";
+import { isLiveApi } from "./runMode";
 
 // A stand-in for the Keycloak realm the app signs in with. The app's own
 // OpenID Connect client runs unchanged: it reads the discovery document,
 // follows the authorize redirect, and exchanges the code for tokens. The
 // client reads the ID token's claims without checking its signature, so the
-// tokens are unsigned.
+// tokens are unsigned. In a live run the real realm serves the discovery
+// document, and the stand-in only records what the app sends to the authorize
+// address, then cancels that navigation, so no sign-in page opens.
 
 const REALM_PATH = "/auth/realms/standard";
 const DISCOVERY = `**${REALM_PATH}/.well-known/openid-configuration`;
@@ -51,6 +54,11 @@ export function providerHint(provider: SignInProvider, clientId: string): string
   return provider === "bceid" ? "bceidboth" : clientId;
 }
 
+/**
+ * In a live run only `authorizations` and `lastAuthorization()` report
+ * anything: every sign-in is cancelled, a silent one included, and choosing or
+ * refusing a sign-in throws.
+ */
 export class IdentityProviderStub {
   private readonly page: Page;
   private chosen: Identity | null = null;
@@ -91,15 +99,32 @@ export class IdentityProviderStub {
 
   /** Sign-ins from now on succeed as this person. */
   signInAs(identity: Identity): void {
+    this.requireStandIn();
     this.chosen = identity;
   }
 
   /** The next sign-in is refused with an OAuth error code. */
   refuseNextSignIn(error = "access_denied"): void {
+    this.requireStandIn();
     this.refusal = error;
   }
 
+  private requireStandIn(): void {
+    if (isLiveApi()) {
+      throw new Error("A live run cannot sign in: tag the scenario @fakes-sign-in.");
+    }
+  }
+
   async install(): Promise<void> {
+    if (isLiveApi()) {
+      // Cancelled rather than failed, so the browser keeps the MySS page
+      // instead of showing an error page.
+      await this.page.route(AUTHORIZE, (route) => {
+        this.record(route);
+        return route.abort("aborted");
+      });
+      return;
+    }
     await this.page.route(DISCOVERY, (route) => this.discovery(route));
     await this.page.route(AUTHORIZE, (route) => this.authorize(route));
     await this.page.route(TOKEN, (route) => this.token(route));
@@ -152,7 +177,7 @@ export class IdentityProviderStub {
     return null;
   }
 
-  private authorize(route: Route): Promise<void> {
+  private record(route: Route): AuthorizeRequest {
     const params = new URL(route.request().url()).searchParams;
     const request: AuthorizeRequest = {
       clientId: params.get("client_id") ?? "",
@@ -162,6 +187,11 @@ export class IdentityProviderStub {
       prompt: params.get("prompt"),
     };
     this.authorizeRequests.push(request);
+    return request;
+  }
+
+  private authorize(route: Route): Promise<void> {
+    const request = this.record(route);
 
     // A silent sign-in succeeds only for someone who signed in before.
     const identity =
