@@ -51,9 +51,9 @@ function stubApi(answer: { status: number; body: unknown }) {
   });
 }
 
-function ReviewLanding() {
+function AssessmentLanding() {
   const { id } = useParams<{ id: string }>();
-  return <p>Review landing {id}</p>;
+  return <p>Assessment landing {id}</p>;
 }
 
 function renderQueue(myIdir?: string) {
@@ -68,7 +68,10 @@ function renderQueue(myIdir?: string) {
             path={paths.applications}
             element={<ReviewQueue myIdir={myIdir} />}
           />
-          <Route path={paths.application} element={<ReviewLanding />} />
+          <Route
+            path={paths.applicationAssessment}
+            element={<AssessmentLanding />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -108,10 +111,10 @@ test("lists every submitted application with its request number, date and status
 
   await expect
     .element(screen.getByRole("link", { name: "IA-11111111" }))
-    .toHaveAttribute("href", `/applications/${FIRST_ID}`);
+    .toHaveAttribute("href", `/applications/${FIRST_ID}/assessment`);
   await expect
     .element(screen.getByRole("link", { name: "IA-22222222" }))
-    .toHaveAttribute("href", `/applications/${SECOND_ID}`);
+    .toHaveAttribute("href", `/applications/${SECOND_ID}/assessment`);
   // The status pill is the design system's Tag, which renders as a grid cell.
   await expect
     .element(screen.getByRole("gridcell", { name: "Submitted" }))
@@ -153,14 +156,14 @@ test("splits the queue from files under review or decided, naming the assignee",
     .toBeVisible();
 });
 
-test("the request number opens the application", async () => {
+test("the request number opens the application in the assessment workspace", async () => {
   stubApi({ status: 200, body: { payload: queue } });
   const screen = await renderQueue();
 
   await screen.getByRole("link", { name: "IA-11111111" }).click();
 
   await expect
-    .element(screen.getByText(`Review landing ${FIRST_ID}`))
+    .element(screen.getByText(`Assessment landing ${FIRST_ID}`))
     .toBeVisible();
 });
 

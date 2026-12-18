@@ -1,0 +1,9 @@
+.page {
+    width: 100%;
+}
+
+/* App.css limits <main> to 1100px for every page. The workspace sets the
+   section beside a document, so this page alone lifts the limit. */
+:global(main):has(> .page) {
+    max-width: none;
+}

@@ -16,11 +16,7 @@ import {
 } from "react";
 
 import styles from "./DocumentPreview.module.css";
-
-// Bound the memory one page can take, however large it is drawn; the side is
-// the largest canvas browsers allow.
-const MAX_CANVAS_PIXELS = 2 ** 24;
-const MAX_CANVAS_SIDE = 32_767;
+import { pixelRatio } from "./canvasSize";
 
 export interface PageSize {
   width: number;
@@ -44,15 +40,6 @@ interface PdfPageProps {
 
 function hasText(strings: string[]): boolean {
   return strings.some((text) => text.trim() !== "");
-}
-
-function pixelRatio(width: number, height: number): number {
-  return Math.min(
-    window.devicePixelRatio,
-    Math.sqrt(MAX_CANVAS_PIXELS / (width * height)),
-    MAX_CANVAS_SIDE / width,
-    MAX_CANVAS_SIDE / height,
-  );
 }
 
 // One page: a canvas with pdf.js's text layer over it, so that the text can be

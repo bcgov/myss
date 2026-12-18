@@ -1,0 +1,11 @@
+.group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--layout-margin-small);
+}
+
+/* The pressed mark carries a tick as well as the design system's fill, so
+   it is never told apart by colour alone. */
+.tick {
+    margin-right: var(--layout-margin-xsmall);
+}

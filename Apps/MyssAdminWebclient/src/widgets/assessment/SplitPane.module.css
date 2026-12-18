@@ -1,0 +1,93 @@
+.host {
+    display: flex;
+    align-items: stretch;
+    min-height: 0;
+    width: 100%;
+}
+
+.full {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--layout-padding-large);
+}
+
+.first {
+    flex: 0 0 var(--split);
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--layout-padding-large);
+    overflow: auto;
+}
+
+.second {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--layout-padding-large);
+    background: var(--surface-color-background-light-gray);
+    /* The preview stays in view, toolbar and page, while the worker reads down
+     a long section; the page scrolls the section, the preview scrolls
+     itself. One window high at most, so a short section is not stretched
+     beyond that. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow: auto;
+}
+
+/* Above the sticky preview, which would otherwise cover the handle. */
+.divider {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: var(--layout-margin-medium);
+    border-left: var(--layout-border-width-small) solid
+        var(--surface-color-border-medium);
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.divider:focus-visible {
+    outline: var(--layout-border-width-medium) solid
+        var(--surface-color-border-active);
+}
+
+.grip {
+    position: relative;
+    margin-top: var(--layout-margin-medium);
+    padding: var(--layout-padding-hair);
+    border: var(--layout-border-width-small) solid
+        var(--surface-color-border-dark);
+    border-radius: 50%;
+    background: var(--surface-color-background-white);
+    font-size: var(--typography-font-size-small-body);
+    line-height: 1;
+}
+
+/* On a narrow screen the preview goes under the section, full width, and
+   the divider is not needed. */
+@media (max-width: 991px) {
+    .host {
+        flex-direction: column;
+    }
+
+    .first {
+        flex-basis: auto;
+    }
+
+    .divider {
+        display: none;
+    }
+
+    /* Stacked, the preview is unbounded and scrolls with the page. */
+    .second {
+        position: static;
+        align-self: stretch;
+        height: auto;
+        overflow: visible;
+    }
+}

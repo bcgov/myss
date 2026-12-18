@@ -20,7 +20,8 @@ to the package.
 - **What is here:** `/config` (`resolveRuntimeConfig`, including
   `legacyMyssUrl`), `/auth`, `/api` (form specs and errors, form messages,
   applications, rates), `/components` (`AuthCallbackPage`, `StatusPill`,
-  `AnnouncementBanner`, `DocumentPreview`, `DraftApplicationForm`,
+  `AnnouncementBanner`, `DocumentPreview`, `DocumentThumbnail`,
+  `DraftApplicationForm`,
   `MessageText`, `messageShowsPlaceholder`, `SubmissionErrors`,
   `useClientValidation`) and `/testing/pdfFiles` (PDFs built in code, for
   browser tests). `@formio/react` and `pdfjs-dist` are peer dependencies, like
@@ -36,7 +37,19 @@ to the package.
   now; the citizen app is planned. An app that shows PDFs adds `pdfjsAssets()`
   (`pdfjsAssets.ts`, imported by path from its `vite.config.ts`), which serves
   pdf.js's decoders, fonts, character maps and colour profiles under
-  `/pdfjs/`.
+  `/pdfjs/`. With `pageThumbnails`, a PDF of more than one page also gets a
+  strip of page thumbnails (`PageThumbnails.tsx`): one tab stop moved by the
+  arrow keys, Home and End, the current page marked by `aria-current` and a
+  thick border, drawn only near the strip's view, and moved above the pages
+  when the preview is under 480px wide. A thumbnail that fails stays blank and
+  does not fail the preview. The preview fills its container's height.
+- **`DocumentThumbnail`** is a small, `aria-hidden` picture of a document (a
+  PDF's first page, or the image) for a caller's labelled button. It loads
+  once, when near the view, with the same type and size checks as the
+  preview, and shows "No preview" for anything else. A PDF's workers are
+  closed as soon as its first page is drawn. Thumbnails are drawn by
+  `PageCanvas.tsx` (no text layer), within the canvas limits in
+  `canvasSize.ts` that `PdfPage` also uses.
 - **Its pdf.js settings are security controls; do not relax them.** A
   document is opened from its bytes, never from an address
   (`pdfOptions.ts`); XFA forms are off; images are bounded by

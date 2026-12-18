@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import styles from "./DocumentPreview.module.css";
+import PageThumbnails from "./PageThumbnails";
 import PdfPage, { type PageSize } from "./PdfPage";
 import { openPdf } from "./pdfWorker";
 
@@ -34,6 +35,8 @@ interface PdfPreviewProps {
   /** Called when a page that has been drawn has no text. */
   onNoText: () => void;
   onError: (failure: PdfFailure) => void;
+  /** Shows a strip of page thumbnails when the document has more than one page. */
+  thumbnails?: boolean;
   ref?: Ref<PdfPreviewHandle>;
 }
 
@@ -59,10 +62,12 @@ export default function PdfPreview({
   onPageChange,
   onNoText,
   onError,
+  thumbnails = false,
   ref,
 }: Readonly<PdfPreviewProps>) {
   const [opened, setOpened] = useState<Opened>();
   const [available, setAvailable] = useState(0);
+  const [current, setCurrent] = useState(1);
   const [visible, setVisible] = useState<ReadonlySet<number>>(new Set());
   const viewportRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -73,6 +78,7 @@ export default function PdfPreview({
   function reportPage(page: number, pageCount: number) {
     if (page === shownPage.current) return;
     shownPage.current = page;
+    setCurrent(page);
     onPageChange(page, pageCount);
   }
 
@@ -201,18 +207,18 @@ export default function PdfPreview({
     reportPage(pageMostInView(pageCount), pageCount);
   }
 
-  useImperativeHandle(ref, () => ({
-    showPage(page) {
-      const view = viewportRef.current;
-      if (!opened || !view) return;
-      const target = Math.min(Math.max(page, 1), opened.doc.numPages);
-      // Set here, not left to the scroll event: a document that fits in the
-      // view does not scroll, and a zoom may come before the event does.
-      anchor.current = { page: target, fraction: 0 };
-      reportPage(target, opened.doc.numPages);
-      view.scrollTop = pageTop(target);
-    },
-  }));
+  function showPage(page: number) {
+    const view = viewportRef.current;
+    if (!opened || !view) return;
+    const target = Math.min(Math.max(page, 1), opened.doc.numPages);
+    // Set here, not left to the scroll event: a document that fits in the
+    // view does not scroll, and a zoom may come before the event does.
+    anchor.current = { page: target, fraction: 0 };
+    reportPage(target, opened.doc.numPages);
+    view.scrollTop = pageTop(target);
+  }
+
+  useImperativeHandle(ref, () => ({ showPage }));
 
   // One function for every page, so a memoised page is not redrawn for a new one.
   const registerPage = useCallback((element: HTMLDivElement | null) => {
@@ -226,7 +232,7 @@ export default function PdfPreview({
 
   const failPage = useCallback(() => onError("failed"), [onError]);
 
-  return (
+  const viewport = (
     <div
       ref={viewportRef}
       className={styles.viewport}
@@ -257,6 +263,24 @@ export default function PdfPreview({
       ) : (
         <output className={styles.message}>Loading preview…</output>
       )}
+    </div>
+  );
+
+  if (!thumbnails) return viewport;
+  // Always wrapped when asked for, so the scroll region is not remounted
+  // once the document opens.
+  return (
+    <div className={styles.pdfLayout}>
+      {opened && opened.doc.numPages > 1 && (
+        <PageThumbnails
+          doc={opened.doc}
+          pageCount={opened.doc.numPages}
+          estimate={opened.firstPage}
+          current={current}
+          onSelect={showPage}
+        />
+      )}
+      {viewport}
     </div>
   );
 }

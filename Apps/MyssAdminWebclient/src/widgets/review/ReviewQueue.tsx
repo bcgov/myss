@@ -7,13 +7,13 @@ import {
   useReviewQueue,
   type ReviewApplicationSummaryPayload,
 } from "@/hooks/useReview";
-import { applicationPath } from "@/routes/paths";
+import { applicationAssessmentPath } from "@/routes/paths";
 
 // The worker's list, newest submission first: the queue (Submitted,
 // Re-submitted, and Returned files waiting on the applicant), the files
 // assigned to the signed-in worker, and every other submitted file — with
 // another worker, escalated or decided. The
-// request number is the way in; the status column says where each file is
+// request number is the way in, to the assessment workspace; the status column says where each file is
 // and, while it is under review, who has it.
 
 /** Who has the file: "You", another worker's IDIR, or "Unassigned". */
@@ -54,7 +54,7 @@ function ApplicationsTable({
         {applications.map((application) => (
           <tr key={application.id}>
             <td>
-              <Link to={applicationPath(application.id)}>
+              <Link to={applicationAssessmentPath(application.id)}>
                 {application.referenceNumber}
               </Link>
             </td>

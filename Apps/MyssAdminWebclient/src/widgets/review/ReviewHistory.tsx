@@ -1,27 +1,10 @@
 import styles from "./ReviewHistory.module.css";
 
-import type {
-  ReviewHistoryCode,
-  ReviewHistoryEntryPayload,
-} from "@/hooks/useReview";
+import type { ReviewHistoryEntryPayload } from "@/hooks/useReview";
+import { HISTORY_LABELS } from "@/lib/reviewHistory";
 
 // What happened to a file, oldest first: each submit, pick-up, decision and
 // promotion outcome, who did it and when. Notes are listed separately.
-
-/** Display text for each history code. Interim, like the status labels. */
-const HISTORY_LABELS: Record<ReviewHistoryCode, string> = {
-  SUBMIT: "Submitted",
-  RESUBMIT: "Re-submitted",
-  PICK_UP: "Picked up for review",
-  RELEASE: "Released to the queue",
-  REQUEST_MORE_INFO: "More information requested",
-  ESCALATE: "Escalated",
-  ACCEPT: "Accepted",
-  DENY: "Denied",
-  WITHDRAW: "Withdrawn",
-  PROMOTED: "Promoted",
-  PROMOTION_FAILED: "Promotion failed",
-};
 
 function actorLabel(entry: ReviewHistoryEntryPayload): string {
   if (entry.actorKind === "WORKER") return entry.idir ?? "Worker";
