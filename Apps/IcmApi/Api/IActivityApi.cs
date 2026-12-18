@@ -8,7 +8,7 @@ namespace Icm.Api
     /// <summary>
     /// The ICM (Siebel) activity APIs: <c>data/Activities/Activities</c> and
     /// <c>data/ActivityPlan/ActivityPlan</c>, as described by
-    /// <c>docs/integration/Activities_OpenApi.json</c> and <c>ActivityPlan_OpenApi.json</c>,
+    /// <c>docs/integration/sit2/Activities_OpenApi.json</c> and <c>ActivityPlan_OpenApi.json</c>,
     /// plus both as a service request's child collections.
     /// </summary>
     /// <remarks>
@@ -16,13 +16,15 @@ namespace Icm.Api
     /// <b>Internal</b>, on the terms <see cref="IServiceRequestApi"/> sets out. Activities
     /// are read on either path and created on the standalone one — a PUT keyed by
     /// <c>"Id": "NULL"</c>, the shape ICM's REST API guidance prescribes ("GET-PUT-POST
-    /// Activities", ADO 8646; MEASURED SIT2 2026-09-29). Plans are read only: the
-    /// write-side <c>Template</c> picklist refuses the bus pass template
-    /// (<c>SBL-EAI-04401</c>, MEASURED), so no plan write is declared.
+    /// Activities", ADO 8646; MEASURED SIT2 2026-09-29). Plans are read on either path and
+    /// created only on the service request's <c>ActivityPlan</c> child, with the same
+    /// placeholder key: the standalone path's <c>Template</c> picklist refuses the bus pass
+    /// template (<c>SBL-EAI-04401</c>, MEASURED 2026-09-29), while the child path takes it
+    /// (MEASURED SIT1 2026-12-17).
     /// </para>
     /// <para>
-    /// No update by key and no delete: an activity is a worker's record, and MySS has no
-    /// business rewriting one.
+    /// No update by key and no delete: an activity or a plan is a worker's record once it
+    /// exists, and MySS has no business rewriting one.
     /// </para>
     /// </remarks>
     [Headers("Accept: application/json")]
@@ -112,6 +114,25 @@ namespace Icm.Api
             [Header(IServiceRequestApi.TrustedUserNameHeader)] string? trustedUserName,
             [AliasAs("servicerequest_key")] string serviceRequestKey,
             [Query] SiebelListQuery query,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Applies an activity plan to a service request: a <b>PUT</b> on its
+        /// <c>ActivityPlan</c> child, keyed by the placeholder <c>Id</c>. ICM creates the
+        /// plan's first step and runs any system steps before it answers.
+        /// </summary>
+        /// <param name="bearerToken">The caller's access token.</param>
+        /// <param name="trustedUserName">The ICM user the call acts as, or null to send no header.</param>
+        /// <param name="serviceRequestKey">The Siebel row id of the service request.</param>
+        /// <param name="plan">The plan to create. Unset properties are omitted from the body.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns><c>200</c> with the service request and the new plan's id.</returns>
+        [Put("/data/ServiceRequest/ServiceRequest/{servicerequest_key}/ActivityPlan/")]
+        Task<IApiResponse<SiebelActivityPlanCreateResponse>> CreatePlanForServiceRequestAsync(
+            [Authorize("Bearer")] string bearerToken,
+            [Header(IServiceRequestApi.TrustedUserNameHeader)] string? trustedUserName,
+            [AliasAs("servicerequest_key")] string serviceRequestKey,
+            [Body] SiebelActivityPlan plan,
             CancellationToken cancellationToken = default);
     }
 }

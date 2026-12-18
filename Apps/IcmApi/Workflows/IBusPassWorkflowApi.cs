@@ -8,7 +8,7 @@ namespace Icm.Api.Workflows
     /// <summary>
     /// The ICM (Siebel) bus pass workflow:
     /// <c>workflow/ICM Receive Bus Pass Online Request Wrapper WF</c>, as described by
-    /// <c>docs/integration/BusPassWorkflow_OpenApi.json</c>.
+    /// <c>docs/integration/sit1/BusPassWorkflow_OpenApi.json</c>.
     /// </summary>
     /// <remarks>
     /// <para>

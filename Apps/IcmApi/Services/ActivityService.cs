@@ -78,6 +78,13 @@ namespace Icm.Api.Services
                 await TokenAsync(cancellationToken).ConfigureAwait(false), serviceRequestKey, options, cancellationToken).ConfigureAwait(false);
         }
 
+        /// <inheritdoc/>
+        public async Task<ActivityPlan> CreatePlanAsync(ActivityPlanInput input, CancellationToken cancellationToken = default)
+        {
+            ActivityMapper.Validate(input);
+            return await _repository.CreatePlanAsync(await TokenAsync(cancellationToken).ConfigureAwait(false), input, cancellationToken).ConfigureAwait(false);
+        }
+
         private Task<string> TokenAsync(CancellationToken cancellationToken) => _tokenService.GetTokenAsync(_credentials, cancellationToken);
     }
 }

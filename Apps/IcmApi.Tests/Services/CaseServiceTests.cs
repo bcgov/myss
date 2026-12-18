@@ -17,32 +17,24 @@ namespace Icm.Api.Tests.Services
             ClientSecret = "s3cr3t",
         };
 
-        private static readonly CaseQuery Query = new() { CaseNumber = "1-11077140770" };
-
         [Fact]
-        public async Task EveryReadPassesTheTokenAndItsArgumentsThrough()
+        public async Task ASearchPassesTheTokenAndTheQueryThrough()
         {
             FakeTokenRepository endpoint = new();
             using OAuthTokenService tokenService = new(endpoint);
-            CaseReadOptions options = new() { ViewMode = "Group" };
+            CaseContactQuery query = new() { ContactId = "1-4O7WG8K" };
             RecordingCaseRepository repository = new()
             {
-                SearchResult = new CasePage { Items = [new Case { Id = "1-5371KIQ" }] },
-                GetResult = new Case { Id = "1-5371KIQ" },
-                ContactsResult = [new CaseContact { Id = "1-532MU4J" }],
+                SearchResult = [new CaseContact { Id = "1-4O88XAJ", Case = new Case { Id = "1-4O88X92" } }],
             };
             CaseService service = new(repository, tokenService, Credentials);
 
-            Assert.Equal("1-5371KIQ", Assert.Single((await service.SearchAsync(Query)).Items).Id);
-            Assert.Equal("1-5371KIQ", (await service.GetAsync("1-5371KIQ", options))!.Id);
-            Assert.Equal("1-532MU4J", Assert.Single(await service.GetContactsAsync("1-5371KIQ", options)).Id);
+            CaseContact row = Assert.Single(await service.SearchAsync(query));
+            Assert.Equal("1-4O88X92", row.Case!.Id);
 
-            Assert.Equal(3, repository.Calls.Count);
-            Assert.All(repository.Calls, call => Assert.Equal("token-1", call.Token));
-            Assert.Same(Query, repository.Calls[0].Argument);
-            Assert.Equal("1-5371KIQ", repository.Calls[1].Argument);
-            Assert.Same(options, repository.Calls[1].Options);
-            Assert.Same(options, repository.Calls[2].Options);
+            (string token, CaseContactQuery sent) = Assert.Single(repository.Calls);
+            Assert.Equal("token-1", token);
+            Assert.Same(query, sent);
             Assert.Equal(1, endpoint.CallCount);
         }
 
@@ -58,12 +50,12 @@ namespace Icm.Api.Tests.Services
             CaseService service = new(repository, tokenService, Credentials);
 
             await Assert.ThrowsAsync<ArgumentNullException>(() => service.SearchAsync(null!));
-            await Assert.ThrowsAsync<ArgumentException>(() => service.SearchAsync(new CaseQuery()));
-            await Assert.ThrowsAsync<ArgumentException>(() => service.SearchAsync(new CaseQuery { CaseNumber = " " }));
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SearchAsync(new CaseContactQuery()));
             await Assert.ThrowsAsync<ArgumentException>(
-                () => service.SearchAsync(new CaseQuery { CaseNumber = "x\" OR [Status] LIKE \"*" }));
-            await Assert.ThrowsAsync<ArgumentException>(() => service.GetAsync(" "));
-            await Assert.ThrowsAsync<ArgumentException>(() => service.GetContactsAsync(string.Empty));
+                () => service.SearchAsync(new CaseContactQuery { Relationship = "Key player" }));
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SearchAsync(new CaseContactQuery { CaseId = " " }));
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => service.SearchAsync(new CaseContactQuery { ContactId = "x\" OR [Type] LIKE \"*" }));
 
             Assert.Equal(0, endpoint.CallCount);
             Assert.Empty(repository.Calls);

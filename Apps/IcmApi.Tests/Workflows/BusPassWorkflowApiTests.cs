@@ -10,7 +10,7 @@ namespace Icm.Api.Tests.Workflows
 
     /// <summary>
     /// Checks the requests <see cref="IBusPassWorkflowApi"/> actually puts on the wire
-    /// against <c>docs/integration/BusPassWorkflow_OpenApi.json</c>. The path here is the
+    /// against <c>docs/integration/sit1/BusPassWorkflow_OpenApi.json</c>. The path here is the
     /// novel part — a workflow's display name, spaces and all — so most of these are about
     /// the URL surviving intact.
     /// </summary>

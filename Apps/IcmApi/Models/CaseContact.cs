@@ -2,134 +2,84 @@ namespace Icm.Api.Models
 {
     using System;
     using System.Collections.Generic;
-    using System.Diagnostics.CodeAnalysis;
     using System.Text.Json;
 
-    /// <summary>A person on an ICM case, with their relationship to it.</summary>
+    /// <summary>
+    /// One person's membership of one ICM case — a row of <c>ICM Case Contact</c> — with the
+    /// case itself attached.
+    /// </summary>
     /// <remarks>
     /// <para>
-    /// Read from the case's <c>Contact</c> child collection, which is the only REST surface
-    /// found so far that says who is on a case and how — and the only one carrying a
-    /// <see cref="BceidUserName"/> (MEASURED on SIT2 on 2026-09-24). Its <see cref="Id"/>
-    /// is the same row id the contact search returns, so the two can be joined.
+    /// This is how MySS gets from a person to their case. It works for <b>every</b> member,
+    /// not only the key player: search by <see cref="CaseContactQuery.ContactId"/> to find
+    /// a person's cases (a spouse finds the household's case — MEASURED on SIT1 on
+    /// 2026-12-17), or by <see cref="CaseContactQuery.CaseId"/> to list a household.
     /// </para>
     /// <para>
-    /// All personal information, SIN and PHN included: keep a <see cref="CaseContact"/> out
-    /// of logs and of any cache not designed to hold it. Read-only: every property is
-    /// <c>init</c>.
+    /// Personal information (birth date): keep it out of logs. Read-only: every property
+    /// is <c>init</c>.
     /// </para>
     /// </remarks>
     public class CaseContact
     {
-        /// <summary>Gets <c>Id</c>. The contact's row id — the same <c>Id</c> <c>ICMContact</c> and a case's <c>Key Player Id</c> use (MEASURED 2026-09-24).</summary>
+        /// <summary>Gets <c>Id</c>. The membership row's id — not the contact's, not the case's.</summary>
         public string? Id { get; init; }
 
-        /// <summary>Gets <c>Relationship</c>. The person's relationship to the case, e.g. <c>Key player</c>.</summary>
+        /// <summary>Gets <c>Case Id</c>. The case's row id.</summary>
+        public string? CaseId { get; init; }
+
+        /// <summary>Gets <c>Contact Id</c>. The person's row id — the <see cref="Contact.Id"/> a contact search returns.</summary>
+        public string? ContactId { get; init; }
+
+        /// <summary>Gets <c>Type</c>. The person's relationship to the case, e.g. <c>Key player</c>, <c>Spouse</c>, <c>Son</c>.</summary>
         public string? Relationship { get; init; }
 
-        /// <summary>Gets <c>Primary</c>. Whether this is the case's primary contact.</summary>
-        public bool? IsPrimary { get; init; }
+        /// <summary>Gets <c>Status</c>. <c>Open</c> when seen.</summary>
+        public string? Status { get; init; }
 
-        /// <summary>Gets <c>Start Date</c>, a zone-less date and time exactly as written. When the person joined the case; zone-less as sent.</summary>
+        /// <summary>Gets <c>Case Type</c>. The case's program, e.g. <c>Employment and Assistance</c>.</summary>
+        public string? CaseType { get; init; }
+
+        /// <summary>Gets <c>Case Con Start Dt</c>, a zone-less date and time exactly as written. When the person joined the case.</summary>
         public DateTime? StartDate { get; init; }
 
-        /// <summary>Gets <c>First Name</c>.</summary>
-        public string? FirstName { get; init; }
+        /// <summary>
+        /// Gets <c>Case Con End Dt</c>, a zone-less date and time exactly as written. When the
+        /// person left the case; null while they are on it. A row with an end date is a
+        /// former member, still returned by ICM.
+        /// </summary>
+        public DateTime? EndDate { get; init; }
 
-        /// <summary>Gets <c>Last Name</c>.</summary>
-        public string? LastName { get; init; }
-
-        /// <summary>Gets <c>Given Names</c>.</summary>
-        public string? GivenNames { get; init; }
-
-        /// <summary>Gets <c>AKA First Name</c>.</summary>
-        public string? AkaFirstName { get; init; }
-
-        /// <summary>Gets <c>AKA Last Name</c>.</summary>
-        public string? AkaLastName { get; init; }
-
-        /// <summary>Gets <c>Date of Birth</c>, a date with no time and no zone, read exactly as written.</summary>
+        /// <summary>Gets <c>Birth Date</c>, read exactly as written.</summary>
         public DateOnly? BirthDate { get; init; }
 
-        /// <summary>Gets <c>Age</c>. ICM's calculated age, kept as text.</summary>
-        public string? Age { get; init; }
-
-        /// <summary>Gets <c>Gender</c>. As ICM's own text, e.g. <c>Woman/Girl</c>.</summary>
-        public string? Gender { get; init; }
-
-        /// <summary>Gets <c>SIN</c>. Nine digits, no formatting. Sensitive: never log it.</summary>
-        public string? Sin { get; init; }
-
-        /// <summary>Gets <c>PHN</c>. Ten digits when seen. Sensitive: never log it.</summary>
-        public string? Phn { get; init; }
-
-        /// <summary>Gets <c>Person ID ICM</c>. The person number ICM's screens show.</summary>
-        public string? PersonId { get; init; }
-
-        /// <summary>Gets <c>Person ID MIS</c>. The legacy MIS person id — the same value as <c>ICMContact</c>'s <c>Integration Id</c>.</summary>
-        public string? MisPersonId { get; init; }
-
-        /// <summary>Gets <c>BCeID User Name</c>. The BCeID user name on file. The only place a BCeID has been found in ICM's REST surface (MEASURED 2026-09-24); <c>ICMContact</c> has no such field.</summary>
-        public string? BceidUserName { get; init; }
-
-        /// <summary>Gets <c>Home Phone</c>.</summary>
-        public string? HomePhone { get; init; }
-
-        /// <summary>Gets <c>Street Address</c>. <c>NFA</c> (no fixed address) when seen.</summary>
-        public string? StreetAddress { get; init; }
-
-        /// <summary>Gets <c>City</c>.</summary>
-        public string? City { get; init; }
-
-        /// <summary>Gets <c>Country</c>.</summary>
-        public string? Country { get; init; }
-
-        /// <summary>Gets <c>Primary Address</c>. The address as one line.</summary>
-        public string? PrimaryAddress { get; init; }
-
-        /// <summary>Gets <c>Citizen</c>. ICM's own text, e.g. <c>Yes</c>.</summary>
-        public string? Citizen { get; init; }
-
-        /// <summary>Gets <c>Indigenous</c>. ICM's own text, e.g. <c>TBD</c>.</summary>
-        public string? Indigenous { get; init; }
-
-        /// <summary>Gets <c>Subject</c>. Whether the person is the subject of the case.</summary>
-        public bool? IsSubject { get; init; }
-
-        /// <summary>Gets <c>Subject Child</c>.</summary>
-        public bool? IsSubjectChild { get; init; }
-
-        /// <summary>Gets <c>Parent_Caregiver</c>.</summary>
-        public bool? IsParentOrCaregiver { get; init; }
-
-        /// <summary>Gets <c>Deceased</c>.</summary>
-        public bool? IsDeceased { get; init; }
-
-        /// <summary>Gets <c>Potential Duplicate</c>. ICM's own note that the person may exist twice.</summary>
-        public bool? IsPotentialDuplicate { get; init; }
-
-        /// <summary>Gets <c>Integration State</c>. E.g. <c>Synced</c>.</summary>
-        public string? IntegrationState { get; init; }
-
-        /// <summary>Gets <c>Created Date</c>, a zone-less date and time exactly as written. When the contact record was created; zone-less as sent.</summary>
-        public DateTime? CreatedDate { get; init; }
-
-        /// <summary>Gets <c>Updated Date</c>, a zone-less date and time exactly as written. When it was last updated; zone-less as sent.</summary>
-        public DateTime? UpdatedDate { get; init; }
+        /// <summary>Gets <c>ICM Access Revoked Flag</c>: whether the person's self-serve access to this case is revoked.</summary>
+        public bool? IsAccessRevoked { get; init; }
 
         /// <summary>
-        /// Gets anything ICM sent that is not modelled above, as raw JSON. Expected to be
-        /// empty, since the request names its fields — so anything here means ICM's naming
-        /// moved.
+        /// Gets <c>ICM EA Flag</c>. Meaning not yet confirmed by ICM — the expected home of
+        /// the EA portal access flag. Not "is on an EA case": it is <c>N</c> for the key
+        /// player of an open Employment and Assistance case (MEASURED on SIT1 on 2026-12-17).
+        /// </summary>
+        public bool? EaFlag { get; init; }
+
+        /// <summary>
+        /// Gets <c>ICM EPBC Flag</c>. Meaning not yet confirmed by ICM; <c>Y</c> on a WorkBC
+        /// Self-Serve Online case when seen.
+        /// </summary>
+        public bool? EpbcFlag { get; init; }
+
+        /// <summary>Gets the case this row belongs to (<c>HLS Case</c>), or null when ICM sent none.</summary>
+        public Case? Case { get; init; }
+
+        /// <summary>
+        /// Gets anything ICM sent that is not modelled above, as raw JSON. A field ICM adds
+        /// to the component lands here first.
         /// </summary>
         public IReadOnlyDictionary<string, JsonElement> AdditionalFields { get; init; } =
             new Dictionary<string, JsonElement>();
 
-        /// <summary>
-        /// Gets the values that arrived in a shape the client could not read — a date in a
-        /// new format, a flag that is neither <c>Y</c> nor <c>N</c> — keyed by ICM field
-        /// name, with the raw text. Never silently dropped.
-        /// </summary>
+        /// <summary>Gets the values that arrived in a shape the client could not read, with the raw text.</summary>
         public IReadOnlyDictionary<string, string> UnparsedValues { get; init; } =
             new Dictionary<string, string>();
     }

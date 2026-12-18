@@ -52,6 +52,15 @@ namespace Icm.Api.Host.Configuration
                     + "or appsettings.local.json. Deployed: set Icm_Icm__BaseUrl and Icm_Icm__Auth__Realm (or Icm_Icm__Auth__TokenUrl).");
             }
 
+            // Checked here so a malformed name stops the host at startup rather than
+            // failing the first submission; the client gets a fresh handler per pipeline.
+            (string Name, string? Version)? workspace = null;
+            if (!string.IsNullOrWhiteSpace(icm.Workspace))
+            {
+                using IcmWorkspaceHandler check = new(icm.Workspace, icm.WorkspaceVersion);
+                workspace = (check.Workspace, check.Version);
+            }
+
             if (!icm.Auth.HasCredentials)
             {
                 // Booting without the secret is allowed so tests and a first local run
@@ -62,8 +71,9 @@ namespace Icm.Api.Host.Configuration
             }
 
             logger.LogInformation(
-                "ICM client configured. BaseUrl: {BaseUrl}, TokenUrl: {TokenUrl}, TrustedUserName set: {TrustedUserNameSet}, Timeout: {TimeoutSeconds}s, token timeout: {TokenTimeoutSeconds}s",
+                "ICM client configured. BaseUrl: {BaseUrl}, Workspace: {Workspace}, TokenUrl: {TokenUrl}, TrustedUserName set: {TrustedUserNameSet}, Timeout: {TimeoutSeconds}s, token timeout: {TokenTimeoutSeconds}s",
                 icm.BaseUrl,
+                workspace is { } named ? $"{named.Name} (version {named.Version ?? "ICM's choice"})" : "(none)",
                 icm.Auth.ResolveTokenUrl(),
                 !string.IsNullOrWhiteSpace(icm.TrustedUserName),
                 icm.TimeoutSeconds,
@@ -73,13 +83,19 @@ namespace Icm.Api.Host.Configuration
             services.TryAddSingleton<ICorrelationIdAccessor, CorrelationIdAccessor>();
             services.AddTransient<CorrelationIdForwardingHandler>();
 
-            services
+            IHttpClientBuilder icmClient = services
                 .AddHttpClient(IcmHttpClientName, client =>
                 {
                     client.BaseAddress = icm.BaseUrl;
                     client.Timeout = TimeSpan.FromSeconds(icm.TimeoutSeconds);
                 })
                 .AddHttpMessageHandler<CorrelationIdForwardingHandler>();
+
+            // The ICM client only: the token endpoint is not Siebel and has no workspaces.
+            if (workspace is { } target)
+            {
+                icmClient.AddHttpMessageHandler(() => new IcmWorkspaceHandler(target.Name, target.Version));
+            }
 
             // Its own, shorter budget: on a cold cache the token call precedes the
             // ICM call, and the two together must finish inside MyssApi's attempt.

@@ -9,8 +9,8 @@ namespace Icm.Api.Services
     /// <remarks>
     /// <b>The thing to inject.</b> Reads the activities and plans on a service request (what
     /// the bus pass workflow's activity plan produces), searches either, and creates an
-    /// activity profiled to a service request, case, incident or memo. Plans cannot be
-    /// created through the REST API as it stands.
+    /// activity profiled to a service request, case, incident or memo, or applies an
+    /// activity plan to a service request.
     /// </remarks>
     public interface IActivityService
     {
@@ -55,5 +55,19 @@ namespace Icm.Api.Services
         /// <returns>Every plan on the request; empty when there are none the caller can see.</returns>
         Task<IReadOnlyList<ActivityPlan>> GetPlansForServiceRequestAsync(
             string serviceRequestKey, ActivityReadOptions? options = null, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Applies an activity plan to a service request, as the bus pass workflow does for
+        /// the SRs it files. ICM creates the plan's first step and runs any system steps
+        /// before it answers.
+        /// </summary>
+        /// <param name="input">The service request and the template to apply.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>
+        /// The plan as sent, with the row id ICM allocated; read it back with
+        /// <see cref="GetPlansForServiceRequestAsync"/> for the fields ICM fills in.
+        /// </returns>
+        /// <exception cref="System.ArgumentException">The service request or the template is missing.</exception>
+        Task<ActivityPlan> CreatePlanAsync(ActivityPlanInput input, CancellationToken cancellationToken = default);
     }
 }

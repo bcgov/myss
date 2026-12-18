@@ -12,7 +12,7 @@ namespace Icm.Api.Contracts
     /// <para>
     /// <b>Names are from real responses.</b> MEASURED against SIT1 on 2026-09-17 over
     /// records carrying a BCSC DID: unlike the service request, the live names match
-    /// <c>docs/integration/Contact_OpenApi.json</c> nearly throughout. The two exceptions
+    /// <c>docs/integration/sit1/Contact_OpenApi.json</c> nearly throughout. The two exceptions
     /// are <c>Id</c>, which ICM sends and the document does not declare, and
     /// <c>Primary Email</c>, which the document calls <c>Email Address</c>.
     /// </para>
@@ -46,6 +46,14 @@ namespace Icm.Api.Contracts
         /// <summary>Gets or sets <c>ICM BCSC DID</c> (max 255; 44 characters of base64 when seen).</summary>
         [JsonPropertyName("ICM BCSC DID")]
         public string? IcmBcscDid { get; set; }
+
+        /// <summary>
+        /// Gets or sets <c>GUID</c> (max 255; 32 upper-case hex digits when seen), the BCeID
+        /// GUID. In SIT1 (<c>docs/integration/sit1/Contact_OpenApi.json</c>, MEASURED
+        /// 2026-12-14); not in SIT2 as of that date.
+        /// </summary>
+        [JsonPropertyName("GUID")]
+        public string? Guid { get; set; }
 
         /// <summary>Gets or sets <c>SIN</c> (max 20; nine unformatted digits when seen).</summary>
         [JsonPropertyName("SIN")]

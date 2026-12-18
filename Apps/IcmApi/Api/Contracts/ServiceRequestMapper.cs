@@ -49,6 +49,8 @@ namespace Icm.Api.Contracts
                 CallerName = siebel.CallerName,
                 CallerPhone = siebel.CallerPhone,
                 CaseLocalOffice = siebel.CaseLocalOffice,
+                CaseId = siebel.CaseId,
+                CpOutcome = siebel.CpOutcome,
                 CellPhone = siebel.CellPhone,
                 ClosedDate = parsedClosedDate,
                 CommMethod = siebel.CommMethod,

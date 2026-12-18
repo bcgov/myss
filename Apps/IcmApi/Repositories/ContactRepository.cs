@@ -23,6 +23,7 @@ namespace Icm.Api.Repositories
     {
         private readonly IContactApi _api;
         private readonly string? _trustedUserName;
+        private readonly bool _includeBceidGuid;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ContactRepository"/> class.
@@ -36,8 +37,14 @@ namespace Icm.Api.Repositories
         /// The ICM user every call through this repository acts as, sent as
         /// <c>X-ICM-TrustedUserName</c>. Null sends no header.
         /// </param>
-        public ContactRepository(HttpClient httpClient, string? trustedUserName = null)
-            : this(RestService.For<IContactApi>(httpClient, IcmRefitSettings.Create()), trustedUserName)
+        /// <param name="includeBceidGuid">
+        /// Whether the target ICM's contact has the <c>GUID</c> field (SIT1 does; SIT2 did
+        /// not on 2026-12-17). False leaves it out of every search, so searches work there:
+        /// <see cref="Contact.BceidGuid"/> is then always null, and a
+        /// <see cref="ContactQuery.BceidGuid"/> criterion is refused before anything is sent.
+        /// </param>
+        public ContactRepository(HttpClient httpClient, string? trustedUserName = null, bool includeBceidGuid = true)
+            : this(RestService.For<IContactApi>(httpClient, IcmRefitSettings.Create()), trustedUserName, includeBceidGuid)
         {
         }
 
@@ -47,10 +54,12 @@ namespace Icm.Api.Repositories
         /// </summary>
         /// <param name="api">The transport.</param>
         /// <param name="trustedUserName">The ICM user calls act as.</param>
-        internal ContactRepository(IContactApi api, string? trustedUserName = null)
+        /// <param name="includeBceidGuid">Whether the target ICM's contact has the <c>GUID</c> field.</param>
+        internal ContactRepository(IContactApi api, string? trustedUserName = null, bool includeBceidGuid = true)
         {
             _api = api;
             _trustedUserName = trustedUserName;
+            _includeBceidGuid = includeBceidGuid;
         }
 
         /// <inheritdoc/>
@@ -60,7 +69,7 @@ namespace Icm.Api.Repositories
             CancellationToken cancellationToken = default)
         {
             // Built before the call so a refused query never reaches the network.
-            SiebelListQuery siebelQuery = ContactMapper.ToSiebel(query);
+            SiebelListQuery siebelQuery = ContactMapper.ToSiebel(query, _includeBceidGuid);
 
             using IApiResponse<SiebelContactListResponse> response = await _api
                 .SearchAsync(bearerToken, _trustedUserName, siebelQuery, cancellationToken)

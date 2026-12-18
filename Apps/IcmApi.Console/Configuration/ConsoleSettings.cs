@@ -1,6 +1,7 @@
 namespace Icm.Api.ConsoleApp.Configuration
 {
     using System.Diagnostics.CodeAnalysis;
+    using Icm.Api.Repositories;
 
     /// <summary>Everything appsettings.json supplies.</summary>
     public class ConsoleSettings
@@ -121,6 +122,18 @@ namespace Icm.Api.ConsoleApp.Configuration
             if (Icm.TimeoutSeconds <= 0)
             {
                 found.Add("Icm:TimeoutSeconds must be greater than zero.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(Icm.Workspace))
+            {
+                try
+                {
+                    using IcmWorkspaceHandler check = new(Icm.Workspace, Icm.WorkspaceVersion);
+                }
+                catch (ArgumentException)
+                {
+                    found.Add("Icm:Workspace and Icm:WorkspaceVersion may contain only letters, digits, '_', '-' and '.'.");
+                }
             }
 
             // The spec's own bounds. Catching them here turns a 400 from ICM into a
@@ -271,6 +284,26 @@ namespace Icm.Api.ConsoleApp.Configuration
         /// </remarks>
         public string? TrustedUserName { get; set; }
 
+        /// <summary>
+        /// Gets or sets the Siebel workspace every ICM call is sent to (<c>?workspace=</c>),
+        /// or null for none. ICM's development environment only: an unknown workspace fails
+        /// every call (<c>SBL-DAT-60313</c>).
+        /// </summary>
+        public string? Workspace { get; set; }
+
+        /// <summary>
+        /// Gets or sets the workspace version (<c>&amp;version=</c>), or null to let ICM
+        /// choose. Ignored without <see cref="Workspace"/>.
+        /// </summary>
+        public string? WorkspaceVersion { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the target ICM's contact has the BCeID
+        /// <c>GUID</c> field. True by default (SIT1); false for an ICM without it (SIT2 on
+        /// 2026-12-17), where requesting it fails every contact search.
+        /// </summary>
+        public bool IncludeBceidGuid { get; set; } = true;
+
         /// <summary>Gets or sets the client-credentials details.</summary>
         public AuthSettings Auth { get; set; } = new();
     }
@@ -367,6 +400,9 @@ namespace Icm.Api.ConsoleApp.Configuration
         /// <summary>Gets or sets the BC Services Card DID to match. Quote it: base64 may contain <c>+ / =</c>.</summary>
         public string? BcServicesCardDid { get; set; }
 
+        /// <summary>Gets or sets the BCeID GUID to match, ignoring case.</summary>
+        public string? BceidGuid { get; set; }
+
         /// <summary>Gets or sets the SIN to match: nine digits, no spaces.</summary>
         public string? Sin { get; set; }
 
@@ -429,6 +465,7 @@ namespace Icm.Api.ConsoleApp.Configuration
                 (nameof(PersonId), PersonId is not null),
                 (nameof(IntegrationId), IntegrationId is not null),
                 (nameof(BcServicesCardDid), BcServicesCardDid is not null),
+                (nameof(BceidGuid), BceidGuid is not null),
                 (nameof(Sin), Sin is not null),
                 (nameof(Phn), Phn is not null),
                 (nameof(FirstName), FirstName is not null),
@@ -483,6 +520,7 @@ namespace Icm.Api.ConsoleApp.Configuration
                 PersonId = PersonId,
                 IntegrationId = IntegrationId,
                 BcServicesCardDid = BcServicesCardDid,
+                BceidGuid = BceidGuid,
                 Sin = Sin,
                 Phn = Phn,
                 FirstName = FirstName,
@@ -502,48 +540,47 @@ namespace Icm.Api.ConsoleApp.Configuration
             };
     }
 
-    /// <summary>The case lookup to run. Mirrors <see cref="Icm.Api.Models.CaseQuery"/>.</summary>
+    /// <summary>The case lookup to run. Mirrors <see cref="Icm.Api.Models.CaseContactQuery"/>, plus where to start.</summary>
     /// <remarks>
-    /// With <see cref="Id"/> set the case is read by key; otherwise the other criteria are
-    /// searched, ANDed. Either way each case found is printed with the people on it.
+    /// Starts from a person — <see cref="Guid"/> or <see cref="Did"/> (found by a contact
+    /// search first) or <see cref="ContactId"/> — or from a case (<see cref="CaseId"/>), and
+    /// fetches everything that hangs off it: the person's cases, with each case's flags and
+    /// address, the people on each case, and each case's service requests.
     /// </remarks>
     public class CaseSettings
     {
-        /// <summary>Gets or sets the case's ICM row id to read directly (the <c>case_key</c>).</summary>
-        public string? Id { get; set; }
+        /// <summary>Gets or sets a BCeID GUID to find the person by, before reading their cases.</summary>
+        public string? BceidGuid { get; set; }
 
-        /// <summary>Gets or sets the case number to search for (<c>Case Num</c>), e.g. <c>1-11077140770</c>.</summary>
-        public string? CaseNumber { get; set; }
+        /// <summary>Gets or sets a BC Services Card DID to find the person by, before reading their cases.</summary>
+        public string? BcscDid { get; set; }
 
-        /// <summary>Gets or sets the key player's contact row id to search for — the <c>Id</c> a contact search prints.</summary>
+        /// <summary>Gets or sets the person's contact row id — the <c>Id</c> a contact search prints.</summary>
         public string? ContactId { get; set; }
 
-        /// <summary>Gets or sets the key player's person number to search for — the <c>PersonId</c> a contact search prints.</summary>
-        public string? PersonId { get; set; }
+        /// <summary>Gets or sets a case's row id, to start from the case instead of a person.</summary>
+        public string? CaseId { get; set; }
 
-        /// <summary>Gets or sets the key player's integration id to search for.</summary>
-        public string? IntegrationId { get; set; }
-
-        /// <summary>Gets or sets the status to search for, e.g. <c>Open</c>.</summary>
-        public string? Status { get; set; }
-
-        /// <summary>Gets or sets the program to search for, e.g. <c>Employment and Assistance</c>.</summary>
-        public string? Type { get; set; }
-
-        /// <summary>Gets or sets the records per page.</summary>
-        public int PageSize { get; set; } = 5;
-
-        /// <summary>Gets or sets the zero-based index of the first record to return.</summary>
-        public int StartRowNum { get; set; }
+        /// <summary>Gets or sets the relationship to narrow a person's cases to, e.g. <c>Key player</c>.</summary>
+        public string? Relationship { get; set; }
 
         /// <summary>
-        /// Gets or sets the Siebel visibility mode. Null or blank is the library's default,
-        /// <c>Manager</c> — MEASURED the one that sees cases; <c>Organization</c> does not.
+        /// Gets or sets the Siebel visibility mode for the case reads. Null or blank is the
+        /// library's default, <c>Catalog</c>.
         /// </summary>
         public string? ViewMode { get; set; }
 
-        /// <summary>Gets or sets a value indicating whether to read each case's contacts too.</summary>
-        public bool IncludeContacts { get; set; } = true;
+        /// <summary>Gets or sets a value indicating whether to list everyone on each case found.</summary>
+        public bool IncludeHousehold { get; set; } = true;
+
+        /// <summary>Gets or sets a value indicating whether to list each case's service requests (by <c>[Case Id]</c>).</summary>
+        public bool IncludeServiceRequests { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets the Siebel visibility mode for the service request reads.
+        /// <c>Organization</c> by default: ICM's own default hides service requests.
+        /// </summary>
+        public string ServiceRequestViewMode { get; set; } = "Organization";
 
         /// <summary>
         /// Gets or sets a value indicating whether to print the values. On by default: SIT1
@@ -551,20 +588,21 @@ namespace Icm.Api.ConsoleApp.Configuration
         /// </summary>
         public bool ShowValues { get; set; } = true;
 
-        /// <summary>Gets the names of the criteria that are set, for the run header.</summary>
+        /// <summary>Gets the names of the starting points that are set, for the run header.</summary>
         public IReadOnlyList<string> CriteriaSet =>
         [
             .. new (string Name, bool IsSet)[]
             {
-                (nameof(Id), Id is not null),
-                (nameof(CaseNumber), CaseNumber is not null),
+                (nameof(BceidGuid), BceidGuid is not null),
+                (nameof(BcscDid), BcscDid is not null),
                 (nameof(ContactId), ContactId is not null),
-                (nameof(PersonId), PersonId is not null),
-                (nameof(IntegrationId), IntegrationId is not null),
-                (nameof(Status), Status is not null),
-                (nameof(Type), Type is not null),
+                (nameof(CaseId), CaseId is not null),
+                (nameof(Relationship), Relationship is not null),
             }.Where(criterion => criterion.IsSet).Select(criterion => criterion.Name),
         ];
+
+        /// <summary>Gets a value indicating whether the run starts with a contact search.</summary>
+        public bool StartsWithContactSearch => BceidGuid is not null || BcscDid is not null;
 
         /// <summary>Adds what is wrong with these settings to <paramref name="problems"/>.</summary>
         /// <param name="problems">The list to add to.</param>
@@ -572,45 +610,36 @@ namespace Icm.Api.ConsoleApp.Configuration
         {
             ArgumentNullException.ThrowIfNull(problems);
 
-            if (CriteriaSet.Count == 0)
+            int starts = new[] { BceidGuid, BcscDid, ContactId, CaseId }.Count(value => value is not null);
+            if (starts != 1)
             {
                 problems.Add(
-                    "Case mode needs a row id or a criterion, e.g. --Case:Id=1-5371KIQ, "
-                    + "--Case:CaseNumber=1-11077140770 or --Case:ContactId=1-532MU4J.");
+                    "Case mode needs exactly one starting point: --Case:BceidGuid=…, --Case:BcscDid=…, "
+                    + "--Case:ContactId=1-5B9Z78Y or --Case:CaseId=1-4O88X92.");
             }
 
-            if (PageSize is < 1 or > 100)
+            if (string.IsNullOrWhiteSpace(ServiceRequestViewMode))
             {
-                problems.Add($"Case:PageSize must be between 1 and 100 (it is {PageSize}).");
-            }
-
-            if (StartRowNum < 0)
-            {
-                problems.Add($"Case:StartRowNum cannot be negative (it is {StartRowNum}).");
+                problems.Add("Case:ServiceRequestViewMode cannot be blank.");
             }
         }
 
-        /// <summary>Converts these settings into the search the library takes.</summary>
+        /// <summary>Converts these settings into the contact search that finds the person.</summary>
         /// <returns>The query.</returns>
-        public Models.CaseQuery ToQuery() =>
-            new()
-            {
-                Id = Id,
-                CaseNumber = CaseNumber,
-                KeyPlayerContactId = ContactId,
-                KeyPlayerPersonId = PersonId,
-                KeyPlayerIntegrationId = IntegrationId,
-                Status = Status,
-                Type = Type,
-                PageSize = PageSize,
-                StartRowNum = StartRowNum,
-                ViewMode = ViewMode,
-                IncludeTotalCount = true,
-            };
+        public Models.ContactQuery ToContactQuery() =>
+            new() { BceidGuid = BceidGuid, BcServicesCardDid = BcscDid, PageSize = 2 };
 
-        /// <summary>Converts these settings into the options a read by key takes.</summary>
-        /// <returns>The read options.</returns>
-        public Models.CaseReadOptions ToReadOptions() => new() { ViewMode = ViewMode };
+        /// <summary>Converts these settings into a search of a person's cases.</summary>
+        /// <param name="contactId">The person's contact row id.</param>
+        /// <returns>The query.</returns>
+        public Models.CaseContactQuery ToPersonQuery(string contactId) =>
+            new() { ContactId = contactId, Relationship = Relationship, ViewMode = ViewMode };
+
+        /// <summary>Converts these settings into a search of the people on a case.</summary>
+        /// <param name="caseId">The case's row id.</param>
+        /// <returns>The query.</returns>
+        public Models.CaseContactQuery ToHouseholdQuery(string caseId) =>
+            new() { CaseId = caseId, ViewMode = ViewMode };
     }
 
     /// <summary>The prospect read, or create, to run. Mirrors <see cref="Icm.Api.Models.ProspectQuery"/> and <see cref="Icm.Api.Models.ProspectInput"/>.</summary>
@@ -1166,6 +1195,9 @@ namespace Icm.Api.ConsoleApp.Configuration
         /// <summary>Gets or sets the create to run instead of a read, when <see cref="ActivityCreateSettings.Enabled"/>.</summary>
         public ActivityCreateSettings Create { get; set; } = new();
 
+        /// <summary>Gets or sets the plan to apply instead of a read, when <see cref="ActivityPlanCreateSettings.Enabled"/>.</summary>
+        public ActivityPlanCreateSettings PlanCreate { get; set; } = new();
+
         /// <summary>Gets the names of the criteria that are set, for the run header.</summary>
         public IReadOnlyList<string> CriteriaSet =>
         [
@@ -1185,6 +1217,23 @@ namespace Icm.Api.ConsoleApp.Configuration
         public void Validate(IList<string> problems)
         {
             ArgumentNullException.ThrowIfNull(problems);
+
+            if (Create.Enabled && PlanCreate.Enabled)
+            {
+                problems.Add("Activity:Create and Activity:PlanCreate are both enabled: pick one write per run.");
+                return;
+            }
+
+            if (PlanCreate.Enabled)
+            {
+                if (SettleSeconds is < 0 or > 120)
+                {
+                    problems.Add($"Activity:SettleSeconds must be between 0 and 120 (it is {SettleSeconds}).");
+                }
+
+                PlanCreate.Validate(problems);
+                return;
+            }
 
             if (Create.Enabled)
             {
@@ -1228,11 +1277,57 @@ namespace Icm.Api.ConsoleApp.Configuration
         private static string? N(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
+    /// <summary>The activity plan to apply in <c>activity</c> mode. Mirrors <see cref="Icm.Api.Models.ActivityPlanInput"/>.</summary>
+    /// <remarks>
+    /// Defaults to the plan the bus pass workflow applies to an Application SR. Enabling it
+    /// writes a plan, and ICM's first step, to the target ICM.
+    /// </remarks>
+    public class ActivityPlanCreateSettings
+    {
+        /// <summary>Gets or sets a value indicating whether to apply a plan rather than read. Off by default: it writes.</summary>
+        public bool Enabled { get; set; }
+
+        /// <summary>Gets or sets the row id of the service request to apply the plan to. Required.</summary>
+        public string? ServiceRequestId { get; set; }
+
+        /// <summary>Gets or sets <c>Template</c>.</summary>
+        public string? Template { get; set; } = "Bus Pass - New Intake";
+
+        /// <summary>Gets or sets <c>Status</c>; null leaves it to the library (<c>In Progress</c>).</summary>
+        public string? Status { get; set; }
+
+        /// <summary>Gets or sets <c>Comments</c>.</summary>
+        public string? Comments { get; set; }
+
+        /// <summary>Adds what is wrong with these settings to <paramref name="problems"/>.</summary>
+        /// <param name="problems">The list to add to.</param>
+        public void Validate(IList<string> problems)
+        {
+            ArgumentNullException.ThrowIfNull(problems);
+
+            if (string.IsNullOrWhiteSpace(ServiceRequestId))
+            {
+                problems.Add("Activity:PlanCreate:ServiceRequestId is required: the service request to apply the plan to.");
+            }
+
+            if (string.IsNullOrWhiteSpace(Template))
+            {
+                problems.Add("Activity:PlanCreate:Template is required, e.g. \"Bus Pass - New Intake\".");
+            }
+        }
+
+        /// <summary>Converts these settings into the input the library takes.</summary>
+        /// <returns>The input.</returns>
+        public Models.ActivityPlanInput ToInput() =>
+            new() { ServiceRequestId = ServiceRequestId, Template = Template, Status = Status, Comments = Comments };
+    }
+
     /// <summary>The activity to create in <c>activity</c> mode. Mirrors <see cref="Icm.Api.Models.ActivityInput"/>.</summary>
     /// <remarks>
     /// Defaults to the workflow's step 01 of "Bus Pass - New Intake", field for field
     /// (MEASURED SIT2 2026-09-29), so a run reproduces on a directly created SR the event
-    /// the workflow files — bar the plan it would hang off, which the REST API cannot create.
+    /// the workflow files. A plan applied with <see cref="ActivitySettings.PlanCreate"/>
+    /// creates this step itself, linked to the plan, so this is only for a stand-alone task.
     /// Enabling it writes a row to the target ICM.
     /// </remarks>
     public class ActivityCreateSettings

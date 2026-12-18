@@ -1,8 +1,8 @@
 {
   "openapi" : "3.0.1",
   "info" : {
-    "title" : "SblDtServiceRequestICMContact",
-    "description" : "OpenAPI specification for SiebelData - API : data/ServiceRequest/ServiceRequest/1-53CJXK6/ICMContact",
+    "title" : "SblDtHLSCaseContactHLSCase",
+    "description" : "OpenAPI specification for SiebelData - API : data/ICM Case Contact/HLS Case Contact/1-5B9Z5EH/HLS Case",
     "contact" : {
       "email" : "sample@sample.com"
     },
@@ -13,22 +13,22 @@
     "url" : "https://openapis.org"
   },
   "servers" : [ {
-    "url" : "https://sit2-ai2.icm.gov.bc.ca:8443/gov/v1.0"
+    "url" : "https://sit1-ai2.icm.gov.bc.ca:8443/gov/v1.0"
   }, {
-    "url" : "http://sit2-ai2.icm.gov.bc.ca:8443/gov/v1.0"
+    "url" : "http://sit1-ai2.icm.gov.bc.ca:8443/gov/v1.0"
   } ],
   "tags" : [ {
-    "name" : "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/"
+    "name" : "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/"
   }, {
-    "name" : "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/{icmcontact_key}/"
+    "name" : "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/"
   } ],
   "paths" : {
-    "/data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/" : {
+    "/data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" : {
       "get" : {
-        "tags" : [ "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/" ],
-        "operationId" : "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact__get",
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case__get",
         "parameters" : [ {
-          "name" : "servicerequest_key",
+          "name" : "hls_case_contact_key",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -125,12 +125,12 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_all_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response"
                 }
               },
               "application/xml" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_all_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response"
                 }
               }
             }
@@ -158,10 +158,10 @@
         } ]
       },
       "put" : {
-        "tags" : [ "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/" ],
-        "operationId" : "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact__put",
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case__put",
         "parameters" : [ {
-          "name" : "servicerequest_key",
+          "name" : "hls_case_contact_key",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -179,12 +179,12 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_"
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
               }
             },
             "application/xml" : {
               "schema" : {
-                "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_"
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
               }
             }
           },
@@ -196,12 +196,12 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_put_post_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
                 }
               },
               "application/xml" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_put_post_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
                 }
               }
             }
@@ -234,19 +234,19 @@
         "x-codegen-request-body-name" : "body"
       }
     },
-    "/data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/{icmcontact_key}/" : {
+    "/data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" : {
       "get" : {
-        "tags" : [ "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/{icmcontact_key}/" ],
-        "operationId" : "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_{icmcontact_key}__get",
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__get",
         "parameters" : [ {
-          "name" : "servicerequest_key",
+          "name" : "hls_case_contact_key",
           "in" : "path",
           "required" : true,
           "schema" : {
             "type" : "string"
           }
         }, {
-          "name" : "icmcontact_key",
+          "name" : "hls_case_key",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -285,12 +285,12 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_one_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
                 }
               },
               "application/xml" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_one_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
                 }
               }
             }
@@ -318,17 +318,17 @@
         } ]
       },
       "put" : {
-        "tags" : [ "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/{icmcontact_key}/" ],
-        "operationId" : "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_{icmcontact_key}__put",
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__put",
         "parameters" : [ {
-          "name" : "servicerequest_key",
+          "name" : "hls_case_contact_key",
           "in" : "path",
           "required" : true,
           "schema" : {
             "type" : "string"
           }
         }, {
-          "name" : "icmcontact_key",
+          "name" : "hls_case_key",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -346,12 +346,12 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_"
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
               }
             },
             "application/xml" : {
               "schema" : {
-                "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_"
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
               }
             }
           },
@@ -363,12 +363,12 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_put_post_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
                 }
               },
               "application/xml" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_put_post_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
                 }
               }
             }
@@ -401,17 +401,17 @@
         "x-codegen-request-body-name" : "body"
       },
       "delete" : {
-        "tags" : [ "data/ServiceRequest/ServiceRequest/{servicerequest_key}/ICMContact/{icmcontact_key}/" ],
-        "operationId" : "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_{icmcontact_key}__delete",
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__delete",
         "parameters" : [ {
-          "name" : "servicerequest_key",
+          "name" : "hls_case_contact_key",
           "in" : "path",
           "required" : true,
           "schema" : {
             "type" : "string"
           }
         }, {
-          "name" : "icmcontact_key",
+          "name" : "hls_case_key",
           "in" : "path",
           "required" : true,
           "schema" : {
@@ -424,12 +424,12 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_del_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response"
                 }
               },
               "application/xml" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_del_response"
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response"
                 }
               }
             }
@@ -464,40 +464,12 @@
   },
   "components" : {
     "schemas" : {
-      "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_" : {
-        "required" : [ "Created", "Created By", "Updated", "Updated By" ],
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_" : {
+        "required" : [ "Case Num", "Classification", "Local Counter", "Name", "Office Code", "Office Fax", "Office Phone", "Sales Rep", "Status", "Type" ],
         "type" : "object",
         "properties" : {
-          "Created" : {
-            "title" : "Created",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "Created By" : {
-            "title" : "Created By",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "Updated" : {
-            "title" : "Updated",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "Updated By" : {
-            "title" : "Updated By",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "ICM Created By" : {
-            "title" : "ICM Created By",
+          "Sales Rep" : {
+            "title" : "Sales Rep",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-siebel-readOnly" : "true",
@@ -505,8 +477,8 @@
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "ICM Updated By" : {
-            "title" : "ICM Updated By",
+          "Sales Rep First Name" : {
+            "title" : "Sales Rep First Name",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-siebel-readOnly" : "true",
@@ -514,142 +486,163 @@
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "SR Id" : {
-            "title" : "SR Id",
-            "type" : "string",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "SSA Primary Field" : {
-            "title" : "SSA Primary Field",
-            "type" : "string",
-            "x-maxLength" : "1",
-            "x-siebel-datatype" : "DTYPE_BOOL"
-          },
-          "SR Subject Flag" : {
-            "title" : "SR Subject Flag",
-            "type" : "string",
-            "x-maxLength" : "1",
-            "x-siebel-datatype" : "DTYPE_BOOL"
-          },
-          "Aboriginal Calc" : {
-            "title" : "Aboriginal Calc",
+          "Sales Rep Last Name" : {
+            "title" : "Sales Rep Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "255",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
           "Last Name" : {
-            "title" : "Last Name",
+            "title" : " Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "255",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "First Name" : {
-            "title" : "First Name",
+          "Case Num" : {
+            "title" : "Case Num",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
+            "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Middle Name" : {
-            "title" : "Middle Name",
-            "type" : "string",
-            "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
-            "x-siebel-scale" : "0",
-            "x-siebel-datatype" : "DTYPE_TEXT"
-          },
-          "SR Relationship" : {
-            "title" : "SR Relationship",
+          "Classification" : {
+            "title" : "Classification",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Birth Date" : {
-            "title" : "Birth Date",
+          "IA SD81 Received" : {
+            "title" : "IA SD81 Received",
             "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_DATE"
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Age" : {
-            "title" : "Age",
+          "Streamline Appn Flag" : {
+            "title" : "Streamline Appn Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
+          },
+          "Legacy File Number" : {
+            "title" : "Legacy File Number",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "15",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Local Counter" : {
+            "title" : "Local Counter",
             "type" : "string",
             "x-siebel-precision" : "16",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "16",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_INTEGER"
           },
-          "M/F" : {
-            "title" : "M/F",
+          "Name" : {
+            "title" : "Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Code" : {
+            "title" : "Office Code",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Fax" : {
+            "title" : "Office Fax",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Office Name" : {
+            "title" : "Office Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Phone" : {
+            "title" : "Office Phone",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Primary Organization Id" : {
+            "title" : "Primary Organization Id",
+            "type" : "string",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Primary Organization Name" : {
+            "title" : "Primary Organization Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Region Name" : {
+            "title" : "Region Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Status" : {
+            "title" : "Status",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "SR Start" : {
-            "title" : "SR Start",
-            "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "SR End" : {
-            "title" : "SR End",
-            "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "ICM BCSC DID" : {
-            "title" : "ICM BCSC DID",
+          "Suspect Rel Type" : {
+            "title" : "Suspect Rel Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "255",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Type" : {
+            "title" : "Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           }
         }
       },
-      "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_one_response" : {
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response" : {
         "type" : "object",
         "properties" : {
-          "Created" : {
-            "title" : "Created",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "Created By" : {
-            "title" : "Created By",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "Updated" : {
-            "title" : "Updated",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "Updated By" : {
-            "title" : "Updated By",
-            "type" : "string",
-            "x-siebel-readOnly" : "true",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "ICM Created By" : {
-            "title" : "ICM Created By",
+          "Sales Rep" : {
+            "title" : "Sales Rep",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-siebel-readOnly" : "true",
@@ -657,8 +650,8 @@
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "ICM Updated By" : {
-            "title" : "ICM Updated By",
+          "Sales Rep First Name" : {
+            "title" : "Sales Rep First Name",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-siebel-readOnly" : "true",
@@ -666,104 +659,153 @@
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "SR Id" : {
-            "title" : "SR Id",
-            "type" : "string",
-            "x-maxLength" : "15",
-            "x-siebel-datatype" : "DTYPE_ID"
-          },
-          "SSA Primary Field" : {
-            "title" : "SSA Primary Field",
-            "type" : "string",
-            "x-maxLength" : "1",
-            "x-siebel-datatype" : "DTYPE_BOOL"
-          },
-          "SR Subject Flag" : {
-            "title" : "SR Subject Flag",
-            "type" : "string",
-            "x-maxLength" : "1",
-            "x-siebel-datatype" : "DTYPE_BOOL"
-          },
-          "Aboriginal Calc" : {
-            "title" : "Aboriginal Calc",
+          "Sales Rep Last Name" : {
+            "title" : "Sales Rep Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "255",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
           "Last Name" : {
-            "title" : "Last Name",
+            "title" : " Last Name",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "255",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "First Name" : {
-            "title" : "First Name",
+          "Case Num" : {
+            "title" : "Case Num",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
+            "x-maxLength" : "100",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Middle Name" : {
-            "title" : "Middle Name",
-            "type" : "string",
-            "x-siebel-precision" : "0",
-            "x-maxLength" : "50",
-            "x-siebel-scale" : "0",
-            "x-siebel-datatype" : "DTYPE_TEXT"
-          },
-          "SR Relationship" : {
-            "title" : "SR Relationship",
+          "Classification" : {
+            "title" : "Classification",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Birth Date" : {
-            "title" : "Birth Date",
+          "IA SD81 Received" : {
+            "title" : "IA SD81 Received",
             "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_DATE"
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "Age" : {
-            "title" : "Age",
+          "Streamline Appn Flag" : {
+            "title" : "Streamline Appn Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
+          },
+          "Legacy File Number" : {
+            "title" : "Legacy File Number",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "15",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Local Counter" : {
+            "title" : "Local Counter",
             "type" : "string",
             "x-siebel-precision" : "16",
-            "x-siebel-readOnly" : "true",
             "x-maxLength" : "16",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_INTEGER"
           },
-          "M/F" : {
-            "title" : "M/F",
+          "Name" : {
+            "title" : "Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Code" : {
+            "title" : "Office Code",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Fax" : {
+            "title" : "Office Fax",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Office Name" : {
+            "title" : "Office Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Phone" : {
+            "title" : "Office Phone",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Primary Organization Id" : {
+            "title" : "Primary Organization Id",
+            "type" : "string",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Primary Organization Name" : {
+            "title" : "Primary Organization Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Region Name" : {
+            "title" : "Region Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Status" : {
+            "title" : "Status",
             "type" : "string",
             "x-siebel-precision" : "0",
             "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
-          "SR Start" : {
-            "title" : "SR Start",
-            "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "SR End" : {
-            "title" : "SR End",
-            "type" : "string",
-            "x-maxLength" : "32",
-            "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-          },
-          "ICM BCSC DID" : {
-            "title" : "ICM BCSC DID",
+          "Suspect Rel Type" : {
+            "title" : "Suspect Rel Type",
             "type" : "string",
             "x-siebel-precision" : "0",
-            "x-maxLength" : "255",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Type" : {
+            "title" : "Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
             "x-siebel-scale" : "0",
             "x-siebel-datatype" : "DTYPE_TEXT"
           },
@@ -789,7 +831,7 @@
           }
         }
       },
-      "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_put_post_response" : {
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response" : {
         "type" : "object",
         "properties" : {
           "items" : {
@@ -802,156 +844,177 @@
                 "x-maxLength" : "15",
                 "x-siebel-datatype" : "DTYPE_ID"
               },
-              "Icmcontact" : {
+              "Hls_case" : {
                 "type" : "object",
                 "properties" : {
+                  "Sales Rep" : {
+                    "title" : "Sales Rep",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Sales Rep First Name" : {
+                    "title" : "Sales Rep First Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Sales Rep Last Name" : {
+                    "title" : "Sales Rep Last Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
                   "Id" : {
                     "type" : "object"
                   },
-                  "Created" : {
-                    "title" : "Created",
-                    "type" : "string",
-                    "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "32",
-                    "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-                  },
-                  "Created By" : {
-                    "title" : "Created By",
-                    "type" : "string",
-                    "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "15",
-                    "x-siebel-datatype" : "DTYPE_ID"
-                  },
-                  "Updated" : {
-                    "title" : "Updated",
-                    "type" : "string",
-                    "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "32",
-                    "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-                  },
-                  "Updated By" : {
-                    "title" : "Updated By",
-                    "type" : "string",
-                    "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "15",
-                    "x-siebel-datatype" : "DTYPE_ID"
-                  },
-                  "ICM Created By" : {
-                    "title" : "ICM Created By",
+                  "Last Name" : {
+                    "title" : " Last Name",
                     "type" : "string",
                     "x-siebel-precision" : "0",
                     "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "50",
-                    "x-siebel-scale" : "0",
-                    "x-siebel-datatype" : "DTYPE_TEXT"
-                  },
-                  "ICM Updated By" : {
-                    "title" : "ICM Updated By",
-                    "type" : "string",
-                    "x-siebel-precision" : "0",
-                    "x-siebel-readOnly" : "true",
-                    "x-maxLength" : "50",
-                    "x-siebel-scale" : "0",
-                    "x-siebel-datatype" : "DTYPE_TEXT"
-                  },
-                  "SR Id" : {
-                    "title" : "SR Id",
-                    "type" : "string",
-                    "x-maxLength" : "15",
-                    "x-siebel-datatype" : "DTYPE_ID"
-                  },
-                  "SSA Primary Field" : {
-                    "title" : "SSA Primary Field",
-                    "type" : "string",
-                    "x-maxLength" : "1",
-                    "x-siebel-datatype" : "DTYPE_BOOL"
-                  },
-                  "SR Subject Flag" : {
-                    "title" : "SR Subject Flag",
-                    "type" : "string",
-                    "x-maxLength" : "1",
-                    "x-siebel-datatype" : "DTYPE_BOOL"
-                  },
-                  "Aboriginal Calc" : {
-                    "title" : "Aboriginal Calc",
-                    "type" : "string",
-                    "x-siebel-precision" : "0",
                     "x-maxLength" : "255",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_TEXT"
                   },
-                  "Last Name" : {
-                    "title" : "Last Name",
+                  "Case Num" : {
+                    "title" : "Case Num",
                     "type" : "string",
                     "x-siebel-precision" : "0",
-                    "x-maxLength" : "50",
+                    "x-maxLength" : "100",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_TEXT"
                   },
-                  "First Name" : {
-                    "title" : "First Name",
-                    "type" : "string",
-                    "x-siebel-precision" : "0",
-                    "x-maxLength" : "50",
-                    "x-siebel-scale" : "0",
-                    "x-siebel-datatype" : "DTYPE_TEXT"
-                  },
-                  "Middle Name" : {
-                    "title" : "Middle Name",
-                    "type" : "string",
-                    "x-siebel-precision" : "0",
-                    "x-maxLength" : "50",
-                    "x-siebel-scale" : "0",
-                    "x-siebel-datatype" : "DTYPE_TEXT"
-                  },
-                  "SR Relationship" : {
-                    "title" : "SR Relationship",
+                  "Classification" : {
+                    "title" : "Classification",
                     "type" : "string",
                     "x-siebel-precision" : "0",
                     "x-maxLength" : "30",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_TEXT"
                   },
-                  "Birth Date" : {
-                    "title" : "Birth Date",
+                  "IA SD81 Received" : {
+                    "title" : "IA SD81 Received",
                     "type" : "string",
-                    "x-maxLength" : "32",
-                    "x-siebel-datatype" : "DTYPE_DATE"
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
                   },
-                  "Age" : {
-                    "title" : "Age",
+                  "Streamline Appn Flag" : {
+                    "title" : "Streamline Appn Flag",
+                    "type" : "string",
+                    "x-maxLength" : "1",
+                    "x-siebel-datatype" : "DTYPE_BOOL"
+                  },
+                  "Legacy File Number" : {
+                    "title" : "Legacy File Number",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "15",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Local Counter" : {
+                    "title" : "Local Counter",
                     "type" : "string",
                     "x-siebel-precision" : "16",
-                    "x-siebel-readOnly" : "true",
                     "x-maxLength" : "16",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_INTEGER"
                   },
-                  "M/F" : {
-                    "title" : "M/F",
+                  "Name" : {
+                    "title" : "Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Code" : {
+                    "title" : "Office Code",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Fax" : {
+                    "title" : "Office Fax",
+                    "type" : "string",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "40",
+                    "x-siebel-datatype" : "DTYPE_PHONE"
+                  },
+                  "Office Name" : {
+                    "title" : "Office Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Phone" : {
+                    "title" : "Office Phone",
+                    "type" : "string",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "40",
+                    "x-siebel-datatype" : "DTYPE_PHONE"
+                  },
+                  "Primary Organization Id" : {
+                    "title" : "Primary Organization Id",
+                    "type" : "string",
+                    "x-maxLength" : "15",
+                    "x-siebel-datatype" : "DTYPE_ID"
+                  },
+                  "Primary Organization Name" : {
+                    "title" : "Primary Organization Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Region Name" : {
+                    "title" : "Region Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Status" : {
+                    "title" : "Status",
                     "type" : "string",
                     "x-siebel-precision" : "0",
                     "x-maxLength" : "30",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_TEXT"
                   },
-                  "SR Start" : {
-                    "title" : "SR Start",
-                    "type" : "string",
-                    "x-maxLength" : "32",
-                    "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-                  },
-                  "SR End" : {
-                    "title" : "SR End",
-                    "type" : "string",
-                    "x-maxLength" : "32",
-                    "x-siebel-datatype" : "DTYPE_UTCDATETIME"
-                  },
-                  "ICM BCSC DID" : {
-                    "title" : "ICM BCSC DID",
+                  "Suspect Rel Type" : {
+                    "title" : "Suspect Rel Type",
                     "type" : "string",
                     "x-siebel-precision" : "0",
-                    "x-maxLength" : "255",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Type" : {
+                    "title" : "Type",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
                     "x-siebel-scale" : "0",
                     "x-siebel-datatype" : "DTYPE_TEXT"
                   },
@@ -995,13 +1058,13 @@
           }
         }
       },
-      "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_all_response" : {
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response" : {
         "type" : "object",
         "properties" : {
           "items" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_get_one_response"
+              "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
             }
           },
           "Link" : {
@@ -1026,7 +1089,7 @@
           }
         }
       },
-      "data_ServiceRequest_ServiceRequest__servicerequest_key__ICMContact_del_response" : {
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response" : {
         "type" : "object",
         "properties" : {
           "items" : {

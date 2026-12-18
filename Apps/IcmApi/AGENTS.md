@@ -26,29 +26,39 @@ Models/              the published models
 `Api/` is direct REST over a business component; `Workflows/` calls Siebel workflow
 processes that invoke other services behind them (the bus pass workflow matches the
 contact and creates the service request itself). Both publish only through
-`Models`/`Repositories`/`Services`. The bus pass mapping's vocabulary is MEASURED (SIT2
-2026-09-03 and a ten-submission comparison against the old form on 2026-09-14): the
-caller sends the SR classification triple (`SRType`/`SRSubType`/`SRSubSubType`, all
-three or the upsert fails), the prospect `Purpose` comes from `FreeText`, and the old
-path's `Alternate Phone #` is mirrored; a First Nations new application adds `Memo: "New
-Application"` (what lets it file unmatched, as the old form's does), and the
-leave-message consent travels as `AlternatePhone#`; what remains inference (whether a
-real account number in the prospect `ClientId` matches, attachments) is listed in the
-README's "The bus pass integration (INT-316)" section (INT-316 names MySS's integration, the caller — the workflow itself
-is ICM's `ICM Receive Bus Pass Online Request Wrapper WF`). Live since 2026-09-10 (the
-earlier `SBL-DAT-00825` BUS_PROC block is lifted), and two things are MEASURED from
-those first submissions: the workflow's upsert requires non-empty caller-supplied keys
-(`SRKey`/`ProspectKey`/`AttKey` — the mapper generates them, unique per submission),
-and a business rejection still answers `Status: "SUCCESS"` with an `ApplicationNumber`
-— the rejection is visible only in the filed SR (sub type `Error - Web`, reason in
-`Memo`), so submit-and-read-back is the only real verification.
-`IcmApi.Console --Mode=buspass` is that test (it creates a record in the target ICM).
+`Models`/`Repositories`/`Services`.
+
+## Data APIs, not workflows
+
+**Build on the data APIs (`Api/`). Do not add workflow clients, and do not extend
+`IBusPassService`** — it stays only for the existing bus pass submission until MySS moves
+off it. README "Use the data APIs, not workflows" has the reasons; in short, all MEASURED:
+
+- A workflow hides its outcome: the bus pass workflow answers `Status: "SUCCESS"` with an
+  SR number for a rejected application, visible only as an `Error - Web` SR read back
+  later. Each data call answers with its own status and Siebel error code.
+- Its input vocabulary had to be found by trial (`FreeText` → prospect `Purpose`,
+  `Memo: "New Application"` for First Nations, caller-made upsert keys), and it needs its
+  own BUS_PROC permission.
+- Everything it does is reproducible with data calls (SIT1 2026-12-17): SR create →
+  contact link (matched) or prospect create (unmatched) → `IActivityService.CreatePlanAsync`
+  → read back. README "Filing a bus pass with the data APIs" is the recipe.
+- What the workflow decided becomes MySS's explicit job: the contact match, the
+  existing-bus-pass-case check, the SR classification and the plan template.
+
+When touching the workflow client anyway: the caller sends the SR classification triple
+(`SRType`/`SRSubType`/`SRSubSubType`, all three or the upsert fails), `Purpose` comes
+from `FreeText`, the leave-message consent travels as `AlternatePhone#`, the upsert needs
+non-empty caller-supplied keys (`SRKey`/`ProspectKey`/`AttKey`), and a business
+rejection still answers `SUCCESS` — submit-and-read-back is the only verification
+(README "The bus pass integration (INT-316)"; `IcmApi.Console --Mode=buspass` creates a
+record in the target ICM).
 
 ## Contact search
 
 `IContactService.SearchAsync(ContactQuery)` searches `data/ICMContact/ICMContact`
-(`docs/integration/Contact_OpenApi.json`, fetched from SIT1's `describe` endpoint with
-`IcmApi.Console --Mode=describe`). The criteria — ids, BCSC DID, SIN, PHN, names, birth
+(`docs/integration/sit1/Contact_OpenApi.json`, fetched from SIT1's `describe` endpoint with
+`IcmApi.Console --Mode=describe`). The criteria — ids, BCSC DID, BCeID GUID, SIN, PHN, names, birth
 date, email, phones — are ANDed. Things that must survive a change, all MEASURED on SIT1
 2026-09-17 and detailed in the README's "Contact search":
 
@@ -60,9 +70,14 @@ date, email, phones — are ANDed. Things that must survive a change, all MEASUR
   criterion-less queries are refused for the same family of reasons.
 - **Names and email use `~=` / `~LIKE`** because `=` and `LIKE` are case-sensitive.
   Wildcards come only from `ContactNameMatch`; a caller's `*` is refused.
-- **No BCeID**: the component has no such field. Do not add a criterion that cannot be
-  mapped.
-- **The returned field list is fixed and minimal on purpose** — 20 of 80, none of the
+- **BCeID means the GUID** (ICM field `GUID`), BCSC the DID; there is no BCeID user name
+  in MySS. `GUID` is an ordinary requested field and criterion, matched with `~=`
+  because ICM stores it in either case. It exists in SIT1 (`Contact_OpenApi.json`,
+  MEASURED 2026-12-14); anywhere it is missing the whole search fails (`500`, "Input has
+  invalid fields" — SIT2, MEASURED 2026-12-17). `ContactRepository(…, includeBceidGuid:
+  false)` / console `Icm:IncludeBceidGuid=false` leaves it out for such an ICM and refuses
+  a GUID search before sending.
+- **The returned field list is fixed and minimal on purpose** — 21 of 82, none of the
   health or child-welfare fields. It does include SIN and PHN, so never log a `Contact`
   whole. `fields` takes
   live names (`Primary Email`), `searchspec` the document's (`Email Address`); a test ties
@@ -77,39 +92,36 @@ date, email, phones — are ANDed. Things that must survive a change, all MEASUR
 
 ## Case lookup
 
-`ICaseService` reads `data/Cases/Case` (`docs/integration/Case_OpenApi.json`) and the
-case's `Contact` child collection (no document exists for it). Things that must survive
-a change, all MEASURED on SIT2 on 2026-09-24 and detailed in the README's "Case lookup":
+`ICaseService` reads `data/ICM Case Contact/HLS Case Contact` hierarchically — one row per
+person per case, with the case (`HLS Case`) and its address (`ICM Case Address`) nested
+(`docs/integration/sit1/CaseContact_OpenApi.json` and its two child documents; README
+"Case lookup"). It replaced `data/Cases/Case` on 2026-12-17. Things that must survive a
+change, all MEASURED on SIT1 on 2026-12-17:
 
-- **`CaseQuery` has no raw `SearchSpec`**, for the contact search's reasons; values go
-  through the shared `SiebelSearchValue.Vet`. Add a criterion as a property plus one line
-  in `CaseMapper.ToSiebel`, never as an expression.
-- **`ViewMode` defaults to `Manager`** (`CaseMapper.DefaultViewMode`), because ICM's
-  default, and `Organization`, hide cases. Do not "simplify" it back to null.
-- **The contact-to-case link is the key player**, three ways (`Key Player Id` = contact
-  row id, `Key Player Contact Row Num` = person id, `Key Player Integration Id`). Nothing
-  else on a case is searchable by contact, and the `Contact` child accepts no search.
-- **Field lists are fixed and live-named.** `Created`, `Sales Rep`, `ICM Created By` and
-  `ICM Updated By` are rejected in a `fields` list; the child-welfare fields on both
-  components are deliberately not asked for. Tests tie each list to its wire contract.
-- **The `Contact` child holds the BCeID** (`BCeID User Name`) and the SIN/PHN — a
-  `CaseContact` is all personal information.
-- **`GetContactsAsync` follows ICM's pages.** The child is a list GET; the repository
-  reads 100 rows at a time and continues until `lastpage` is `"true"`, the rows run out,
-  or `CaseRepository.MaxContactPages`. Only the one-page case is MEASURED.
-  `IServiceRequestService.GetContactsAsync` pages the SR's `ICMContact` child the same
-  way, capped by `ServiceRequestRepository.MaxContactPages` (50). The service also has
-  `UpsertAsync` (matched on user keys; null when nothing changed) and `DeleteAsync`
-  (false when there was nothing to delete).
-- **Validation runs before the token.** `CaseService`/`ContactService` call
-  `CaseMapper.Validate`/`ContactMapper.Validate` (which *are* `ToSiebel`) before
-  acquiring a token, and the repository vets again when it builds the query. Keep both.
+- **`CaseContactQuery` has no raw `SearchSpec`**, for the contact search's reasons; values
+  go through the shared `SiebelSearchValue.Vet`, and `CaseMapper.ToSiebel` is the only
+  place the `QueryHierarchy` is built (`Utf8JsonWriter`, relaxed escaping so quotes travel
+  as `\"` the way ICM's example does). `ContactId` or `CaseId` is required.
+- **Any member finds the case**: `[Contact Id]` works for a spouse or dependant, and
+  `[Case Id]` lists the household. Former members come back too, with `EndDate` set.
+- **Never page it.** A hierarchical read ignores `StartRowNum` and drops grandchildren on
+  later pages, so the repository sends one request of 100 rows and throws
+  `IcmResponseException` on a `lastpage` other than `"true"`. Do not add a paging loop.
+- **`uniformresponse=Y` always**, or single rows and children arrive as objects.
+- **`ViewMode` defaults to `Catalog`** (`CaseMapper.DefaultViewMode`), ICM's example.
+- **Wire names match the documents bar two**: `Id` (sent, undeclared) and the case's
+  `" Last Name"`, sent with a leading space. A test ties each contract to the documents'
+  names. No `fields` list: every field on all three levels is wanted.
+- **`ICM EA Flag` / `ICM EPBC Flag` are not yet defined by ICM.** They are modelled as
+  `EaFlag`/`EpbcFlag`, not as "portal access", until ICM says what they mean. A new
+  field lands in `AdditionalFields`, which the console prints loudly.
+- **Validation runs before the token** (`CaseService` calls `CaseMapper.Validate`).
 - **Reads only**: no case write is declared.
 
 ## Prospects
 
 `IProspectService` reads the applicant rows on a service request and creates one
-directly (`docs/integration/SRProspects_OpenApi.json`; README "Prospects"). Things
+directly (`docs/integration/sit2/SRProspects_OpenApi.json`; README "Prospects"). Things
 that must survive a change:
 
 - **Two paths, one component.** `GetForServiceRequestAsync` reads the child path
@@ -122,7 +134,9 @@ that must survive a change:
   is the only prospect write on `IProspectApi` and there is no child-path write. Do not
   add one.
 - **Required on create:** first name, last name, birth date, `M/F`, and the service
-  request id — from ICM's field list (ADO 8249). The mapper refuses without them.
+  request id — from ICM's field list (ADO 8249). The mapper refuses without them. ICM
+  enforces `M/F` (`SBL-DAT-00498`, SIT1 2026-12-17) although the workflow's rows have
+  none; the bus pass form does not ask, so callers send `Unknown`.
 - **No `fields` list, deliberately.** The child view sends 36 of the document's 42
   fields, the standalone path all 42; naming one a view lacks is `SBL-EAI-50258`.
   Every field is modelled; `ProspectMapperTests` ties the wire contract to the
@@ -136,15 +150,27 @@ that must survive a change:
 ## Activities
 
 `IActivityService` reads the activities and activity plans on a service request — the
-events the bus pass workflow's plan produces — and creates an activity (README
+events the bus pass workflow's plan produces — applies a plan, and creates an activity (README
 "Activities"). Things that must survive a change:
 
 - **Creating an activity is a PUT with `"Id": "NULL"`** (ICM's guidance, ADO 8646;
   MEASURED 2026-09-29), profiled by `Activity SR Id`. The mapper defaults `Category` and
   `Display` and refuses an activity profiled to nothing.
-- **No plan write.** `ActivityPlan/ActivityPlan` refuses the bus pass template on write
-  (`SBL-EAI-04401`), so a directly created activity is a stand-alone task with no
-  `Plan Name` — not a plan step ICM will chain. Do not present it as one.
+- **A plan is created only on the SR's `ActivityPlan` child** (PUT, `"Id": "NULL"`,
+  `Template`, `Status` defaulting to `In Progress`; MEASURED SIT1 2026-12-17). The
+  standalone `ActivityPlan/ActivityPlan` refuses the template (`SBL-EAI-04401`); do not
+  move the write there. ICM answers with the plan id only, so `CreatePlanAsync` returns
+  the plan as sent plus that id; read it back with `GetPlansForServiceRequestAsync`, and
+  ICM's first step (linked by `Activity.ActivityPlanId`) with `GetForServiceRequestAsync`
+  (README "Applying an activity plan and reading it back").
+- **ICM runs the template's system steps inside the PUT** (bus pass 1–5 s, EA Portal
+  Access 25–41 s, over the host's 20 s default timeout), and a create is not idempotent —
+  check for an existing plan before retrying.
+- Templates by SR sub type: Application → `Bus Pass - New Intake`; Change of
+  Circumstance → `Bus Pass – Address Change` (en dash); Replacement, AANDC and
+  Error - Web → none.
+- A directly created activity (`CreateAsync`) is a stand-alone task with no `Plan Name` —
+  not a plan step ICM will chain. To get the workflow's step 01, apply the plan instead.
 - **No `fields` list on activity reads**: the child view rejects one (`500`).
 - `ActivityQuery` / `ActivityPlanQuery` have no raw `SearchSpec`; values go through
   `SiebelSearchValue.Vet`. `ViewMode` defaults to `Organization`.
@@ -167,9 +193,18 @@ service request directly"). Things that must survive a change:
   names `Relationship`/`Subject` are silently ignored (MEASURED 2026-09-29). A primary
   link sets `Primary Contact Id` and the header names, which is the workflow's matched
   shape. Contacts cannot be nested on the SR create; do not add them to the write body.
-- **A directly created SR gets no activity plan**, with or without its prospect — the
-  workflow applies it. Do not present a direct create as a replacement for the workflow
-  without an answer for that.
+- **`IServiceRequestService.GetContactsAsync` follows ICM's pages** of the SR's
+  `ICMContact` child, 100 rows at a time until `lastpage` is `"true"`, the rows run out,
+  or `ServiceRequestRepository.MaxContactPages` (50). The service also has `UpsertAsync`
+  (matched on user keys; null when nothing changed) and `DeleteAsync` (false when there
+  was nothing to delete). `ServiceRequest.CaseId` is searchable as `[Case Id]` (SIT1).
+- **A directly created SR gets no activity plan** until `IActivityService.CreatePlanAsync`
+  applies one. Compared with the legacy form's SR (SIT1 2026-12-17) it still differs in
+  three ways that need ICM, not code: Default Organization instead of MHSD (a later
+  update of `Primary Organization Id` is ignored), assigned to SIEBEL_EAI, and no form
+  PDF attachment. Say so wherever a direct create is offered as the workflow's
+  replacement.
+- The legacy form on `test2.myselfserve.gov.bc.ca` files into SIT1, `test1` into SIT2.
 
 ## The published surface is enforced
 
@@ -210,11 +245,11 @@ stray keyword.
 
   **Field names come from real responses, not from the OpenAPI documents** — MEASURED on
   2026-08-28, they disagree on 27 of 51 fields (`SR Number` vs `Service Request Number`,
-  `SR Type` vs `Type`). Not an environment difference: `docs/integration/` holds both the
-  SIT1 and SIT2 documents and they are identical bar `CP Outcome`, with neither using a
-  single live name. Both describe the direct Siebel host (`*-ai2.icm.gov.bc.ca:8443`) while
-  the client calls the API gateway (`icmsit2.api.gov.bc.ca`), which is the likeliest
-  explanation but is not confirmed. The specs still supply read-only flags. Anything
+  `SR Type` vs `Type`). Not an environment difference: `docs/integration/sit1/` and `sit2/` each
+  hold an `SR_OpenApi.json` and they are identical bar `Case Id` (SIT1 only), with neither using a
+  single live name. Not the host either: the Kong gateway passes the describe through
+  unchanged (MEASURED 2026-12-02), and the `servers` URL is what Siebel reports about
+  itself. The specs still supply read-only flags. Anything
   unmodelled lands in `ServiceRequest.AdditionalFields` as raw JSON rather than being
   dropped, which is how the mismatch was found; `--Output=raw` on the console app shows
   the untouched wire traffic (outgoing request bodies and every response). The four
@@ -224,8 +259,8 @@ stray keyword.
 
   Dates come back as `MM/DD/YYYY HH:MM:SS` — Siebel's display format, MEASURED against SIT
   on 2026-08-28. The vendor's date-format page specifies ISO 8601 but describes a different
-  connector; both shapes are accepted on reads, writes use the observed one and are
-  untested. Month-first is established by evidence (`03/28/2016`, `06/17/2026`,
+  connector; both shapes are accepted on reads, writes use the observed one (a prospect's
+  `Birth Date` is stored as sent; the SR's own dates are not yet written). Month-first is established by evidence (`03/28/2016`, `06/17/2026`,
   `08/28/2026` — second component above 12), not assumed. An unrecognised shape still lands
   in `ServiceRequest.UnparsedValues` with the raw text, which is how the format was caught.
 
@@ -249,10 +284,10 @@ cached.
 store (`dotnet user-secrets set "Icm:Auth:ClientSecret" "…"` — keyed by the csproj's
 `UserSecretsId`) then `Icm_` environment variables then the command line, gets a token,
 runs one search against a real ICM and dumps the result (`--Mode=query`, the default;
-`buspass` submits and reads back, `contact` searches contacts, `case` reads a case and
-the people on it, `describe` saves a resource's OpenAPI document, `prospect` reads an
+`buspass` submits and reads back, `contact` searches contacts, `case` reads a person's cases (from a GUID, DID or contact id) or one case, with
+everyone on each case and its service requests, `describe` saves a resource's OpenAPI document, `prospect` reads an
 SR's prospects, `direct` creates an SR without the workflow, `raw` sends one request as
-given, `activity` reads an SR's activities and plan, `srcontact` lists an SR's contacts).
+given, `activity` reads an SR's activities and plan or, with `Activity:PlanCreate:Enabled`, applies a plan, `srcontact` lists an SR's contacts).
 `buspass` and `direct` **write to ICM**; so do `prospect`, `activity` and `srcontact`
 when given their create/link settings, and `raw` with a write verb. The token endpoint is composed
 from `Icm:Auth:BaseUrl` + `Icm:Auth:Realm` (both non-secret, both committed) so the realm
@@ -261,9 +296,10 @@ is a visible setting rather than a path segment inside a pasted URL; an optional
 this is the only thing that can confirm the date format and the `ViewMode` default
 against SIT. Exit codes: 0 success, 1 bad settings, 2 failed call.
 
-**It needs the ministry VPN.** The direct Siebel hosts (`*.icm.gov.bc.ca`) are internal
-and do not resolve in public DNS, so a run against them dies at DNS lookup (`nodename
-nor servname provided`). The API gateway (`icmsit2.api.gov.bc.ca`) resolves publicly
+**It needs the ministry VPN, and the gateway hosts.** Use `icmdev`, `icmsit1` or
+`icmsit2.api.gov.bc.ca/gov/v1.0` (Kong in front of Siebel). The direct Siebel hosts
+(`*-ai2.icm.gov.bc.ca:8443`, `development.icm.gov.bc.ca`) are internal: they resolve on
+the VPN but do not accept connections (MEASURED 2026-12-02). The gateway resolves publicly
 but rejects a non-allowlisted source IP with `403` and a body naming it
 (`IP address not allowed: …`) — MEASURED 2026-09-10. The token endpoint
 `*.loginproxy.gov.bc.ca` *is* public, so a run that gets a token and then fails on the

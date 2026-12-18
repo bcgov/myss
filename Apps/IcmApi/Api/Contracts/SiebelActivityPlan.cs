@@ -7,15 +7,17 @@ namespace Icm.Api.Contracts
     /// <summary>
     /// A Siebel <c>ActivityPlan/ActivityPlan</c> record as it appears on the wire — a plan
     /// <i>instance</i> applied to a service request, whose steps are
-    /// <see cref="SiebelActivity"/> rows (<c>docs/integration/ActivityPlan_OpenApi.json</c>).
+    /// <see cref="SiebelActivity"/> rows (<c>docs/integration/sit2/ActivityPlan_OpenApi.json</c>).
     /// </summary>
     /// <remarks>
     /// The document's 33 names are the live names (MEASURED SIT2 2026-09-29, standalone
     /// and as a service request's <c>ActivityPlan</c> child). <see cref="Template"/> names
     /// the plan template — <c>Bus Pass - New Intake</c>, template id <c>1-30LDVGD</c> — and
     /// <see cref="Status"/> runs <c>In Progress</c> → <c>Closed</c> or <c>Cancelled</c>.
-    /// Read only: a PUT with <c>"Id": "NULL"</c> is refused because the write-side
-    /// <c>Template</c> picklist does not contain the bus pass template
+    /// Also the body of a create, sent with <c>"Id": "NULL"</c>, <c>Template</c> and
+    /// <c>Status</c> on the service request's <c>ActivityPlan</c> child (MEASURED SIT1
+    /// 2026-12-17, plan <c>1-5BAY13H</c>). The standalone path refuses the same body:
+    /// its <c>Template</c> picklist does not contain the bus pass template
     /// (<c>SBL-EAI-04401</c>, with or without <c>Template Id</c>, MEASURED 2026-09-29).
     /// </remarks>
     internal class SiebelActivityPlan

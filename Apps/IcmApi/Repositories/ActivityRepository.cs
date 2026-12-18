@@ -195,6 +195,22 @@ namespace Icm.Api.Repositories
                 $"ICM kept answering the service request's activity plan read without a last page after {MaxChildPages} pages.");
         }
 
+        /// <inheritdoc/>
+        public async Task<ActivityPlan> CreatePlanAsync(string bearerToken, ActivityPlanInput input, CancellationToken cancellationToken = default)
+        {
+            SiebelActivityPlan row = ActivityMapper.ToSiebel(input);
+
+            using IApiResponse<SiebelActivityPlanCreateResponse> response = await _api
+                .CreatePlanForServiceRequestAsync(bearerToken, _trustedUserName, input.ServiceRequestId!, row, cancellationToken)
+                .ConfigureAwait(false);
+
+            await response.EnsureSuccessStatusCodeAsync().ConfigureAwait(false);
+
+            return response.Content?.Items?.ActivityPlan?.Id is { Length: > 0 } planId
+                ? ActivityMapper.ToCreatedModel(input, row, planId)
+                : throw new IcmResponseException("ICM reported the activity plan was created but returned no plan id.");
+        }
+
         private static long? ReadTotalCount(System.Net.Http.Headers.HttpResponseHeaders? headers) =>
             headers is not null
                 && headers.TryGetValues("Total-Record-Count", out IEnumerable<string>? values)

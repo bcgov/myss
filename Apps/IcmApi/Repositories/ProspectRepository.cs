@@ -111,7 +111,7 @@ namespace Icm.Api.Repositories
 
         /// <inheritdoc/>
         /// <remarks>
-        /// Paged exactly as <see cref="CaseRepository.GetContactsAsync"/> pages a case's
+        /// Paged as <see cref="ServiceRequestRepository.GetContactsAsync"/> pages an SR's
         /// contacts: <see cref="ProspectMapper.ChildPageSize"/> rows at a time until ICM's
         /// <c>lastpage</c> says so, stopping on an empty page or a <c>404</c>/<c>204</c>
         /// past the end, and giving up after <see cref="MaxChildPages"/>. MEASURED

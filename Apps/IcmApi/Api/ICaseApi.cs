@@ -6,74 +6,42 @@ namespace Icm.Api
     using Refit;
 
     /// <summary>
-    /// The ICM (Siebel) Case API: <c>data/Cases/Case</c>, as described by
-    /// <c>docs/integration/Case_OpenApi.json</c>, plus the case's <c>Contact</c> child
-    /// collection, which no document describes.
+    /// The ICM (Siebel) case API: <c>data/ICM Case Contact/HLS Case Contact</c>, read
+    /// hierarchically so each person-to-case row carries its case (<c>HLS Case</c>) and the
+    /// case's address (<c>ICM Case Address</c>). Described by
+    /// <c>docs/integration/sit1/CaseContact_OpenApi.json</c> and its two child documents.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>Internal</b>, and everything <see cref="IServiceRequestApi"/> says about why —
-    /// the token and the trusted user name travelling per call, <see cref="IApiResponse{T}"/>
+    /// <b>Internal</b>, and everything <see cref="IServiceRequestApi"/> says about why — the
+    /// token and the trusted user name travelling per call, <see cref="IApiResponse{T}"/>
     /// because the status code is the only thing separating "found nothing" from a failure,
     /// the trailing slash — applies here unchanged.
     /// </para>
     /// <para>
-    /// <b>Reads only.</b> The document describes the same six operations the service
-    /// request has, including a PUT and a DELETE on a person's case. None of those is
-    /// declared: MySS reads cases and has no business writing them, and an operation
-    /// that does not exist cannot be called by mistake.
+    /// <b>Reads only.</b> The document declares a PUT, a POST and a DELETE on a person's
+    /// membership of a case. None is declared here: MySS has no business writing them, and
+    /// an operation that does not exist cannot be called by mistake.
     /// </para>
     /// <para>
-    /// <b>The path is <c>Cases/Case</c>, not what ICM says it is.</b> The business object's
-    /// own describe (<c>data/Cases/describe</c>) names one component,
-    /// <c>ICM REST HLS Case</c>, and that name answers <c>SBL-EAI-50257</c>; <c>Case</c> is
-    /// the name that works (MEASURED 2026-09-24).
+    /// This replaces <c>data/Cases/Case</c>, which could find a case only from its key
+    /// player and had neither the Streamlined Application nor the SD81 flag.
     /// </para>
     /// </remarks>
     [Headers("Accept: application/json")]
     internal interface ICaseApi
     {
-        /// <summary>Searches cases.</summary>
+        /// <summary>Searches case memberships, each with its case and address nested.</summary>
         /// <param name="bearerToken">The caller's access token.</param>
         /// <param name="trustedUserName">The ICM user the call acts as, or null to send no header.</param>
-        /// <param name="query">The search, paging and field-selection parameters.</param>
+        /// <param name="query">The hierarchy, its search, the page size and the visibility mode.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns><c>200</c> with the matching page, or <c>204</c>/<c>404</c> when nothing matched.</returns>
-        [Get("/data/Cases/Case/")]
-        Task<IApiResponse<SiebelCaseListResponse>> SearchAsync(
+        /// <returns><c>200</c> with the rows, or <c>204</c>/<c>404</c> when nothing matched.</returns>
+        [Get("/data/ICM Case Contact/HLS Case Contact/")]
+        Task<IApiResponse<SiebelCaseContactListResponse>> SearchAsync(
             [Authorize("Bearer")] string bearerToken,
             [Header(IServiceRequestApi.TrustedUserNameHeader)] string? trustedUserName,
-            [Query] SiebelListQuery query,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>Gets one case by key.</summary>
-        /// <param name="bearerToken">The caller's access token.</param>
-        /// <param name="trustedUserName">The ICM user the call acts as, or null to send no header.</param>
-        /// <param name="caseKey">The Siebel row id of the case (the <c>case_key</c> path segment).</param>
-        /// <param name="query">Field selection, child links and visibility mode.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns><c>200</c> with the record, or <c>204</c>/<c>404</c> when the key matches nothing the caller can see.</returns>
-        [Get("/data/Cases/Case/{case_key}/")]
-        Task<IApiResponse<SiebelCase>> GetAsync(
-            [Authorize("Bearer")] string bearerToken,
-            [Header(IServiceRequestApi.TrustedUserNameHeader)] string? trustedUserName,
-            [AliasAs("case_key")] string caseKey,
-            [Query] SiebelItemQuery query,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>Reads the people on a case — its <c>Contact</c> child collection.</summary>
-        /// <param name="bearerToken">The caller's access token.</param>
-        /// <param name="trustedUserName">The ICM user the call acts as, or null to send no header.</param>
-        /// <param name="caseKey">The Siebel row id of the case.</param>
-        /// <param name="query">Field selection and visibility mode; there is nothing to search on.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns><c>200</c> with the rows, or <c>204</c>/<c>404</c> when there are none the caller can see.</returns>
-        [Get("/data/Cases/Case/{case_key}/Contact/")]
-        Task<IApiResponse<SiebelCaseContactListResponse>> GetContactsAsync(
-            [Authorize("Bearer")] string bearerToken,
-            [Header(IServiceRequestApi.TrustedUserNameHeader)] string? trustedUserName,
-            [AliasAs("case_key")] string caseKey,
-            [Query] SiebelListQuery query,
+            [Query] SiebelHierarchyQuery query,
             CancellationToken cancellationToken = default);
     }
 }

@@ -7,7 +7,7 @@ namespace Icm.Api.Contracts
     /// <summary>
     /// A Siebel <c>Prospects/SRProspects</c> record as it appears on the wire — the applicant
     /// row a bus pass service request carries — as described by
-    /// <c>docs/integration/SRProspects_OpenApi.json</c>.
+    /// <c>docs/integration/sit2/SRProspects_OpenApi.json</c>.
     /// </summary>
     /// <remarks>
     /// <para>

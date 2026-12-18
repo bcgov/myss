@@ -5,7 +5,7 @@ namespace Icm.Api.Repositories
     using System.Threading.Tasks;
     using Icm.Api.Models;
 
-    /// <summary>Reads ICM cases, given a token.</summary>
+    /// <summary>Reads ICM cases through the people on them, given a token.</summary>
     /// <remarks>
     /// The data-access boundary for cases, on the same terms as
     /// <see cref="IContactRepository"/>: models in and out, nothing of Siebel's above it,
@@ -15,53 +15,26 @@ namespace Icm.Api.Repositories
     /// </remarks>
     public interface ICaseRepository
     {
-        /// <summary>Searches cases.</summary>
+        /// <summary>
+        /// Searches case memberships: a person's cases, or a case's people. Each row carries
+        /// its <see cref="CaseContact.Case"/>, with the case's addresses.
+        /// </summary>
         /// <param name="bearerToken">The caller's access token.</param>
-        /// <param name="query">The search. At least one criterion must be set.</param>
+        /// <param name="query">The search. A contact id or a case id must be set.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The matching page, empty when nothing matched.</returns>
+        /// <returns>Every matching row, empty when nothing matched.</returns>
         /// <exception cref="System.ArgumentException">
-        /// The query has no criterion, or one that is blank or not safe to search with.
-        /// Thrown before anything is sent.
+        /// The query has neither a contact id nor a case id, or a criterion that is blank or
+        /// not safe to search with. Thrown before anything is sent.
         /// </exception>
-        /// <exception cref="Refit.ApiException">ICM answered with a failure status.</exception>
-        /// <exception cref="IcmResponseException">ICM reported success without a usable body.</exception>
-        Task<CasePage> SearchAsync(
-            string bearerToken,
-            CaseQuery query,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>Gets one case by its row id.</summary>
-        /// <param name="bearerToken">The caller's access token.</param>
-        /// <param name="caseKey">The Siebel row id of the case — <see cref="Case.Id"/>, not the case number.</param>
-        /// <param name="options">Visibility, or null for the defaults.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The case, or null when the key matches nothing the caller can see.</returns>
-        /// <exception cref="Refit.ApiException">ICM answered with a failure status.</exception>
-        /// <exception cref="IcmResponseException">ICM reported success without a usable body.</exception>
-        Task<Case?> GetAsync(
-            string bearerToken,
-            string caseKey,
-            CaseReadOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>Reads the people on a case, with their relationship to it.</summary>
-        /// <param name="bearerToken">The caller's access token.</param>
-        /// <param name="caseKey">The Siebel row id of the case.</param>
-        /// <param name="options">Visibility, or null for the defaults.</param>
-        /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>
-        /// Every person on the case — ICM's pages are followed, not just the first returned
-        /// — and empty when there are none the caller can see, which includes "no such case".
-        /// </returns>
         /// <exception cref="Refit.ApiException">ICM answered with a failure status.</exception>
         /// <exception cref="IcmResponseException">
-        /// ICM reported success without a usable body, or never reported a last page.
+        /// ICM reported success without a usable body, or there were more rows than one
+        /// page holds.
         /// </exception>
-        Task<IReadOnlyList<CaseContact>> GetContactsAsync(
+        Task<IReadOnlyList<CaseContact>> SearchAsync(
             string bearerToken,
-            string caseKey,
-            CaseReadOptions? options = null,
+            CaseContactQuery query,
             CancellationToken cancellationToken = default);
     }
 }

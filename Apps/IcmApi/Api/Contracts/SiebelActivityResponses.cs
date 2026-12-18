@@ -37,6 +37,38 @@ namespace Icm.Api.Contracts
     }
 
     /// <summary>
+    /// The body of a successful PUT on a service request's <c>ActivityPlan</c> child:
+    /// <c>items</c> is the parent service request, carrying the new plan's id and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// MEASURED SIT1 2026-12-17:
+    /// <c>{"items":{"Id":"1-5BASZTX","ActivityPlan":{"Id":"1-5BAY13H","Link":{…}},"Link":{…}}}</c>.
+    /// </remarks>
+    internal class SiebelActivityPlanCreateResponse
+    {
+        /// <summary>Gets or sets the parent service request, with the created plan nested in it.</summary>
+        [JsonPropertyName("items")]
+        public SiebelActivityPlanCreateParent? Items { get; set; }
+    }
+
+    /// <summary>The parent service request in a <see cref="SiebelActivityPlanCreateResponse"/>.</summary>
+    internal class SiebelActivityPlanCreateParent
+    {
+        /// <summary>Gets or sets the service request's row id.</summary>
+        [JsonPropertyName("Id")]
+        public string? Id { get; set; }
+
+        /// <summary>Gets or sets the created plan. Only its <c>Id</c> is sent.</summary>
+        [JsonPropertyName("ActivityPlan")]
+        public SiebelActivityPlan? ActivityPlan { get; set; }
+
+        /// <summary>Gets or sets the service request's link, an object on a write.</summary>
+        [JsonPropertyName("Link")]
+        [JsonConverter(typeof(SiebelLinkListConverter))]
+        public IList<SiebelLink>? Link { get; set; }
+    }
+
+    /// <summary>
     /// The body of a successful activity plan list read — a search of
     /// <c>data/ActivityPlan/ActivityPlan/</c> or a service request's <c>ActivityPlan</c> child.
     /// </summary>

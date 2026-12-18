@@ -9,7 +9,7 @@ namespace Icm.Api.Tests.Api
 
     /// <summary>
     /// Checks the request <see cref="IContactApi"/> actually puts on the wire against
-    /// <c>docs/integration/Contact_OpenApi.json</c>.
+    /// <c>docs/integration/sit1/Contact_OpenApi.json</c>.
     /// </summary>
     public class ContactApiTests
     {

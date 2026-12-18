@@ -83,6 +83,14 @@ dotnet user-secrets set "Icm:TrustedUserName" "…"
 
 `Icm:Auth:Scopes` defaults to `["openid", "data"]` in `appsettings.json`.
 
+`Icm:Workspace` (and optionally `Icm:WorkspaceVersion`) sends every ICM call to a Siebel
+workspace — ICM's development environment only, e.g. `dev_uutkarsh_myss_api_poc`, where
+the contact's BCeID GUID is staged (see the IcmApi README's "Siebel workspaces"). Leave
+it unset everywhere else: an unknown workspace fails every call. A name with anything but
+letters, digits, `_`, `-` and `.` stops the host at startup. Deployed:
+`Icm_Icm__Workspace`, `Icm_Icm__WorkspaceVersion`. The user-secret store is shared with
+`IcmApi.Console`, so a workspace set there applies to both.
+
 Get the values from another developer or the team's central secrets store. Deployed,
 the same keys are environment variables, either prefixed `Icm_` (`Icm_Icm__BaseUrl`)
 or unprefixed (`Icm__BaseUrl`), which is the form the tenant repo's manifests use. Startup is fail-closed on the non-secret parts:
