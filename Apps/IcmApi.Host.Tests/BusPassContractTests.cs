@@ -68,6 +68,10 @@ namespace Icm.Api.Host.Tests
             Assert.NotNull(application.MailingAddress);
             Assert.Equal("PO Box 9041 Stn Prov Govt", application.MailingAddress.Line1);
             Assert.Equal("V8W 9E1", application.MailingAddress.PostalCode);
+
+            BusPassAttachment attachment = Assert.Single(application.Attachments!);
+            Assert.Equal("proof of age.pdf", attachment.FileName);
+            Assert.Equal("%PDF-1.7"u8.ToArray(), attachment.Content.ToArray());
         }
 
         [Fact]

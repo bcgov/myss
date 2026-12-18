@@ -12,7 +12,7 @@ like the citizen webclient.
 | Route                          | Page                                            |
 | ------------------------------ | ----------------------------------------------- |
 | `/`                            | Admin landing page: the list of admin tools     |
-| `/form-management`             | The forms list, and starting a new form         |
+| `/form-management`             | The forms list, and starting a new form (ADMIN role) |
 | `/form-management/:formSpecId` | The form editor (and, for the estimator, rates) |
 | `/form-management/:formSpecId/from-json` | Save pasted JSON as a new form or a new version |
 | `/form-management/:formSpecId/messages` | One form's messages                    |
@@ -32,12 +32,17 @@ landing page would start IDIR sign-in at once and, with the IDIR session still
 alive upstream, sign the user straight back in. Signing in again from there is
 a button, never automatic.
 Sign-in always goes straight to IDIR (`kc_idp_hint=azureidir`); there is no
-provider chooser. The API enforces the same rule with its `AdminIdir` policy.
+provider chooser. The API requires an IDIR identity on every endpoint except
+`GET /v1/auth/me`, which any signed-in caller may use.
 
-The application review pages also need the WORKER or ADMIN role
+Form management (forms, form messages and eligibility rates) also needs the ADMIN
+role (`auth/RequireAdmin.tsx`), the same rule as the API's `AdminWithIdir` policy.
+The landing page only lists it for that role.
+
+The application review, worker override and client search pages also need the WORKER or ADMIN role
 (`auth/RequireWorker.tsx`), read from MyssAdminApi's `GET /v1/auth/me`
 (`auth/useRoles.ts`), the same rule as the API's `WorkerWithIdir` policy. The
-landing page only lists "Applications to review" for those roles; an IDIR user
+landing page only lists those pages for those roles; an IDIR user
 without them who opens the URL gets an explanation, not a redirect.
 
 The editor's preview renders specs with the same Form.io components as the

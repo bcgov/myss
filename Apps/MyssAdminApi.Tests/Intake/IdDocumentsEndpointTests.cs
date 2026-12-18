@@ -15,11 +15,11 @@ namespace Myss.AdminApi.Tests.Intake
 
     /// <summary>
     /// ID documents on a worker override application, over real HTTP: an
-    /// Applicant Override worker uploads the applicant's (and partner's)
+    /// Applicant Override worker or an administrator uploads the applicant's (and partner's)
     /// scanned primary and secondary ID, during or after the application,
     /// through the shared upload pipeline; the applicant owns the file and
     /// the worker is recorded; a replacement supersedes rather than deletes;
-    /// download takes the AO or REVIEWER role; and every upload, replacement
+    /// download takes the AO, REVIEWER or ADMIN role; and every upload, replacement
     /// and download is audited first.
     /// </summary>
     public class IdDocumentsEndpointTests : IClassFixture<WebApplicationFactory<Startup>>
@@ -95,6 +95,24 @@ namespace Myss.AdminApi.Tests.Intake
             Assert.Equal("MAOWORKER", audit.ActorIdir);
             Assert.Equal(id, audit.ApplicationId);
             Assert.Equal(row.Id, audit.AttachmentId);
+        }
+
+        [Fact]
+        public async Task AnAdmin_UploadsAnIdDocument_RecordedAndAuditedUnderTheirIdir()
+        {
+            using CitizenAndStaffTestHost host = NewHost();
+            Guid id = await Start(host);
+
+            using HttpResponseMessage response = await host.Send(
+                "admin", HttpMethod.Post, $"{Route}/{id}/id-documents", Upload("Applicant", "Primary", "BC_ID_CARD"));
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal("MADMIN", (await Payload(response)).GetProperty("uploadedBy").GetString());
+            Attachment row = Assert.Single(await host.AttachmentRows(id));
+            Assert.Equal("MADMIN", row.UploadedByIdir);
+            AuditRecord audit = Assert.Single(await host.AuditRecords());
+            Assert.Equal(AuditActions.IdDocumentUploaded, audit.Action);
+            Assert.Equal("MADMIN", audit.ActorIdir);
         }
 
         [Fact]
@@ -280,10 +298,10 @@ namespace Myss.AdminApi.Tests.Intake
 
         [Theory]
         [InlineData("worker")]
-        [InlineData("admin")]
         [InlineData("reviewer")]
+        [InlineData("idironly")]
         [InlineData("workernoidir")]
-        public async Task OnlyTheAoRole_MayUpload(string persona)
+        public async Task OnlyTheAoAndAdminRoles_MayUpload(string persona)
         {
             using CitizenAndStaffTestHost host = NewHost();
             Guid id = await Start(host);
@@ -296,11 +314,14 @@ namespace Myss.AdminApi.Tests.Intake
         }
 
         [Theory]
-        [InlineData("aoworker", HttpStatusCode.OK)]
-        [InlineData("reviewer", HttpStatusCode.OK)]
-        [InlineData("worker", HttpStatusCode.Forbidden)]
-        [InlineData("admin", HttpStatusCode.Forbidden)]
-        public async Task DownloadIsForTheAoAndReviewerRoles_AndIsAudited(string persona, HttpStatusCode expected)
+        [InlineData("aoworker", HttpStatusCode.OK, "MAOWORKER")]
+        [InlineData("reviewer", HttpStatusCode.OK, "MREVIEWER")]
+        [InlineData("admin", HttpStatusCode.OK, "MADMIN")]
+        [InlineData("worker", HttpStatusCode.Forbidden, null)]
+        [InlineData("idironly", HttpStatusCode.Forbidden, null)]
+        [InlineData("workernoidir", HttpStatusCode.Forbidden, null)]
+        public async Task DownloadIsForTheAoReviewerAndAdminRoles_AndIsAudited(
+            string persona, HttpStatusCode expected, string? actorIdir)
         {
             using CitizenAndStaffTestHost host = NewHost();
             Guid id = await Start(host);
@@ -319,6 +340,7 @@ namespace Myss.AdminApi.Tests.Intake
                 AuditRecord audit = Assert.Single(downloads);
                 Assert.Equal(doc, audit.AttachmentId);
                 Assert.Equal(id, audit.ApplicationId);
+                Assert.Equal(actorIdir, audit.ActorIdir);
             }
             else
             {
@@ -373,6 +395,25 @@ namespace Myss.AdminApi.Tests.Intake
         }
 
         [Fact]
+        public async Task OnTheReviewScreen_AnAdminMayDownloadAnIdDocument_AndIsAudited()
+        {
+            using CitizenAndStaffTestHost host = NewHost();
+            Guid id = await Start(host);
+            Guid doc = await Uploaded(host, id, "Applicant", "Primary", "BC_ID_CARD");
+            await Submit(host, id);
+
+            using HttpResponseMessage list = await host.Send("admin", HttpMethod.Get, $"{ReviewRoute}/{id}/attachments");
+            JsonElement listed = Assert.Single((await Payload(list)).EnumerateArray());
+            using HttpResponseMessage served = await host.Send(
+                "admin", HttpMethod.Get, $"{ReviewRoute}/{id}/attachments/{doc}/content");
+
+            Assert.True(listed.GetProperty("canDownload").GetBoolean());
+            Assert.Equal(HttpStatusCode.OK, served.StatusCode);
+            AuditRecord audit = Assert.Single(await host.AuditRecords(), a => a.Action == AuditActions.IdDocumentDownloaded);
+            Assert.Equal("MADMIN", audit.ActorIdir);
+        }
+
+        [Fact]
         public async Task AnApplicationThatIsNotAWorkerOverride_HasNoIdDocuments()
         {
             using CitizenAndStaffTestHost host = NewHost();
@@ -392,10 +433,12 @@ namespace Myss.AdminApi.Tests.Intake
             Guid id = await Start(host);
 
             JsonElement ao = await Panel(host, id, "aoworker");
+            JsonElement admin = await Panel(host, id, "admin");
             JsonElement reviewer = await Panel(host, id, "reviewer");
             using HttpResponseMessage plainWorker = await host.Send("worker", HttpMethod.Get, $"{Route}/{id}/id-documents");
 
             Assert.True(ao.GetProperty("canUpload").GetBoolean());
+            Assert.True(admin.GetProperty("canUpload").GetBoolean());
             Assert.False(reviewer.GetProperty("canUpload").GetBoolean());
             Assert.Contains(
                 ao.GetProperty("primaryTypes").EnumerateArray(),

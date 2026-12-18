@@ -9,7 +9,7 @@ namespace Myss.AdminApi.Tests
     using Myss.Common.Auth;
 
     /// <summary>
-    /// The AdminIdir policy evaluated directly through <see cref="IAuthorizationService"/>,
+    /// The admin API policies evaluated directly through <see cref="IAuthorizationService"/>,
     /// which is the same evaluation <c>[Authorize(Policy = ...)]</c> performs — without
     /// needing a live endpoint or a real token.
     /// </summary>
@@ -43,33 +43,51 @@ namespace Myss.AdminApi.Tests
             AuthorizationService.AuthorizeAsync(user, resource: null, policy);
 
         [Fact]
-        public async Task AdminIdirRejectsAnonymous()
+        public async Task AdminWithIdirRejectsAnonymous()
         {
             var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
-            Assert.False((await Evaluate(anonymous, MyssPolicies.AdminIdir)).Succeeded);
+            Assert.False((await Evaluate(anonymous, MyssPolicies.AdminWithIdir)).Succeeded);
         }
 
         [Fact]
-        public async Task AdminIdirAcceptsAnyIdirIdentity()
+        public async Task AdminWithIdirRequiresBothTheRoleAndTheIdirClaim()
         {
-            // The form editor gates on a government identity, not on a staff role:
-            // an IDIR sign-in is enough, a BCeID citizen is not.
-            var idir = User(new Claim(KeycloakClaims.IdirUsernameClaimType, "AJONES"));
+            var admin = User(
+                new Claim(KeycloakClaims.RolesClaimType, MyssRoles.Admin),
+                new Claim(KeycloakClaims.IdirUsernameClaimType, "AJONES"));
 
-            Assert.True((await Evaluate(idir, MyssPolicies.AdminIdir)).Succeeded);
+            Assert.True((await Evaluate(admin, MyssPolicies.AdminWithIdir)).Succeeded);
         }
 
         [Fact]
-        public async Task AdminIdirRejectsAnAuthenticatedCitizenWithoutIdir()
+        public async Task AdminWithIdirRejectsAnIdirUserWithoutTheRole()
         {
-            Assert.False((await Evaluate(WithRoles(MyssRoles.Client), MyssPolicies.AdminIdir)).Succeeded);
+            var idirOnly = User(new Claim(KeycloakClaims.IdirUsernameClaimType, "AJONES"));
+
+            Assert.False((await Evaluate(idirOnly, MyssPolicies.AdminWithIdir)).Succeeded);
         }
 
         [Fact]
-        public async Task AdminIdirRejectsAWorkerWithoutAnIdirIdentity()
+        public async Task AdminWithIdirRejectsAWorker()
         {
-            Assert.False((await Evaluate(WithRoles(MyssRoles.Worker), MyssPolicies.AdminIdir)).Succeeded);
+            var worker = User(
+                new Claim(KeycloakClaims.RolesClaimType, MyssRoles.Worker),
+                new Claim(KeycloakClaims.IdirUsernameClaimType, "AJONES"));
+
+            Assert.False((await Evaluate(worker, MyssPolicies.AdminWithIdir)).Succeeded);
+        }
+
+        [Fact]
+        public async Task AdminWithIdirRejectsTheAdminRoleWithoutAnIdirIdentity()
+        {
+            Assert.False((await Evaluate(WithRoles(MyssRoles.Admin), MyssPolicies.AdminWithIdir)).Succeeded);
+        }
+
+        [Fact]
+        public async Task AdminWithIdirRejectsAnAuthenticatedCitizen()
+        {
+            Assert.False((await Evaluate(WithRoles(MyssRoles.Client), MyssPolicies.AdminWithIdir)).Succeeded);
         }
 
         [Fact]
@@ -111,11 +129,9 @@ namespace Myss.AdminApi.Tests
         [Fact]
         public async Task WorkerWithIdirRejectsAnIdirUserWithoutAStaffRole()
         {
-            // AdminIdir lets any IDIR user into the form editor; the worker endpoints
-            // hold citizens' answers and also need WORKER or ADMIN.
+            // The worker endpoints hold citizens' answers and need WORKER or ADMIN.
             var idirOnly = User(new Claim(KeycloakClaims.IdirUsernameClaimType, "AJONES"));
 
-            Assert.True((await Evaluate(idirOnly, MyssPolicies.AdminIdir)).Succeeded);
             Assert.False((await Evaluate(idirOnly, MyssPolicies.WorkerWithIdir)).Succeeded);
         }
 
@@ -135,6 +151,7 @@ namespace Myss.AdminApi.Tests
         [InlineData("alice", false)]
         [InlineData("worker", true)]
         [InlineData("admin", true)]
+        [InlineData("idironly", false)]
         [InlineData("workernoidir", false)]
         public async Task MockPersonasAuthorizeWorkerWithIdirAsExpected(string persona, bool expected)
         {
@@ -146,15 +163,16 @@ namespace Myss.AdminApi.Tests
 
         [Theory]
         [InlineData("alice", false)]
-        [InlineData("worker", true)]
+        [InlineData("worker", false)]
         [InlineData("admin", true)]
+        [InlineData("idironly", false)]
         [InlineData("workernoidir", false)]
-        public async Task MockPersonasAuthorizeAsExpected(string persona, bool expected)
+        public async Task MockPersonasAuthorizeAdminWithIdirAsExpected(string persona, bool expected)
         {
             var principal = MockAuthenticationHandler.BuildPrincipal(
                 MockAuthenticationHandler.Personas[persona]);
 
-            Assert.Equal(expected, (await Evaluate(principal, MyssPolicies.AdminIdir)).Succeeded);
+            Assert.Equal(expected, (await Evaluate(principal, MyssPolicies.AdminWithIdir)).Succeeded);
         }
     }
 }

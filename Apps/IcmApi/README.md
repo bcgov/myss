@@ -822,7 +822,9 @@ submissions** (four through the old Test1 form, six through this client — see 
    needs a client with a known account number; the old SOAP payload carried it on a
    `Case` element, and the payload-level `ClientId` is the other candidate slot.
 8. **Attachments** (`minItems: 1` in the spec) — still awaiting a live call that sends
-   one.
+   one. MySS sends them since MYSS-390 (Bus Pass V2), so check on the first: the size ICM
+   takes and how long it needs (MyssApi allows 20 MiB of files, the host 20 seconds),
+   that DOC and DOCX are accepted, and how the files show on the service request.
 
 **ICM shows the home phone as *Primary Phone #*.** The SR's Prospects tab in ICM has one
 phone column, *Primary Phone #*; the REST view of the prospect has no field of that name.

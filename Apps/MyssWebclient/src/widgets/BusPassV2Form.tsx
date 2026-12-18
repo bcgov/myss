@@ -1,11 +1,14 @@
 import { Button, ProgressCircle } from "@bcgov/design-system-react-components";
 import { Form } from "@formio/react";
-import { useMemo, useRef } from "react";
+import type { HostSlotOptions } from "@myss/formio";
+import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import "@formio/js/dist/formio.form.min.css";
 import "./FormSpecWidget.css";
 import styles from "./BusPassV2Form.module.css";
 
+import { ATTACHMENT_KEYWORDS } from "@/api/attachments";
 import {
   BUS_PASS_V2_FORM_SPEC_ID,
   BUS_PASS_V2_KEYWORDS,
@@ -26,9 +29,12 @@ import {
   useErrorMessages,
   type ErrorMessageCatalogue,
 } from "@/hooks/useErrorMessages";
+import { useFeatures } from "@/hooks/useFeatures";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { useFormMessage } from "@/hooks/useFormMessage";
 import { useFormSpec } from "@/hooks/usePocForm";
+import BusPassV2Documents from "@/widgets/BusPassV2Documents";
+import { DOCUMENTS_SLOT, prepareSpec } from "@/widgets/busPassV2Spec";
 import SubmissionConfirmation from "@/widgets/SubmissionConfirmation";
 
 // The Bus Pass V2 form (ADR-0012), copied from BusPassForm so V2's screen can
@@ -47,6 +53,8 @@ const MESSAGE_MAY_HAVE_REACHED =
   "Your request was saved, and the ministry may already have it. Do not submit it again. If you do not hear back, contact the ministry and quote the submission ID below.";
 const MESSAGE_RETRY_SAFE =
   "Your request was saved but could not be sent to the ministry right now. Try again in a few minutes, or contact the ministry and quote the submission ID below.";
+const MESSAGE_NOT_SCANNED =
+  "Your documents could not be checked for viruses right now, so your request was not submitted. Try again in a few minutes.";
 
 /** The parts of the Form.io instance this component talks to. */
 interface FormInstance {
@@ -154,6 +162,9 @@ function unavailableCopy(
       ),
     };
   }
+  if (error.keyword === ATTACHMENT_KEYWORDS.scanUnavailable) {
+    return { heading: "Request not submitted", message: MESSAGE_NOT_SCANNED };
+  }
   if (error.mayHaveReachedIcm) {
     return { heading: "Request saved", message: MESSAGE_MAY_HAVE_REACHED };
   }
@@ -190,7 +201,8 @@ function SubmissionUnavailable({
 
 /**
  * Renders the latest Bus Pass V2 spec and posts the answers to the V2 endpoint
- * with the spec version the form was rendered under.
+ * with the spec version the form was rendered under. A new applicant over 65 is
+ * also asked for supporting documents, while the Attachments flag is on.
  */
 export default function BusPassV2Form() {
   const {
@@ -206,13 +218,31 @@ export default function BusPassV2Form() {
   );
   const submit = useSubmitBusPassV2();
   const clientValidation = useClientValidation();
-  const formOptions = useMemo(() => ({ noAlerts: true }), []);
+  const features = useFeatures();
+  // Strict, unlike useFeature: if the flags cannot be read, asking for files
+  // the API may refuse would cost the applicant the whole request.
+  const takesDocuments = features.data?.Attachments === true;
+  const [documents, setDocuments] = useState<readonly File[]>([]);
+  // Where in the form the documents section goes; null while it is not asked for.
+  const [documentsSlot, setDocumentsSlot] = useState<HTMLElement | null>(null);
+  const form = useMemo(
+    () => spec && prepareSpec(spec.spec, takesDocuments),
+    [spec, takesDocuments],
+  );
+  const formOptions = useMemo(
+    () =>
+      ({
+        noAlerts: true,
+        hostSlots: { [DOCUMENTS_SLOT]: setDocumentsSlot },
+      }) satisfies HostSlotOptions & { noAlerts: boolean },
+    [],
+  );
 
   // Form.io re-enables its submit button only when told the submit finished.
   const formRef = useRef<FormInstance | null>(null);
 
-  if (isPending) return <p>Loading form…</p>;
-  if (error) return <p>Could not load the form: {error.message}</p>;
+  if (isPending || features.isPending) return <p>Loading form…</p>;
+  if (error || !form) return <p>Could not load the form: {error?.message}</p>;
 
   if (submit.data) {
     return (
@@ -220,7 +250,10 @@ export default function BusPassV2Form() {
         result={submit.data}
         catalogue={catalogue}
         confirmation={confirmation}
-        onStartAgain={() => submit.reset()}
+        onStartAgain={() => {
+          setDocuments([]);
+          submit.reset();
+        }}
       />
     );
   }
@@ -248,7 +281,7 @@ export default function BusPassV2Form() {
           <SubmissionErrors error={summaryError} />
         ))}
       <Form
-        src={spec.spec}
+        src={form.spec}
         options={formOptions}
         onFormReady={(instance) => {
           formRef.current = instance as unknown as FormInstance;
@@ -261,6 +294,9 @@ export default function BusPassV2Form() {
             {
               formSpecVersion: spec.version,
               answers: submission.data,
+              // Files chosen before the applicant changed their answer to one
+              // that asks for none stay behind.
+              documents: documentsSlot ? documents : [],
             },
             {
               onError: () => formRef.current?.emit("cancelSubmit"),
@@ -268,6 +304,16 @@ export default function BusPassV2Form() {
           );
         }}
       />
+      {documentsSlot &&
+        createPortal(
+          <BusPassV2Documents
+            files={documents}
+            onChange={setDocuments}
+            disabled={submit.isPending}
+            hasIntro={form.hasDocumentsIntro}
+          />,
+          documentsSlot,
+        )}
       <output className={styles.submittingRegion}>
         {submit.isPending && (
           <div className={styles.submitting}>

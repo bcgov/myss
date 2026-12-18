@@ -201,7 +201,7 @@ The staff side, split from MyssApi into its own deployable. The form editor
 (`GET v1/forms`, `GET`/`PUT v1/forms/{id}/draft`, `POST v1/forms/{id}/publish`) and the
 published versions (`GET v1/forms/{id}/versions/{n}`), the form messages editor
 (`GET v1/form-messages`, `GET`/`POST v1/forms/{id}/messages/{key}`) and the estimator
-rates editor (`GET`/`POST v1/EligibilityRates`) are behind the `AdminIdir`
+rates editor (`GET`/`POST v1/EligibilityRates`) are behind the `AdminWithIdir`
 policy; the worker endpoints (`v1/intake/review/applications/...`, worker override at
 `v1/intake/worker-override/applications/...`, the stored form submissions at
 `GET v1/forms/{id}/submissions`, client search at `GET v1/support/clients`, the bus pass
@@ -247,9 +247,19 @@ and its own copy of the bus pass code in `BusPassV2` folders: `Myss.Api.BusPassV
 (`POST v1/bus-pass/v2/submissions`), `Myss.AdminApi.BusPassV2` (its PDF and
 `bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's `BusPassV2*` files. A V2 change edits only those; `BusPassV1IsolationTests` fails if a V1 bus
 pass file mentions V2. Shared: the forms module, the tables, the ICM middleware client and
-models, the rate limit and the error keywords. Flags: `BusPass` (V1) and `BusPassV2` (V2's
-endpoint and its anonymous spec read, absent while off; on, `/buspass` shows V2 instead of
-V1, `routes/BusPassRoute.tsx`).
+models, the rate limit and the error keywords. Flags: `BusPass` switches the
+whole feature, both versions; `BusPassV2` picks the version (on, `/buspass` shows V2 instead
+of V1, `routes/BusPassRoute.tsx`; off, V2's endpoint and anonymous spec read are absent).
+
+Only V2 takes supporting documents (MYSS-390), from a new applicant over 65 and only with
+the `Attachments` flag on. The upload area is the webclient's, not the spec's: `BusPassV2Form`
+adds a `bcgovHostSlot` after `eligibilityCategory` in its copy of the spec and draws
+`BusPassV2Documents` in it. Its heading and introduction can be worded in the form editor: a
+content component keyed `supportingDocumentsIntro`, shown when `eligibilityCategory` is
+`over65`, replaces the built-in ones, and the slot follows it. Files stay in the browser until Submit, then go with the answers
+as multipart to `POST v1/bus-pass/v2/submissions/with-documents`; the API scans and stores
+them, links them to the submission and sends them to ICM. The limits are in
+`BusPassV2DocumentRules` and, for the browser, `api/busPassV2Documents.ts`; change both.
 
 **The browser runs the same rules.** `Apps/MyssFormio/src/` (`@myss/formio`, used by
 both webclients so the admin editor's preview renders exactly what citizens see) re-registers

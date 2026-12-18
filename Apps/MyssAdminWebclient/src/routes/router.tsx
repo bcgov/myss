@@ -16,14 +16,15 @@ import WorkerOverrideStartPage from "@/pages/WorkerOverrideStartPage";
 import WorkerOverridePage from "@/pages/WorkerOverridePage";
 import WorkerOverrideDraftsPage from "@/pages/WorkerOverrideDraftsPage";
 import ClientSearchPage from "@/pages/ClientSearchPage";
+import RequireAdmin from "@/auth/RequireAdmin";
 import RequireWorker from "@/auth/RequireWorker";
 import RequireIdir from "@/auth/RequireIdir";
 import { paths } from "@/routes/paths";
 
 // App is the shared layout (header + app-wide auth concerns). Every page but
-// the OIDC callback and the signed-out page needs an IDIR sign-in, and the
-// application review and worker override pages also need the worker role;
-// the API enforces the same rules.
+// the OIDC callback and the signed-out page needs an IDIR sign-in; form
+// management also needs the ADMIN role, and the application review and worker
+// override pages the worker role. The API enforces the same rules.
 export const router = createBrowserRouter([
     {
         path: paths.home,
@@ -46,7 +47,9 @@ export const router = createBrowserRouter([
                 path: paths.formManagement,
                 element: (
                     <RequireIdir>
-                        <FormManagementPage />
+                        <RequireAdmin>
+                            <FormManagementPage />
+                        </RequireAdmin>
                     </RequireIdir>
                 ),
             },
@@ -54,7 +57,9 @@ export const router = createBrowserRouter([
                 path: paths.formEditor,
                 element: (
                     <RequireIdir>
-                        <FormEditorPage />
+                        <RequireAdmin>
+                            <FormEditorPage />
+                        </RequireAdmin>
                     </RequireIdir>
                 ),
             },
@@ -62,7 +67,9 @@ export const router = createBrowserRouter([
                 path: paths.formFromJson,
                 element: (
                     <RequireIdir>
-                        <FormFromJsonPage />
+                        <RequireAdmin>
+                            <FormFromJsonPage />
+                        </RequireAdmin>
                     </RequireIdir>
                 ),
             },
@@ -70,7 +77,9 @@ export const router = createBrowserRouter([
                 path: paths.formMessages,
                 element: (
                     <RequireIdir>
-                        <FormMessagesPage />
+                        <RequireAdmin>
+                            <FormMessagesPage />
+                        </RequireAdmin>
                     </RequireIdir>
                 ),
             },
@@ -78,7 +87,9 @@ export const router = createBrowserRouter([
                 path: paths.formMessage,
                 element: (
                     <RequireIdir>
-                        <FormMessagePage />
+                        <RequireAdmin>
+                            <FormMessagePage />
+                        </RequireAdmin>
                     </RequireIdir>
                 ),
             },

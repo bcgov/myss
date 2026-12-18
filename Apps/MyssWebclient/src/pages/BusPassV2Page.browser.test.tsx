@@ -51,6 +51,9 @@ test("renders the V2 form and submits it through the V2 endpoint only", async ()
   const posts: Array<{ url: string; body: unknown }> = [];
   vi.spyOn(window, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
+    if (url.endsWith("/v1/features")) {
+      return Response.json({ payload: { Attachments: false } });
+    }
     if (url.endsWith("/v1/forms/bc-bus-pass-v2/spec")) {
       return Response.json({ payload: v2Spec });
     }
@@ -60,7 +63,10 @@ test("renders the V2 form and submits it through the V2 endpoint only", async ()
     if (url.endsWith("/v1/forms/error-messages")) {
       return Response.json({ payload: {} });
     }
-    if (url.endsWith("/v1/bus-pass/v2/submissions") && init?.method === "POST") {
+    if (
+      url.endsWith("/v1/bus-pass/v2/submissions") &&
+      init?.method === "POST"
+    ) {
       const body = JSON.parse(String(init.body));
       posts.push({ url, body });
       return Response.json({
@@ -99,6 +105,9 @@ test("renders the V2 form and submits it through the V2 endpoint only", async ()
 test("says the form cannot load while V2 is switched off", async () => {
   vi.spyOn(window, "fetch").mockImplementation(async (input) => {
     const url = String(input);
+    if (url.endsWith("/v1/features")) {
+      return Response.json({ payload: { Attachments: false } });
+    }
     if (url.endsWith("/v1/forms/bc-bus-pass-v2/spec")) {
       return new Response("", { status: 401 });
     }

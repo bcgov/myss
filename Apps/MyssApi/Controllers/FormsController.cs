@@ -43,14 +43,14 @@ namespace Myss.Api.Controllers
         };
 
         /// <summary>
-        /// Form specs that can be read without authentication only while their flag is
-        /// on: off, they are as private as any other form.
+        /// Form specs that can be read without authentication only while all their flags
+        /// are on: otherwise they are as private as any other form.
         /// </summary>
-        private static readonly Dictionary<string, string> FlaggedPublicFormSpecIds = new(
+        private static readonly Dictionary<string, string[]> FlaggedPublicFormSpecIds = new(
             StringComparer.OrdinalIgnoreCase
         )
         {
-            [BusPassV2Form.FormSpecId] = FeatureFlags.BusPassV2,
+            [BusPassV2Form.FormSpecId] = [FeatureFlags.BusPass, FeatureFlags.BusPassV2],
         };
 
         private readonly ILogger<FormsController> _logger;
@@ -83,13 +83,26 @@ namespace Myss.Api.Controllers
         private async Task<ActionResult?> RequireAuthUnlessPublicFormAsync(string formSpecId)
         {
             if (PubliclyAccessibleFormSpecIds.Contains(formSpecId)
-                || (FlaggedPublicFormSpecIds.TryGetValue(formSpecId, out string? flag)
-                    && await _featureManager.IsEnabledAsync(flag)))
+                || (FlaggedPublicFormSpecIds.TryGetValue(formSpecId, out string[]? flags)
+                    && await AllEnabledAsync(flags)))
             {
                 return null;
             }
 
             return User.Identity?.IsAuthenticated == true ? null : Unauthorized();
+        }
+
+        private async Task<bool> AllEnabledAsync(string[] flags)
+        {
+            foreach (string flag in flags)
+            {
+                if (!await _featureManager.IsEnabledAsync(flag))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

@@ -9,8 +9,8 @@ import { authHeaders } from "@myss/web-common/auth";
 import { API_URL } from "@/constants";
 
 // The form editor's calls to MyssAdminApi (/v1/forms): list forms, read and
-// save drafts, publish. All need an IDIR sign-in. Responses come wrapped in the
-// API's payload envelope.
+// save drafts, publish. All need the ADMIN role and an IDIR sign-in. Responses
+// come wrapped in the API's payload envelope.
 //
 // The spec and validation-error shapes, and the 422 reader, are shared with
 // the citizen webclient (@myss/web-common/api); re-exported here for this
@@ -98,7 +98,7 @@ export class FormLoadError extends Error {
   }
 }
 
-// The endpoints behind MyssAdminApi's `AdminIdir` policy. A 409 or 422 from a
+// The endpoints behind MyssAdminApi's `AdminWithIdir` policy. A 409 or 422 from a
 // write carries the full error collection, surfaced as a typed
 // SpecRejectedError.
 

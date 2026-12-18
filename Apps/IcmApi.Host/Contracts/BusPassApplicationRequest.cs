@@ -1,6 +1,7 @@
 namespace Icm.Api.Host.Contracts
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel.DataAnnotations;
     using Icm.Api.Models;
 
@@ -80,5 +81,22 @@ namespace Icm.Api.Host.Contracts
 
         /// <summary>Gets or sets the mailing address, only when it differs from the residential one.</summary>
         public BusPassAddressRequest? MailingAddress { get; set; }
+
+        /// <summary>
+        /// Gets or sets the files to attach to the service request, when there are
+        /// any. They arrive in this body as base64, so Kestrel's default body limit
+        /// (30,000,000 bytes) caps them; MyssApi stays under it.
+        /// </summary>
+        public IReadOnlyList<BusPassAttachmentRequest>? Attachments { get; set; }
+    }
+
+    /// <summary>A file to attach to the service request.</summary>
+    public class BusPassAttachmentRequest
+    {
+        /// <summary>Gets or sets the file name, with its extension.</summary>
+        public required string FileName { get; set; }
+
+        /// <summary>Gets or sets the content; base64 in the JSON body.</summary>
+        public required byte[] Content { get; set; }
     }
 }

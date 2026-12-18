@@ -38,7 +38,9 @@ Option 3.
   so every environment starts V2 from the same form; admins publish V2's later
   versions in the form editor. Seeding also keeps the types V1 v9 uses (the address
   lookup, `bcgovAddressAutocomplete`), which the editor allows only in a form whose
-  current version already has them.
+  current version already has them. (Amended: the address lookup is now offered in
+  the editor's palette for every form, as "Address lookup", which adds the
+  residential and mailing address section.)
 - V2 code: `Myss.Api.BusPassV2` (`POST v1/bus-pass/v2/submissions`),
   `Myss.AdminApi.BusPassV2` (its PDF, `GET v1/bus-pass/v2/submissions/{id}/pdf`,
   template `bus-pass-v2.odt`), `Myss.Common.BusPassV2`, and the webclient's
@@ -46,13 +48,16 @@ Option 3.
 - Shared, because V2 replaces rather than edits them if it ever needs to: the forms
   module and spec validator, the `forms` tables (V2 rows are told apart by form id),
   the ICM middleware client and its request model, the rate limit, the error keyword
-  catalogue, and the response models.
-- Flags: `BusPass` gates V1 as before. `BusPassV2` gates V2's endpoint and its
-  anonymous spec read (off or unset, both are absent) and picks the form at
-  `/buspass`: V2 while it is on, V1 while it is off. Flags the browser cannot read
+  catalogue, and the response models. The ICM request has an optional `attachments`
+  list (MYSS-390) that only V2 fills; it is left out of the body when empty, so V1's
+  request is unchanged and both keep the one middleware route.
+- Flags: `BusPass` switches the whole feature: off or unset, neither version is
+  there. With it on, `BusPassV2` gates V2's endpoint and its anonymous spec read (off
+  or unset, both are absent) and picks the form at `/buspass`: V2 while it is on, V1
+  while it is off. Flags the browser cannot read
   mean V1. (Amended: V2 first had its own `/buspass/v2` page and a separate
   `BusPassV2Default` flag to make `/buspass` serve it; both were removed so one flag
-  switches the form.)
+  switches the form. Amended again in MYSS-390: `BusPass` used to gate V1 only.)
 - `BusPassV1IsolationTests` fails if any V1 bus pass source file mentions V2.
 - The V2 copies are excluded from Sonar's duplication detection.
 
@@ -68,7 +73,7 @@ Option 3.
   provider and middleware route (`v2/bus-pass/applications`).
 - Before deploying to an environment, check that nobody created `bc-bus-pass-v2` in
   its Strapi by hand: a published v1 that differs from the seed stops Strapi booting.
-- After V1 is retired: delete V1's code and the `BusPass` flag.
+- After V1 is retired: delete V1's code and the `BusPassV2` flag; `BusPass` stays as the feature's switch.
 - Not decided here: routing a share of users or named testers to V2 before the
   switch. That would be a filter on `BusPassV2`, which needs a stable identity
   for an anonymous form.
