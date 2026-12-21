@@ -214,10 +214,6 @@ When("I enter my details as the representative", async ({ accountContext }) => {
   await accountContext.enterRepresentative(representative);
 });
 
-When("I enter my agency", async ({ accountContext }) => {
-  await accountContext.enterAgency(representative.agency);
-});
-
 When(
   new RegExp(`^I enter my details as the representative but leave "${detailLabel}" blank$`),
   async ({ accountContext }, label: keyof typeof DETAIL_KEY) => {

@@ -142,10 +142,6 @@ export class AccountContextPage {
     await this.representativeField(F.phone).fill(details.phone);
   }
 
-  async enterAgency(agency: string): Promise<void> {
-    await this.representativeField(RepresentativeField.agency).fill(agency);
-  }
-
   representativeInfo(): Locator {
     return this.page.getByText(REPRESENTATIVE_INFO, { exact: true });
   }

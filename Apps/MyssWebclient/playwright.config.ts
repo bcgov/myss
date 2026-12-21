@@ -7,8 +7,8 @@ import { isLiveApi, isLiveSubmitAllowed } from "./e2e/support/runMode";
 // Test through playwright-bdd: `bddgen` turns each feature into a spec under
 // .features-gen, then `playwright test` runs them like any other spec. The
 // browser drives the real app served by Vite; only the API, from the Strapi
-// seed, and the Canada Post lookup are stubbed (see e2e/support).
-// `npm run test:e2e`.
+// seed, the Canada Post lookup and the sign-in service are stubbed (see
+// e2e/support). `npm run test:e2e`.
 
 const testDir = defineBddConfig({
   features: "e2e/features/**/*.feature",

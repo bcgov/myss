@@ -1,5 +1,6 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
+import { APP_RELOAD_TIMEOUT_MS } from "../pages/timeouts";
 import type { Identity, SignInProvider } from "./identities";
 import { isLiveApi } from "./runMode";
 
@@ -55,9 +56,8 @@ export function providerHint(provider: SignInProvider, clientId: string): string
 }
 
 /**
- * In a live run only `authorizations` and `lastAuthorization()` report
- * anything: every sign-in is cancelled, a silent one included, and choosing or
- * refusing a sign-in throws.
+ * In a live run only `lastAuthorization()` reports anything: every sign-in is
+ * cancelled, a silent one included, and choosing or refusing a sign-in throws.
  */
 export class IdentityProviderStub {
   private readonly page: Page;
@@ -65,6 +65,7 @@ export class IdentityProviderStub {
   private signedInIdentity: Identity | null = null;
   private refusal: string | null = null;
   private readonly codes = new Map<string, IssuedCode>();
+  private readonly tokenHolders = new Map<string, Identity>();
   private readonly authorizeRequests: AuthorizeRequest[] = [];
   private readonly siteMinderLogoffs: string[] = [];
 
@@ -72,16 +73,12 @@ export class IdentityProviderStub {
     this.page = page;
   }
 
-  /** Every authorize request the app has sent, oldest first. */
-  get authorizations(): readonly AuthorizeRequest[] {
-    return this.authorizeRequests;
-  }
-
   /** The authorize request the app sent last, once it is sent. */
   async lastAuthorization(): Promise<AuthorizeRequest> {
     await expect
       .poll(() => this.authorizeRequests.length, {
         message: "The app sends the browser to sign in",
+        timeout: APP_RELOAD_TIMEOUT_MS,
       })
       .toBeGreaterThan(0);
     return this.authorizeRequests[this.authorizeRequests.length - 1];
@@ -90,6 +87,11 @@ export class IdentityProviderStub {
   /** Who holds the tokens the app was last given. */
   get signedIn(): Identity | null {
     return this.signedInIdentity;
+  }
+
+  /** The person issued the tokens with this subject, if any. */
+  holderOf(subject: string): Identity | undefined {
+    return this.tokenHolders.get(subject);
   }
 
   /** Every SiteMinder log-off address the app sent the browser to, oldest first. */
@@ -223,6 +225,7 @@ export class IdentityProviderStub {
       return route.fulfill({ status: 400, json: { error: "invalid_grant" } });
     }
     this.signedInIdentity = issued.identity;
+    this.tokenHolders.set(issued.identity.claims.sub, issued.identity);
     const now = Math.floor(Date.now() / 1000);
     const claims = {
       ...issued.identity.claims,

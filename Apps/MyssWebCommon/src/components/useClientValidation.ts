@@ -13,7 +13,7 @@ import { SubmissionRejectedError } from "../api/forms";
  * carries any markup the label holds, such as a link. It is read as HTML in an
  * inert document, as the field reads its own label.
  */
-function textOf(message: string): string {
+function messageText(message: string): string {
   const text = new DOMParser()
     .parseFromString(message, "text/html")
     .body.textContent?.trim();
@@ -26,7 +26,7 @@ export function useClientValidation() {
   const onSubmitError = useCallback((raw: unknown) => {
     const errors = toValidationErrors(raw).map((entry) => ({
       ...entry,
-      message: textOf(entry.message),
+      message: messageText(entry.message),
     }));
     setError(errors.length > 0 ? new SubmissionRejectedError(0, errors) : null);
   }, []);

@@ -86,5 +86,4 @@ export const representative = {
   lastName: "Smith",
   phone: "2505550101",
   phoneShown: "(250) 555-0101",
-  agency: "Example Trustees",
 };

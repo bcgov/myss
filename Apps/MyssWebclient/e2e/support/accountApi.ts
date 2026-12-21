@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { stubAppShell } from "./appShell";
+import { bearerClaims } from "./bearerToken";
 import type { Identity } from "./identities";
 import type { IdentityProviderStub } from "./identityProvider";
 import { isLiveApi } from "./runMode";
@@ -54,8 +55,13 @@ export class AccountApi {
         this.unansweredRequests.push(`${request.method()} ${pathname}`);
       }
     });
+    // As the API does: the caller is whoever holds the request's token.
     await this.page.route("**/v1/auth/me", (route) => {
-      const identity = this.identityProvider.signedIn;
+      const subject = bearerClaims(route.request()).sub;
+      const identity =
+        typeof subject === "string"
+          ? this.identityProvider.holderOf(subject)
+          : undefined;
       if (!identity) return route.fulfill({ status: 401 });
       return route.fulfill({ json: { payload: this.me(identity) } });
     });

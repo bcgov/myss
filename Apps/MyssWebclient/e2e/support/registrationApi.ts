@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
+
 import { expect, type Page, type Request, type Route } from "@playwright/test";
 
 import { REGISTRATION_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
 import type { AccountApi } from "./accountApi";
+import { bearerClaims } from "./bearerToken";
 import { isLiveApi } from "./runMode";
 import { latestSeededSpec } from "./seededForms";
 
@@ -55,14 +58,6 @@ function isPost(route: Route): boolean {
 
 function sameAddress(a: string | null, b: string | null): boolean {
   return (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
-}
-
-/** The claims of the bearer token a request carries; the stand-in's tokens are unsigned. */
-function bearerClaims(request: Request): Record<string, unknown> {
-  const token = request.headers().authorization?.replace(/^Bearer /, "");
-  const payload = token?.split(".")[1];
-  if (!payload) return {};
-  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
 }
 
 /** The "file" part of a multipart upload, read byte for byte. */
@@ -184,7 +179,7 @@ export class RegistrationApi {
   private upload(route: Route): Promise<void> {
     const request = route.request();
     const stored = {
-      id: `e2e-attachment-${this.uploads.length + 1}`,
+      id: randomUUID(),
       ...uploadedFile(request),
     };
     this.uploads.push({ ...stored, tokenClaims: bearerClaims(request) });

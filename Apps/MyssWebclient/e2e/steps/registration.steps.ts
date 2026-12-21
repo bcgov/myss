@@ -3,7 +3,7 @@ import type { DataTable } from "playwright-bdd";
 
 import { Given, Then, When } from "../fixtures";
 import { errorSummaryProblems } from "../pages/errorSummary";
-import { escapeRegExp } from "../pages/fieldName";
+import { requiredFieldName } from "../pages/fieldName";
 import {
   Field,
   type InformationToEnter,
@@ -179,7 +179,7 @@ Then(
       r.dateOfBirthMonth(),
       r.dateOfBirthDay(),
       r.dateOfBirthYear(),
-      ...(await r.genderQuestion().getByRole("radio").all()),
+      ...(await r.genderOptions().all()),
     ]) {
       await expect(locked).toBeDisabled();
     }
@@ -209,7 +209,7 @@ Then(
   async ({ registration }, table: DataTable) => {
     for (const [label] of table.raw()) {
       await expect(registration.field(label)).toHaveAccessibleName(
-        new RegExp(`^${escapeRegExp(label)} ?\\(required\\)$`),
+        requiredFieldName(label),
       );
     }
   },

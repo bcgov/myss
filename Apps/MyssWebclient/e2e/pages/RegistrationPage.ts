@@ -87,6 +87,10 @@ export class RegistrationPage {
     return this.page.getByRole("radiogroup", { name: fieldName(Field.gender) });
   }
 
+  genderOptions(): Locator {
+    return this.genderQuestion().getByRole("radio");
+  }
+
   genderOption(option: string): Locator {
     return this.genderQuestion().getByRole("radio", { name: option, exact: true });
   }
@@ -161,14 +165,6 @@ export class RegistrationPage {
     await consent.focus();
     await this.page.keyboard.press("Space");
     await expect(consent).toBeChecked();
-  }
-
-  /** A value in the review table, by the label of its row. */
-  reviewValue(label: string): Locator {
-    return this.page
-      .getByRole("row")
-      .filter({ has: this.page.getByRole("rowheader", { name: label, exact: true }) })
-      .getByRole("cell");
   }
 
   async completeRegistration(): Promise<void> {

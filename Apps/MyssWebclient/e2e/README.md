@@ -2,17 +2,20 @@
 
 Gherkin features run by Playwright Test through
 [playwright-bdd](https://vitalets.github.io/playwright-bdd/). The browser
-drives the real app served by Vite. Only the API and the Canada Post address
-lookup are stubbed, and the API answers from the Strapi seed, so the
-scenarios exercise the form citizens are actually served. An API call the
-stubs do not answer is aborted, so a stubbed run never reaches a real API.
+drives the real app served by Vite. Only the API, the Canada Post address
+lookup and the sign-in service are stubbed, and the API answers from the
+Strapi seed, so the scenarios exercise the form citizens are actually served.
+An API call the stubs do not answer is aborted, so a stubbed run never reaches
+a real API. In the account scenarios such a call also fails the scenario
+("Every API request has a stub"), and a failed one lists it in its report.
 
 ```
 e2e/
   features/   *.feature — one per journey, scenarios tagged with the business rules they prove
   steps/      step definitions, speaking in questions and answers, never in selectors
   pages/      page objects that own the selectors and the page's vocabulary
-  support/    API stubs built from the MyssContent seed, the test client, the accessibility check
+  support/    API stubs built from the MyssContent seed, the stand-in identity provider,
+              the fictitious clients and citizens, the test documents, the accessibility check
   fixtures.ts the Playwright test instance the steps run on
 ```
 
@@ -57,7 +60,6 @@ Four tags mark what a scenario does:
   in the stubbed run, where the stand-in identity provider signs them in. A
   live run leaves these scenarios out: no automated run can sign in with a
   real BC Services Card or Basic BCeID.
-
 - `@submits`: the scenario presses Submit and expects the request to be
   accepted. In the stubbed run the stub accepts it. A live run leaves these
   scenarios out, and the browser blocks every bus pass submission, unless
