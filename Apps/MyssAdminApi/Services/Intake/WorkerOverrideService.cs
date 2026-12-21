@@ -2,6 +2,7 @@ namespace Myss.AdminApi.Intake
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Text.Json;
     using System.Threading;
@@ -28,10 +29,17 @@ namespace Myss.AdminApi.Intake
     /// A new draft starts on the citizen's own Application for Assistance
     /// (MYSS-345), resolved for the worker override channel; drafts started
     /// before that stay pinned to <see cref="IntakeFormSpecIds.WorkerOverrideAfa"/>.
+    /// Since MYSS-392 the worker enters the client's details before the form,
+    /// as a citizen gives theirs at registration, so the form can be the same
+    /// for both: they are kept on the row (<see cref="ApplicationAnswers.ClientDetails"/>)
+    /// and the submit makes the account from them. A row without them, started
+    /// earlier, takes them from its answers as before.
     /// </summary>
     public class WorkerOverrideService : IWorkerOverrideService
     {
         private const string FormSpecId = IntakeFormSpecIds.ApplicationForAssistance;
+
+        private static readonly JsonSerializerOptions DetailsJson = new(JsonSerializerDefaults.Web);
 
         private readonly ILogger<WorkerOverrideService> _logger;
         private readonly IntakeDbContext _dbContext;
@@ -70,7 +78,9 @@ namespace Myss.AdminApi.Intake
         }
 
         /// <inheritdoc/>
-        public async Task<WorkerOverrideResultModel> CreateAsync(CancellationToken cancellationToken)
+        public async Task<WorkerOverrideResultModel> CreateAsync(
+            WorkerOverrideClientDetailsModel? client,
+            CancellationToken cancellationToken)
         {
             string idir = RequireIdir();
             FormSpecModel? latest = await _formSpecProvider.GetLatestAsync(FormSpecId, cancellationToken);
@@ -78,6 +88,23 @@ namespace Myss.AdminApi.Intake
             {
                 _logger.LogWarning("No published spec for {FormSpecId}; cannot start a worker override", FormSpecId);
                 return WorkerOverrideResultModel.SpecNotPublished();
+            }
+
+            JsonDocument? details = null;
+            if (client is not null)
+            {
+                List<ValidationErrorModel> errors = [];
+                WorkerOverrideClient? checkedClient = ReadClient(client, errors);
+                if (checkedClient is null)
+                {
+                    // Count only; the values are the client's.
+                    _logger.LogInformation(
+                        "Refused worker override start: {ErrorCount} client detail error(s)",
+                        errors.Count);
+                    return WorkerOverrideResultModel.Invalid(errors);
+                }
+
+                details = ToDocument(checkedClient);
             }
 
             DateTimeOffset now = _timeProvider.GetUtcNow();
@@ -90,6 +117,7 @@ namespace Myss.AdminApi.Intake
                 StartedBy = idir,
                 FormSpecVersion = latest.Version,
                 Answers = JsonDocument.Parse("{}"),
+                ClientDetails = details,
                 Version = 1,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -130,7 +158,7 @@ namespace Myss.AdminApi.Intake
                 {
                     Id = row.Id,
                     ReferenceNumber = ApplicationReference.From(row.Id),
-                    ClientName = ClientName(row.Answers.RootElement),
+                    ClientName = ClientName(row),
                     StartedBy = row.StartedBy,
                     CreatedAt = row.CreatedAt,
                     UpdatedAt = row.UpdatedAt,
@@ -215,6 +243,59 @@ namespace Myss.AdminApi.Intake
         }
 
         /// <inheritdoc/>
+        public async Task<WorkerOverrideResultModel> SaveClientAsync(
+            Guid id,
+            WorkerOverrideClientRequestModel request,
+            CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            RequireIdir();
+            ApplicationAnswers? row = await FindAsync(id, track: true, cancellationToken);
+            if (row is null)
+            {
+                return WorkerOverrideResultModel.NotFound();
+            }
+
+            ApplicationState state = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
+            if (!ApplicationProjection.CanSave(state))
+            {
+                return WorkerOverrideResultModel.NotEditable(row.Version);
+            }
+
+            if (row.Version != request.Version)
+            {
+                return WorkerOverrideResultModel.StaleVersion(row.Version);
+            }
+
+            // Unlike answers, the details are checked in full on every save:
+            // only a complete, valid set is kept, so the submit can rely on it.
+            List<ValidationErrorModel> errors = [];
+            WorkerOverrideClient? client = ReadClient(request.Client ?? new WorkerOverrideClientDetailsModel(), errors);
+            if (client is null)
+            {
+                _logger.LogInformation(
+                    "Refused client details of worker override application {ApplicationId}: {ErrorCount} error(s)",
+                    id,
+                    errors.Count);
+                return WorkerOverrideResultModel.Invalid(errors);
+            }
+
+            row.ClientDetails = ToDocument(client);
+            row.Version = request.Version + 1;
+            row.UpdatedAt = _timeProvider.GetUtcNow();
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return WorkerOverrideResultModel.StaleVersion(currentVersion: null);
+            }
+
+            return WorkerOverrideResultModel.Ok(ToModel(row, state, spec: null, accountId: null));
+        }
+
+        /// <inheritdoc/>
         public async Task<WorkerOverrideResultModel> SubmitAsync(
             Guid id,
             WorkerOverrideAnswersRequestModel request,
@@ -251,7 +332,7 @@ namespace Myss.AdminApi.Intake
             JsonElement answers = WithoutFiles(spec, request.Answers, out IReadOnlyList<DocumentUploadQuestion> documentQuestions);
             List<ValidationErrorModel> errors =
                 [.. DocumentUploads.WithoutMissingFiles(FormSpecValidator.Validate(spec.Spec, answers), documentQuestions)];
-            WorkerOverrideClient? client = errors.Count == 0 ? ReadClient(answers, errors) : null;
+            WorkerOverrideClient? client = errors.Count == 0 ? ClientFor(row, answers, errors) : null;
             if (client is null)
             {
                 // Count only; the values are the client's.
@@ -325,21 +406,62 @@ namespace Myss.AdminApi.Intake
         }
 
         /// <summary>
-        /// The client's details from answers the form has already accepted. The
-        /// form is authored in Strapi, so a field this needs may be missing from
-        /// it, or not carry its rule: each is checked again here, and a gap is a
-        /// field error rather than an account with a hole in it. The SIN is the
-        /// exception: it may be left out, and where the form requires it, the
-        /// form has already refused its absence.
+        /// The client's details the account is made from: those kept on the
+        /// row when the worker entered them before the form (MYSS-392),
+        /// otherwise, for a row started earlier, those in its answers.
         /// </summary>
-        private static WorkerOverrideClient? ReadClient(JsonElement answers, List<ValidationErrorModel> errors)
+        private static WorkerOverrideClient? ClientFor(ApplicationAnswers row, JsonElement answers, List<ValidationErrorModel> errors)
         {
-            string? firstName = Text(answers, "firstName");
-            string? lastName = Text(answers, "lastName");
-            string? email = Text(answers, "email");
-            string? phone = Text(answers, "phone");
-            string? dateOfBirth = Text(answers, "dateOfBirth");
+            WorkerOverrideClientDetailsModel? stored = StoredDetails(row);
+            return stored is null ? ReadClient(answers, errors) : ReadClient(stored, errors);
+        }
 
+        /// <summary>
+        /// The client's details from answers the form has already accepted, for
+        /// a row started before MYSS-392. The form is authored in Strapi, so a
+        /// field this needs may be missing from it, or not carry its rule: each
+        /// is checked again here, and a gap is a field error rather than an
+        /// account with a hole in it. The SIN may be left out; where the form
+        /// requires it, the form has already refused its absence.
+        /// </summary>
+        private static WorkerOverrideClient? ReadClient(JsonElement answers, List<ValidationErrorModel> errors) =>
+            CheckClient(
+                Text(answers, "firstName"),
+                Text(answers, "lastName"),
+                Text(answers, "email"),
+                Text(answers, "phone"),
+                Text(answers, "dateOfBirth"),
+                sinGiven: !Unanswered(answers, "sin"),
+                Text(answers, "sin"),
+                errors);
+
+        /// <summary>The client's details as the worker entered them (MYSS-392); the SIN may be left out.</summary>
+        private static WorkerOverrideClient? ReadClient(WorkerOverrideClientDetailsModel details, List<ValidationErrorModel> errors) =>
+            CheckClient(
+                Given(details.FirstName),
+                Given(details.LastName),
+                Given(details.Email),
+                Given(details.Phone),
+                Given(details.DateOfBirth),
+                sinGiven: Given(details.Sin) is not null,
+                Given(details.Sin),
+                errors);
+
+        /// <summary>
+        /// Checks the client's details, each under its own field so the error
+        /// lands on it: names and email, phone and date of birth required, and
+        /// a SIN, when one is given, that is a valid SIN.
+        /// </summary>
+        private static WorkerOverrideClient? CheckClient(
+            string? firstName,
+            string? lastName,
+            string? email,
+            string? phone,
+            string? dateOfBirth,
+            bool sinGiven,
+            string? sinText,
+            List<ValidationErrorModel> errors)
+        {
             Require(firstName, "firstName", errors);
             Require(lastName, "lastName", errors);
 
@@ -350,9 +472,9 @@ namespace Myss.AdminApi.Intake
             Check(validPhone.IsValid, "phone", validPhone.Keyword, validPhone.Message, errors);
 
             string? sin = null;
-            if (!Unanswered(answers, "sin"))
+            if (sinGiven)
             {
-                DomainValidationResult<Sin> validSin = Sin.TryCreate(Text(answers, "sin"));
+                DomainValidationResult<Sin> validSin = Sin.TryCreate(sinText);
                 Check(validSin.IsValid, "sin", validSin.Keyword, validSin.Message, errors);
                 sin = validSin.Value?.Digits;
             }
@@ -383,12 +505,41 @@ namespace Myss.AdminApi.Intake
                 sin);
         }
 
-        /// <summary>The first and last name a draft has so far, or null when it has neither.</summary>
-        private static string? ClientName(JsonElement answers)
+        /// <summary>The checked details as the row keeps them, and as the API returns them.</summary>
+        private static WorkerOverrideClientDetailsModel ToDetails(WorkerOverrideClient client) => new()
         {
+            FirstName = client.FirstName,
+            LastName = client.LastName,
+            Email = client.Email,
+            Phone = client.Phone,
+            DateOfBirth = client.DateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Sin = client.Sin,
+        };
+
+        private static JsonDocument ToDocument(WorkerOverrideClient client) =>
+            JsonSerializer.SerializeToDocument(ToDetails(client), DetailsJson);
+
+        /// <summary>The details kept on the row, or null for a row started before MYSS-392.</summary>
+        private static WorkerOverrideClientDetailsModel? StoredDetails(ApplicationAnswers row) =>
+            row.ClientDetails?.Deserialize<WorkerOverrideClientDetailsModel>(DetailsJson);
+
+        private static string? Given(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+        /// <summary>
+        /// The client's first and last name: from the details kept on the row,
+        /// or for a row started before MYSS-392, from its answers so far. Null
+        /// when it has neither.
+        /// </summary>
+        private static string? ClientName(ApplicationAnswers row)
+        {
+            WorkerOverrideClientDetailsModel? stored = StoredDetails(row);
+            JsonElement answers = row.Answers.RootElement;
+            string?[] parts = stored is null
+                ? [Text(answers, "firstName"), Text(answers, "lastName")]
+                : [stored.FirstName, stored.LastName];
             string name = string.Join(
                 ' ',
-                new[] { Text(answers, "firstName"), Text(answers, "lastName") }
+                parts
                     .Where(part => part is not null)
                     .Select(part => part!.Trim()));
             return name.Length > 0 ? name : null;
@@ -482,6 +633,7 @@ namespace Myss.AdminApi.Intake
                 Answers = row.Answers.RootElement.Clone(),
                 Spec = spec,
                 AccountId = accountId,
+                Client = StoredDetails(row),
             };
         }
     }

@@ -8,10 +8,12 @@ import {
   getWorkerOverride,
   listWorkerOverrideDrafts,
   saveWorkerOverrideAnswers,
+  saveWorkerOverrideClient,
   startWorkerOverride,
   submitWorkerOverride,
   type WorkerOverrideAnswersInput,
   type WorkerOverrideApplicationPayload,
+  type WorkerOverrideClientInput,
 } from "@/api/workerOverride";
 import { REVIEW_QUERY_KEY } from "@/hooks/useReview";
 
@@ -22,6 +24,8 @@ export { WORKER_OVERRIDE_KEYWORDS } from "@/api/workerOverride";
 export type {
   WorkerOverrideAnswersInput,
   WorkerOverrideApplicationPayload,
+  WorkerOverrideClientDetails,
+  WorkerOverrideClientInput,
   WorkerOverrideDraftSummaryPayload,
 } from "@/api/workerOverride";
 
@@ -66,7 +70,7 @@ export function useWorkerOverrideDrafts() {
   });
 }
 
-/** Starts a draft. The caller navigates to it. */
+/** Starts a draft with the client's details. The caller navigates to it. */
 export function useStartWorkerOverride() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -97,11 +101,9 @@ export function useWorkerOverride(id: string) {
  * takes it off). On a 409 the application is refetched so the worker sees
  * where it is now.
  */
-function useWorkerOverrideWrite(
+function useWorkerOverrideWrite<TInput>(
   id: string,
-  write: (
-    input: WorkerOverrideAnswersInput,
-  ) => Promise<WorkerOverrideApplicationPayload>,
+  write: (input: TInput) => Promise<WorkerOverrideApplicationPayload>,
   afterSuccess?: () => void,
 ) {
   const queryClient = useQueryClient();
@@ -130,8 +132,18 @@ function useWorkerOverrideWrite(
 
 /** Saves a draft's answers, complete or not. */
 export function useSaveWorkerOverride(id: string) {
-  return useWorkerOverrideWrite(id, (input) =>
+  return useWorkerOverrideWrite(id, (input: WorkerOverrideAnswersInput) =>
     saveWorkerOverrideAnswers(id, input),
+  );
+}
+
+/**
+ * Saves the client's details. The row version moves on, and the cache with
+ * it, so the form's next save sends the new one.
+ */
+export function useSaveWorkerOverrideClient(id: string) {
+  return useWorkerOverrideWrite(id, (input: WorkerOverrideClientInput) =>
+    saveWorkerOverrideClient(id, input),
   );
 }
 
@@ -140,7 +152,7 @@ export function useSubmitWorkerOverride(id: string) {
   const queryClient = useQueryClient();
   return useWorkerOverrideWrite(
     id,
-    (input) => submitWorkerOverride(id, input),
+    (input: WorkerOverrideAnswersInput) => submitWorkerOverride(id, input),
     () => void queryClient.invalidateQueries({ queryKey: REVIEW_QUERY_KEY }),
   );
 }

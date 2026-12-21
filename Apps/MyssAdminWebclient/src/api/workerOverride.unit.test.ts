@@ -9,10 +9,12 @@ import {
   getWorkerOverride,
   listWorkerOverrideDrafts,
   saveWorkerOverrideAnswers,
+  saveWorkerOverrideClient,
   startWorkerOverride,
   submitWorkerOverride,
   WORKER_OVERRIDE_KEYWORDS,
   type WorkerOverrideApplicationPayload,
+  type WorkerOverrideClientDetails,
 } from "@/api/workerOverride";
 
 // Unit tests for the worker override API client (MYSS-321): the right URL and
@@ -21,6 +23,16 @@ import {
 // errors; 404/409 -> ApplicationRequestError with keyword and version).
 
 const ID = "11111111-2222-3333-4444-555555555555";
+
+// Synthetic: the SIN passes Luhn and belongs to no one.
+const CLIENT: WorkerOverrideClientDetails = {
+  firstName: "Ada",
+  lastName: "Lovelace",
+  email: "ada@example.com",
+  phone: "2505550199",
+  dateOfBirth: "1990-01-01",
+  sin: "050082833",
+};
 
 const application: WorkerOverrideApplicationPayload = {
   id: ID,
@@ -64,19 +76,36 @@ afterEach(() => {
 });
 
 describe("startWorkerOverride", () => {
-  it("POSTs to /v1/intake/worker-override/applications with the auth header", async () => {
+  it("POSTs the client's details to /v1/intake/worker-override/applications with the auth header", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(jsonResponse(201, { payload: application }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await startWorkerOverride();
+    const result = await startWorkerOverride(CLIENT);
 
     const [url, init] = firstCall(fetchMock);
     expect(url).toMatch(/\/v1\/intake\/worker-override\/applications$/);
     expect(init.method).toBe("POST");
     expect(header(init, "Authorization")).toBe("Bearer test-token");
+    expect(header(init, "Content-Type")).toBe("application/json");
+    expect(JSON.parse(init.body as string)).toEqual(CLIENT);
     expect(result).toEqual(application);
+  });
+
+  it("surfaces refused details as a SubmissionRejectedError with the field errors", async () => {
+    const errors = [
+      { field: "phone", keyword: "IDA.PHONE.INVALID_FORMAT", message: "Enter a 10-digit phone number." },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse(422, { payload: errors })),
+    );
+
+    const error = await startWorkerOverride(CLIENT).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(SubmissionRejectedError);
+    expect((error as SubmissionRejectedError).errors).toEqual(errors);
   });
 
   it("surfaces an unpublished form with its keyword", async () => {
@@ -87,12 +116,29 @@ describe("startWorkerOverride", () => {
       ),
     );
 
-    const error = await startWorkerOverride().catch((e: unknown) => e);
+    const error = await startWorkerOverride(CLIENT).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApplicationRequestError);
     expect((error as ApplicationRequestError).keyword).toBe(
       WORKER_OVERRIDE_KEYWORDS.specNotPublished,
     );
+  });
+});
+
+describe("saveWorkerOverrideClient", () => {
+  it("PUTs the version and the details to /{id}/client", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(200, { payload: application }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await saveWorkerOverrideClient(ID, { version: 3, client: CLIENT });
+
+    const [url, init] = firstCall(fetchMock);
+    expect(url).toMatch(new RegExp(`/applications/${ID}/client$`));
+    expect(init.method).toBe("PUT");
+    expect(header(init, "Authorization")).toBe("Bearer test-token");
+    expect(JSON.parse(init.body as string)).toEqual({ version: 3, client: CLIENT });
   });
 });
 

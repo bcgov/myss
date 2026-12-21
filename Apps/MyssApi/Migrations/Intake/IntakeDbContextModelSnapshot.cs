@@ -44,6 +44,10 @@ namespace Myss.Api.Migrations.Intake
                         .HasDefaultValue("client")
                         .HasColumnName("channel");
 
+                    b.Property<JsonDocument>("ClientDetails")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("client_details");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
