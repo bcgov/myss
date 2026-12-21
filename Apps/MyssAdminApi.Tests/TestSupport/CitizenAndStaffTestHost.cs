@@ -50,6 +50,8 @@ namespace Myss.AdminApi.Tests.TestSupport
         /// <param name="promotion">The promotion step, when a test needs other than the placeholder's success.</param>
         /// <param name="staffScanner">The virus scanner this API's uploads see; every file scans clean when null.</param>
         /// <param name="auditLog">The audit log this API writes to, when a test needs other than the real one.</param>
+        /// <param name="eventStore">Wraps this API's event store, when a test needs to step into its writes.</param>
+        /// <param name="logs">Receives every log entry this API writes through ILogger, when a test reads them.</param>
         public CitizenAndStaffTestHost(
             WebApplicationFactory<Startup> staffFactory,
             FakeFormSpecProvider provider,
@@ -57,7 +59,9 @@ namespace Myss.AdminApi.Tests.TestSupport
             bool mockAuth,
             IApplicationPromotionProvider? promotion = null,
             CitizenVirusScanProvider? staffScanner = null,
-            IAuditLog? auditLog = null)
+            IAuditLog? auditLog = null,
+            Func<IEventStore, IEventStore>? eventStore = null,
+            Microsoft.Extensions.Logging.ILoggerProvider? logs = null)
         {
             string dbName = Guid.NewGuid().ToString();
             ServiceProvider efProvider = new ServiceCollection()
@@ -168,6 +172,18 @@ namespace Myss.AdminApi.Tests.TestSupport
                     // ID document uploads run the shared pipeline: never a real clamd here.
                     services.RemoveAll<CitizenVirusScanProvider>();
                     services.AddSingleton(staffScanner ?? new CleanScan());
+
+                    if (logs is not null)
+                    {
+                        services.RemoveAll<Microsoft.Extensions.Logging.ILoggerFactory>();
+                        services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(new Microsoft.Extensions.Logging.LoggerFactory([logs]));
+                    }
+
+                    if (eventStore is not null)
+                    {
+                        services.RemoveAll<IEventStore>();
+                        services.AddScoped<IEventStore>(sp => eventStore(ActivatorUtilities.CreateInstance<EventStore>(sp)));
+                    }
 
                     if (auditLog is not null)
                     {
@@ -321,6 +337,34 @@ namespace Myss.AdminApi.Tests.TestSupport
             db.Attachments.Add(attachment);
             await db.SaveChangesAsync();
             return attachment.Id;
+        }
+
+        /// <summary>Appends events to a stream straight through this API's event store, as the given actor.</summary>
+        public async Task AppendEvents(Guid streamId, string actor, params DomainEvent[] events)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            IEventStore store = scope.ServiceProvider.GetRequiredService<IEventStore>();
+            EventStream stream = await store.LoadAsync(streamId, CancellationToken.None);
+            await store.AppendAsync(streamId, stream.Version, events, actor, CancellationToken.None);
+        }
+
+        /// <summary>Adds an attachment row straight to the shared store.</summary>
+        public async Task AddAttachment(Attachment attachment)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            AttachmentsDbContext db = scope.ServiceProvider.GetRequiredService<AttachmentsDbContext>();
+            db.Attachments.Add(attachment);
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>Changes an attachment row's status straight in the shared store, as a removed file would leave it.</summary>
+        public async Task SetAttachmentStatus(Guid attachmentId, AttachmentStatus status)
+        {
+            using IServiceScope scope = _staffFactory.Services.CreateScope();
+            AttachmentsDbContext db = scope.ServiceProvider.GetRequiredService<AttachmentsDbContext>();
+            Attachment attachment = await db.Attachments.SingleAsync(a => a.Id == attachmentId);
+            attachment.Status = status;
+            await db.SaveChangesAsync();
         }
 
         /// <summary>Every audit record, oldest first.</summary>

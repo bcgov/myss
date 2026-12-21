@@ -8,13 +8,13 @@ namespace Icm.Api.Tests.Repositories
 
     /// <summary>
     /// The case repository over the real Refit stack and canned responses: what ICM's
-    /// status codes become for a caller.
+    /// status codes, and its <c>lastpage</c>, become for a caller.
     /// </summary>
     public class CaseRepositoryTests
     {
         private static readonly Uri BaseAddress = new("https://icm.example.gov.bc.ca:8443/gov/v1.0");
 
-        private static CaseQuery Query => new() { KeyPlayerContactId = "1-532MU4J" };
+        private static CaseContactQuery Query => new() { CaseId = "1-4O88X92" };
 
         private static (CaseRepository Repository, RecordingHttpMessageHandler Handler) Create(
             HttpStatusCode statusCode = HttpStatusCode.OK,
@@ -27,61 +27,78 @@ namespace Icm.Api.Tests.Repositories
         }
 
         [Fact]
-        public async Task SearchAsync_MapsTheMatchesIntoPublishedModels()
+        public async Task SearchAsync_MapsEveryRowWithItsCase()
         {
-            // The live shape, MEASURED 2026-09-24: items is an array (uniformresponse=Y)
-            // and each record carries self/canonical links.
             (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(
                 responseJson: """
                     {
+                      "lastpage": "true",
                       "items": [
-                        {
-                          "Id": "1-5371KIQ",
-                          "Case Num": "1-11077140770",
-                          "Status": "Open",
-                          "Restricted Flag": "N",
-                          "Key Player Id": "1-532MU4J",
-                          "Link": [ { "rel": "self", "href": "https://icm/x", "name": "Case" } ]
-                        }
+                        { "Id": "1-4O88XAI", "Type": "Son", "Case Id": "1-4O88X92", "Contact Id": "1-4O7WG1L",
+                          "HLS Case": [ { "Id": "1-4O88X92", "Streamline Appn Flag": "Y", "ICM Case Address": [] } ] },
+                        { "Id": "1-4O88X9W", "Type": "Key player", "Case Id": "1-4O88X92", "Contact Id": "1-4O7WG5L",
+                          "HLS Case": [ { "Id": "1-4O88X92", "Streamline Appn Flag": "Y" } ] }
                       ],
-                      "Link": [ { "rel": "self", "href": "https://icm/list", "name": "Case" } ]
+                      "Link": [ { "rel": "self", "href": "https://icm/list", "name": "HLS Case Contact" } ]
                     }
+                    """,
+                trustedUserName: "IDIR\\SOMEONE");
+
+            IReadOnlyList<CaseContact> rows = await repository.SearchAsync("t", Query);
+
+            Assert.Equal(["Son", "Key player"], rows.Select(row => row.Relationship));
+            Assert.All(rows, row => Assert.True(row.Case!.IsStreamlinedApplication));
+            Assert.Equal("IDIR\\SOMEONE", handler.Request!.Headers.GetValues("X-ICM-TrustedUserName").Single());
+        }
+
+        [Fact]
+        public async Task SearchAsync_ReadsTheSingleRowShapeToo()
+        {
+            // Without uniformresponse a single row is an object; the library always sends
+            // it, but the Link at the root is an object in ICM's own example.
+            (CaseRepository repository, _) = Create(
+                responseJson: """
+                    { "lastpage": "true", "items": [ { "Id": "1-A" } ],
+                      "Link": { "rel": "self", "href": "https://icm/list", "name": "HLS Case Contact" } }
                     """);
-            handler.ResponseHeaders["Total-Record-Count"] = "1";
 
-            CasePage page = await repository.SearchAsync("t", Query);
-
-            Case found = Assert.Single(page.Items);
-            Assert.Equal("1-5371KIQ", found.Id);
-            Assert.Equal("1-11077140770", found.CaseNumber);
-            Assert.False(found.IsRestricted);
-            Assert.Empty(found.AdditionalFields);
-            Assert.Equal(1, page.TotalCount);
+            Assert.Equal("1-A", Assert.Single(await repository.SearchAsync("t", Query)).Id);
         }
 
         [Theory]
         [InlineData(HttpStatusCode.NoContent)]
         [InlineData(HttpStatusCode.NotFound)]
-        public async Task SearchAsync_TurnsNoSuchCaseIntoAnEmptyPage(HttpStatusCode statusCode)
+        public async Task SearchAsync_TurnsNoMatchIntoAnEmptyList(HttpStatusCode statusCode)
         {
-            // The 404 is what ICM sends (MEASURED 2026-09-24) — for no match and for a
-            // case the ViewMode hides alike; the 204 is documented.
+            // The 404 is what ICM sends (MEASURED 2026-12-17); the 204 is documented.
             (CaseRepository repository, _) = Create(
                 statusCode,
                 statusCode == HttpStatusCode.NotFound
                     ? """{"ERROR":"There is no data for the requested resource"}"""
                     : null);
 
-            CasePage page = await repository.SearchAsync("t", Query);
+            Assert.Empty(await repository.SearchAsync("t", Query));
+        }
 
-            Assert.Empty(page.Items);
-            Assert.Null(page.TotalCount);
+        [Theory]
+        [InlineData("false")]
+        [InlineData(null)]
+        public async Task SearchAsync_RefusesAPartialAnswer(string? lastPage)
+        {
+            // A hierarchical read cannot be paged (MEASURED 2026-12-17), so "more to come"
+            // is a failure, not something to follow or drop.
+            string flag = lastPage is null ? string.Empty : $"\"lastpage\": \"{lastPage}\",";
+            (CaseRepository repository, _) = Create(responseJson: $$"""{ {{flag}} "items": [ { "Id": "1-A" } ] }""");
+
+            IcmResponseException exception = await Assert.ThrowsAsync<IcmResponseException>(
+                () => repository.SearchAsync("t", Query));
+            Assert.Contains("100", exception.Message, StringComparison.Ordinal);
         }
 
         [Theory]
         [InlineData(null)]
         [InlineData("{}")]
-        public async Task SearchAsync_ThrowsWhenIcmClaimsSuccessButReturnsNoRecords(string? responseJson)
+        public async Task SearchAsync_ThrowsWhenIcmClaimsSuccessButReturnsNoRows(string? responseJson)
         {
             (CaseRepository repository, _) = Create(responseJson: responseJson);
 
@@ -92,195 +109,24 @@ namespace Icm.Api.Tests.Repositories
         [InlineData(HttpStatusCode.Unauthorized)]
         [InlineData(HttpStatusCode.Forbidden)]
         [InlineData(HttpStatusCode.InternalServerError)]
-        public async Task EveryReadThrowsOnARealFailure(HttpStatusCode statusCode)
+        public async Task SearchAsync_ThrowsOnARealFailure(HttpStatusCode statusCode)
         {
             (CaseRepository repository, _) = Create(statusCode, """{"message":"nope"}""");
 
             Assert.Equal(statusCode, (await Assert.ThrowsAsync<ApiException>(
                 () => repository.SearchAsync("t", Query))).StatusCode);
-            Assert.Equal(statusCode, (await Assert.ThrowsAsync<ApiException>(
-                () => repository.GetAsync("t", "1-5371KIQ"))).StatusCode);
-            Assert.Equal(statusCode, (await Assert.ThrowsAsync<ApiException>(
-                () => repository.GetContactsAsync("t", "1-5371KIQ"))).StatusCode);
         }
 
         [Fact]
-        public async Task GetAsync_MapsTheRecord()
-        {
-            // A single read answers the record itself, not an items wrapper.
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(
-                responseJson: """
-                    {
-                      "Id": "1-5371KIQ",
-                      "Type": "Employment and Assistance",
-                      "Office Name": "106 - Victoria Vefra",
-                      "Link": [ { "rel": "self", "href": "https://icm/x", "name": "Case" } ]
-                    }
-                    """);
-
-            Case? found = await repository.GetAsync("t", "1-5371KIQ", new CaseReadOptions { ViewMode = "Group" });
-
-            Assert.Equal("106 - Victoria Vefra", found!.OfficeName);
-            Assert.Empty(found.AdditionalFields);
-            Assert.Contains("ViewMode=Group", handler.Request!.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
-        }
-
-        [Theory]
-        [InlineData(HttpStatusCode.NoContent)]
-        [InlineData(HttpStatusCode.NotFound)]
-        public async Task GetAsync_TurnsNoSuchCaseIntoNull(HttpStatusCode statusCode)
-        {
-            (CaseRepository repository, _) = Create(statusCode, null);
-
-            Assert.Null(await repository.GetAsync("t", "1-NOPE"));
-        }
-
-        [Fact]
-        public async Task GetContactsAsync_MapsTheRows()
-        {
-            // The live shape, MEASURED 2026-09-24, including the lastpage flag the child
-            // collection adds — "true" here, so this is the one and only page.
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(
-                responseJson: """
-                    {
-                      "lastpage": "true",
-                      "items": [
-                        { "Id": "1-532MU4J", "Relationship": "Key player", "Primary": "Y", "BCeID User Name": "winnona-afa-test" },
-                        { "Id": "1-OTHER", "Relationship": "Spouse", "Primary": "N" }
-                      ],
-                      "Link": [ { "rel": "self", "href": "https://icm/x/Contact", "name": "Contact" } ]
-                    }
-                    """);
-
-            IReadOnlyList<CaseContact> people = await repository.GetContactsAsync("t", "1-5371KIQ");
-
-            Assert.Equal(["1-532MU4J", "1-OTHER"], people.Select(person => person.Id));
-            Assert.Equal("Key player", people[0].Relationship);
-            Assert.True(people[0].IsPrimary);
-            Assert.Equal("winnona-afa-test", people[0].BceidUserName);
-            Assert.False(people[1].IsPrimary);
-            Assert.Empty(people[0].AdditionalFields);
-            Assert.Single(handler.Requests);
-        }
-
-        [Fact]
-        public async Task GetContactsAsync_FollowsThePagesUntilIcmSaysLast()
-        {
-            // A case with more people than a page: the read continues from the row after
-            // the last one seen, and the caller gets everyone, in ICM's order.
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create();
-            handler.NextResponses.Enqueue((HttpStatusCode.OK, """
-                { "lastpage": "false", "items": [ { "Id": "1-A" }, { "Id": "1-B" } ] }
-                """));
-            handler.NextResponses.Enqueue((HttpStatusCode.OK, """
-                { "lastpage": "false", "items": [ { "Id": "1-C" }, { "Id": "1-D" } ] }
-                """));
-            handler.NextResponses.Enqueue((HttpStatusCode.OK, """
-                { "lastpage": "true", "items": [ { "Id": "1-E" } ] }
-                """));
-
-            IReadOnlyList<CaseContact> people = await repository.GetContactsAsync("t", "1-5371KIQ");
-
-            Assert.Equal(["1-A", "1-B", "1-C", "1-D", "1-E"], people.Select(person => person.Id));
-            Assert.Equal(
-                ["StartRowNum=0", "StartRowNum=2", "StartRowNum=4"],
-                handler.Requests.Select(request => Parameter(request, "StartRowNum")));
-            Assert.All(handler.Requests, request => Assert.Equal("PageSize=100", Parameter(request, "PageSize")));
-        }
-
-        [Theory]
-        [InlineData(HttpStatusCode.NoContent, null)]
-        [InlineData(HttpStatusCode.NotFound, """{"ERROR":"There is no data for the requested resource"}""")]
-        [InlineData(HttpStatusCode.OK, """{ "lastpage": "false", "items": [] }""")]
-        public async Task GetContactsAsync_StopsWhenTheRowsRunOutBeforeIcmSaysLast(
-            HttpStatusCode statusCode, string? responseJson)
-        {
-            // ICM's "no data" past the end, or an empty page, both mean the rows already
-            // read are all of them — not a failure, and not a reason to keep asking.
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create();
-            handler.NextResponses.Enqueue((HttpStatusCode.OK, """
-                { "lastpage": "false", "items": [ { "Id": "1-A" } ] }
-                """));
-            handler.NextResponses.Enqueue((statusCode, responseJson));
-
-            IReadOnlyList<CaseContact> people = await repository.GetContactsAsync("t", "1-5371KIQ");
-
-            Assert.Equal("1-A", Assert.Single(people).Id);
-            Assert.Equal(2, handler.Requests.Count);
-        }
-
-        [Fact]
-        public async Task GetContactsAsync_GivesUpOnAnIcmThatNeverSaysLast()
-        {
-            // The same page for ever — what an ICM that ignored StartRowNum would do — is
-            // an exception, not a loop, and not a silently repeating list.
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(
-                responseJson: """{ "lastpage": "false", "items": [ { "Id": "1-A" } ] }""");
-
-            await Assert.ThrowsAsync<IcmResponseException>(() => repository.GetContactsAsync("t", "1-5371KIQ"));
-
-            Assert.Equal(CaseRepository.MaxContactPages, handler.Requests.Count);
-        }
-
-        [Fact]
-        public async Task GetContactsAsync_ThrowsWhenAContinuationPageClaimsSuccessWithoutRows()
-        {
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(responseJson: "{}");
-            handler.NextResponses.Enqueue((HttpStatusCode.OK, """
-                { "lastpage": "false", "items": [ { "Id": "1-A" } ] }
-                """));
-
-            await Assert.ThrowsAsync<IcmResponseException>(() => repository.GetContactsAsync("t", "1-5371KIQ"));
-        }
-
-        [Theory]
-        [InlineData(HttpStatusCode.NoContent)]
-        [InlineData(HttpStatusCode.NotFound)]
-        public async Task GetContactsAsync_TurnsNothingIntoAnEmptyList(HttpStatusCode statusCode)
-        {
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(statusCode, null);
-
-            Assert.Empty(await repository.GetContactsAsync("t", "1-5371KIQ"));
-            Assert.Single(handler.Requests);
-        }
-
-        [Fact]
-        public async Task ARefusedCallNeverReachesIcm()
+        public async Task ARefusedQueryNeverReachesTheNetwork()
         {
             (CaseRepository repository, RecordingHttpMessageHandler handler) = Create();
 
-            await Assert.ThrowsAsync<ArgumentNullException>(() => repository.SearchAsync("t", null!));
-            await Assert.ThrowsAsync<ArgumentException>(() => repository.SearchAsync("t", new CaseQuery()));
+            await Assert.ThrowsAsync<ArgumentException>(() => repository.SearchAsync("t", new CaseContactQuery()));
             await Assert.ThrowsAsync<ArgumentException>(
-                () => repository.SearchAsync("t", new CaseQuery { CaseNumber = "x\" OR [Status] LIKE \"*" }));
-            await Assert.ThrowsAsync<ArgumentException>(() => repository.GetAsync("t", " "));
-            await Assert.ThrowsAsync<ArgumentException>(() => repository.GetContactsAsync("t", string.Empty));
+                () => repository.SearchAsync("t", new CaseContactQuery { ContactId = "x\" OR \"1\" = \"1" }));
 
             Assert.Null(handler.Request);
-        }
-
-        private static string? Parameter(HttpRequestMessage request, string name) =>
-            Uri.UnescapeDataString(request.RequestUri!.Query)
-                .TrimStart('?')
-                .Split('&')
-                .SingleOrDefault(part => part.StartsWith(name + "=", StringComparison.Ordinal));
-
-        [Fact]
-        public async Task SearchAsync_SendsTheTokenTheTrustedUserAndTheSearch()
-        {
-            (CaseRepository repository, RecordingHttpMessageHandler handler) = Create(
-                responseJson: """{ "items": [] }""", trustedUserName: "IDIR\\SOMEONE");
-
-            await repository.SearchAsync("token-abc", new CaseQuery { CaseNumber = "1-11077140770" });
-
-            Assert.Equal("token-abc", handler.Request!.Headers.Authorization!.Parameter);
-            Assert.Equal(
-                "IDIR\\SOMEONE",
-                Assert.Single(handler.Request.Headers.GetValues(IServiceRequestApi.TrustedUserNameHeader)));
-            Assert.Contains(
-                "searchspec=[Case Num] = \"1-11077140770\"",
-                Uri.UnescapeDataString(handler.Request.RequestUri!.AbsoluteUri),
-                StringComparison.Ordinal);
         }
     }
 }

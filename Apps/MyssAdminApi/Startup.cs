@@ -165,6 +165,7 @@ namespace Myss.AdminApi
             // was made on), read with this API's Strapi:AdminApiToken.
             services.AddHttpClient<IFormSpecProvider, StrapiFormSpecProvider>();
             services.AddScoped<IReviewService, ReviewService>();
+            services.AddScoped<IAssessmentService, AssessmentService>();
 
             // Worker override (MYSS-321): a worker submits a simplified AFA for a
             // client, which makes the client's account through the forms module's

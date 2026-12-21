@@ -5,6 +5,7 @@ import {
   addReviewNote,
   getReviewApplication,
   listDocumentRequirements,
+  listReviewAttachments,
   listReviewQueue,
   performReviewAction,
   type ReviewActionRoute,
@@ -73,6 +74,17 @@ export function useDocumentRequirements(id: string) {
   return useQuery({
     queryKey: [...reviewApplicationKey(id), "document-requirements"],
     queryFn: () => listDocumentRequirements(id),
+  });
+}
+
+/**
+ * The documents on a submitted application. The key is the one an ID document
+ * upload refreshes (useIdDocuments.ts).
+ */
+export function useReviewAttachments(id: string) {
+  return useQuery({
+    queryKey: ["review", "applications", id, "attachments"],
+    queryFn: () => listReviewAttachments(id),
   });
 }
 

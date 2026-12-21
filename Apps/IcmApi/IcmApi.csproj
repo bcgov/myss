@@ -32,14 +32,19 @@
              Update, not Include: the SDK already globs these files as None items, and a
              second Include of the same file can fail evaluation (NETSDK1022). -->
         <None Update="README.md" />
-        <None Update="docs\integration\SR_OpenApi.json" />
-        <None Update="docs\integration\Contact_OpenApi.json" />
-        <None Update="docs\integration\Case_OpenApi.json" />
-        <None Update="docs\integration\SRProspects_OpenApi.json" />
-        <None Update="docs\integration\Activities_OpenApi.json" />
-        <None Update="docs\integration\ActivityPlan_OpenApi.json" />
-        <None Update="docs\integration\SRContactLink_OpenApi.json" />
-        <None Update="docs\integration\BusPassWorkflow_OpenApi.json" />
+        <None Update="docs\integration\sit1\README.md" />
+        <None Update="docs\integration\sit1\BusPassWorkflow_OpenApi.json" />
+        <None Update="docs\integration\sit1\CaseContact_OpenApi.json" />
+        <None Update="docs\integration\sit1\CaseContactCase_OpenApi.json" />
+        <None Update="docs\integration\sit1\CaseContactCaseAddress_OpenApi.json" />
+        <None Update="docs\integration\sit1\Contact_OpenApi.json" />
+        <None Update="docs\integration\sit1\SR_OpenApi.json" />
+        <None Update="docs\integration\sit2\README.md" />
+        <None Update="docs\integration\sit2\Activities_OpenApi.json" />
+        <None Update="docs\integration\sit2\ActivityPlan_OpenApi.json" />
+        <None Update="docs\integration\sit2\SRContactLink_OpenApi.json" />
+        <None Update="docs\integration\sit2\SRProspects_OpenApi.json" />
+        <None Update="docs\integration\sit2\SR_OpenApi.json" />
     </ItemGroup>
 
 </Project>

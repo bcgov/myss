@@ -7,7 +7,7 @@ namespace Icm.Api
 
     /// <summary>
     /// The ICM (Siebel) Contact API: <c>data/ICMContact/ICMContact</c>, as described by
-    /// <c>docs/integration/Contact_OpenApi.json</c>.
+    /// <c>docs/integration/sit1/Contact_OpenApi.json</c>.
     /// </summary>
     /// <remarks>
     /// <para>

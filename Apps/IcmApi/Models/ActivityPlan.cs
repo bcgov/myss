@@ -9,9 +9,9 @@ namespace Icm.Api.Models
     /// The bus pass workflow applies <c>Bus Pass - New Intake</c> (template
     /// <c>1-30LDVGD</c>) to an Application SR and <c>Bus Pass – Address Change</c> to a
     /// Change of Circumstance; each step's <see cref="Activity.ActivityPlanId"/> is this
-    /// row's <see cref="Id"/>. Read-only, and not creatable through the REST API as it
-    /// stands (MEASURED 2026-09-29: the write-side <c>Template</c> picklist refuses the
-    /// bus pass template).
+    /// row's <see cref="Id"/>. A plan is applied to a service request with
+    /// <see cref="Services.IActivityService.CreatePlanAsync"/> (an
+    /// <see cref="ActivityPlanInput"/>).
     /// </remarks>
     public class ActivityPlan
     {

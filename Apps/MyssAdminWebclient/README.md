@@ -101,14 +101,13 @@ answer, or on a count question, is accepted and has no effect.
 
 - To leave a whole page out for a channel, hide the page itself. Hiding each of
   its fields leaves an empty page.
-- On the Application for Assistance (`application-for-assistance`), which
-  worker override starts new drafts on (MYSS-345), keep `firstName`,
-  `lastName`, `email`, `phone` and `dateOfBirth` shown and required for Worker
-  override, and keep `sin` shown. The staff API reads them to create the
-  client's account, so a submit without one of the first five is refused.
-  Hide for Client those the citizen's profile already holds. The same holds
-  for the earlier `worker-override-afa`, which drafts started before MYSS-345
-  stay on.
+- The Application for Assistance (`application-for-assistance`), which
+  worker override starts new drafts on (MYSS-345), needs no worker-only
+  questions: since MYSS-392 the worker enters the client's name, email,
+  phone, date of birth and SIN on the start page, and the account is made
+  from those. Drafts started before that still read them from their
+  answers, so a version they are pinned to keeps those questions; the same
+  holds for the earlier `worker-override-afa`.
 
 **No error message catalogue in the preview.** The citizen webclient loads the published
 error wording from `/v1/forms/error-messages` and the Form.io components use it

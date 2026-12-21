@@ -1,0 +1,1131 @@
+{
+  "openapi" : "3.0.1",
+  "info" : {
+    "title" : "SblDtHLSCaseContactHLSCase",
+    "description" : "OpenAPI specification for SiebelData - API : data/ICM Case Contact/HLS Case Contact/1-5B9Z5EH/HLS Case",
+    "contact" : {
+      "email" : "sample@sample.com"
+    },
+    "version" : "1.0"
+  },
+  "externalDocs" : {
+    "description" : "OpenAPI",
+    "url" : "https://openapis.org"
+  },
+  "servers" : [ {
+    "url" : "https://sit1-ai2.icm.gov.bc.ca:8443/gov/v1.0"
+  }, {
+    "url" : "http://sit1-ai2.icm.gov.bc.ca:8443/gov/v1.0"
+  } ],
+  "tags" : [ {
+    "name" : "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/"
+  }, {
+    "name" : "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/"
+  } ],
+  "paths" : {
+    "/data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" : {
+      "get" : {
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case__get",
+        "parameters" : [ {
+          "name" : "hls_case_contact_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childlinks",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "uniformresponse",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "default" : "Y",
+            "enum" : [ "Y" ]
+          }
+        }, {
+          "name" : "searchspec",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sortspec",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "fields",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "PageSize",
+          "in" : "query",
+          "schema" : {
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "name" : "StartRowNum",
+          "in" : "query",
+          "schema" : {
+            "type" : "integer",
+            "default" : 0
+          }
+        }, {
+          "name" : "pagination",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "Y",
+            "enum" : [ "Y", "N" ]
+          }
+        }, {
+          "name" : "ViewMode",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "Sales Rep"
+          }
+        }, {
+          "name" : "recordcountneeded",
+          "in" : "query",
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "ExecutionMode",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "BiDirectional"
+          }
+        }, {
+          "name" : "excludeEmptyFieldsInResponse",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "false"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Successful Operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Resource Found",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : { }
+          },
+          "404" : {
+            "description" : "There is no data for the requested resource",
+            "content" : { }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : { }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ],
+          "oAuth2.0" : [ ]
+        } ]
+      },
+      "put" : {
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case__put",
+        "parameters" : [ {
+          "name" : "hls_case_contact_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "excludeEmptyFieldsInResponse",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "false"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
+              }
+            },
+            "application/xml" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Successful Operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Resource Found",
+            "content" : { }
+          },
+          "304" : {
+            "description" : "Not Modified",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : { }
+          },
+          "404" : {
+            "description" : "There is no data for the requested resource",
+            "content" : { }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : { }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ],
+          "oAuth2.0" : [ ]
+        } ],
+        "x-codegen-request-body-name" : "body"
+      }
+    },
+    "/data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" : {
+      "get" : {
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__get",
+        "parameters" : [ {
+          "name" : "hls_case_contact_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hls_case_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "childlinks",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "fields",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "ViewMode",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "Sales Rep"
+          }
+        }, {
+          "name" : "excludeEmptyFieldsInResponse",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "false"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Successful Operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Resource Found",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : { }
+          },
+          "404" : {
+            "description" : "There is no data for the requested resource",
+            "content" : { }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : { }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ],
+          "oAuth2.0" : [ ]
+        } ]
+      },
+      "put" : {
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__put",
+        "parameters" : [ {
+          "name" : "hls_case_contact_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hls_case_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "excludeEmptyFieldsInResponse",
+          "in" : "query",
+          "schema" : {
+            "type" : "string",
+            "default" : "false"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
+              }
+            },
+            "application/xml" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Successful Operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Resource Found",
+            "content" : { }
+          },
+          "304" : {
+            "description" : "Not Modified",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : { }
+          },
+          "404" : {
+            "description" : "There is no data for the requested resource",
+            "content" : { }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : { }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ],
+          "oAuth2.0" : [ ]
+        } ],
+        "x-codegen-request-body-name" : "body"
+      },
+      "delete" : {
+        "tags" : [ "data/ICM Case Contact/HLS Case Contact/{hls_case_contact_key}/HLS Case/{hls_case_key}/" ],
+        "operationId" : "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_{hls_case_key}__delete",
+        "parameters" : [ {
+          "name" : "hls_case_contact_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "hls_case_key",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Successful Operation",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Resource Found",
+            "content" : { }
+          },
+          "304" : {
+            "description" : "Not Modified",
+            "content" : { }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : { }
+          },
+          "404" : {
+            "description" : "There is no data for the requested resource",
+            "content" : { }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : { }
+          }
+        },
+        "security" : [ {
+          "basicAuth" : [ ],
+          "oAuth2.0" : [ ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_" : {
+        "required" : [ "Case Num", "Classification", "Local Counter", "Name", "Office Code", "Office Fax", "Office Phone", "Sales Rep", "Status", "Type" ],
+        "type" : "object",
+        "properties" : {
+          "Sales Rep" : {
+            "title" : "Sales Rep",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Sales Rep First Name" : {
+            "title" : "Sales Rep First Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Sales Rep Last Name" : {
+            "title" : "Sales Rep Last Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Last Name" : {
+            "title" : " Last Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "255",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Case Num" : {
+            "title" : "Case Num",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Classification" : {
+            "title" : "Classification",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "IA SD81 Received" : {
+            "title" : "IA SD81 Received",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Streamline Appn Flag" : {
+            "title" : "Streamline Appn Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
+          },
+          "Legacy File Number" : {
+            "title" : "Legacy File Number",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "15",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Local Counter" : {
+            "title" : "Local Counter",
+            "type" : "string",
+            "x-siebel-precision" : "16",
+            "x-maxLength" : "16",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_INTEGER"
+          },
+          "Name" : {
+            "title" : "Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Code" : {
+            "title" : "Office Code",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Fax" : {
+            "title" : "Office Fax",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Office Name" : {
+            "title" : "Office Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Phone" : {
+            "title" : "Office Phone",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Primary Organization Id" : {
+            "title" : "Primary Organization Id",
+            "type" : "string",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Primary Organization Name" : {
+            "title" : "Primary Organization Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Region Name" : {
+            "title" : "Region Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Status" : {
+            "title" : "Status",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Suspect Rel Type" : {
+            "title" : "Suspect Rel Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Type" : {
+            "title" : "Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          }
+        }
+      },
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response" : {
+        "type" : "object",
+        "properties" : {
+          "Sales Rep" : {
+            "title" : "Sales Rep",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Sales Rep First Name" : {
+            "title" : "Sales Rep First Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Sales Rep Last Name" : {
+            "title" : "Sales Rep Last Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Last Name" : {
+            "title" : " Last Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "255",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Case Num" : {
+            "title" : "Case Num",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Classification" : {
+            "title" : "Classification",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "IA SD81 Received" : {
+            "title" : "IA SD81 Received",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Streamline Appn Flag" : {
+            "title" : "Streamline Appn Flag",
+            "type" : "string",
+            "x-maxLength" : "1",
+            "x-siebel-datatype" : "DTYPE_BOOL"
+          },
+          "Legacy File Number" : {
+            "title" : "Legacy File Number",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "15",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Local Counter" : {
+            "title" : "Local Counter",
+            "type" : "string",
+            "x-siebel-precision" : "16",
+            "x-maxLength" : "16",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_INTEGER"
+          },
+          "Name" : {
+            "title" : "Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Code" : {
+            "title" : "Office Code",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "50",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Fax" : {
+            "title" : "Office Fax",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Office Name" : {
+            "title" : "Office Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Office Phone" : {
+            "title" : "Office Phone",
+            "type" : "string",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "40",
+            "x-siebel-datatype" : "DTYPE_PHONE"
+          },
+          "Primary Organization Id" : {
+            "title" : "Primary Organization Id",
+            "type" : "string",
+            "x-maxLength" : "15",
+            "x-siebel-datatype" : "DTYPE_ID"
+          },
+          "Primary Organization Name" : {
+            "title" : "Primary Organization Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Region Name" : {
+            "title" : "Region Name",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-siebel-readOnly" : "true",
+            "x-maxLength" : "100",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Status" : {
+            "title" : "Status",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Suspect Rel Type" : {
+            "title" : "Suspect Rel Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Type" : {
+            "title" : "Type",
+            "type" : "string",
+            "x-siebel-precision" : "0",
+            "x-maxLength" : "30",
+            "x-siebel-scale" : "0",
+            "x-siebel-datatype" : "DTYPE_TEXT"
+          },
+          "Link" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "rel" : {
+                  "title" : "rel",
+                  "type" : "string"
+                },
+                "href" : {
+                  "title" : "href",
+                  "type" : "string"
+                },
+                "name" : {
+                  "title" : "name",
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_put_post_response" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "object",
+            "properties" : {
+              "Id" : {
+                "title" : "Id",
+                "type" : "string",
+                "x-siebel-readOnly" : "true",
+                "x-maxLength" : "15",
+                "x-siebel-datatype" : "DTYPE_ID"
+              },
+              "Hls_case" : {
+                "type" : "object",
+                "properties" : {
+                  "Sales Rep" : {
+                    "title" : "Sales Rep",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Sales Rep First Name" : {
+                    "title" : "Sales Rep First Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Sales Rep Last Name" : {
+                    "title" : "Sales Rep Last Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Id" : {
+                    "type" : "object"
+                  },
+                  "Last Name" : {
+                    "title" : " Last Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "255",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Case Num" : {
+                    "title" : "Case Num",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Classification" : {
+                    "title" : "Classification",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "IA SD81 Received" : {
+                    "title" : "IA SD81 Received",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Streamline Appn Flag" : {
+                    "title" : "Streamline Appn Flag",
+                    "type" : "string",
+                    "x-maxLength" : "1",
+                    "x-siebel-datatype" : "DTYPE_BOOL"
+                  },
+                  "Legacy File Number" : {
+                    "title" : "Legacy File Number",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "15",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Local Counter" : {
+                    "title" : "Local Counter",
+                    "type" : "string",
+                    "x-siebel-precision" : "16",
+                    "x-maxLength" : "16",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_INTEGER"
+                  },
+                  "Name" : {
+                    "title" : "Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Code" : {
+                    "title" : "Office Code",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "50",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Fax" : {
+                    "title" : "Office Fax",
+                    "type" : "string",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "40",
+                    "x-siebel-datatype" : "DTYPE_PHONE"
+                  },
+                  "Office Name" : {
+                    "title" : "Office Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Office Phone" : {
+                    "title" : "Office Phone",
+                    "type" : "string",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "40",
+                    "x-siebel-datatype" : "DTYPE_PHONE"
+                  },
+                  "Primary Organization Id" : {
+                    "title" : "Primary Organization Id",
+                    "type" : "string",
+                    "x-maxLength" : "15",
+                    "x-siebel-datatype" : "DTYPE_ID"
+                  },
+                  "Primary Organization Name" : {
+                    "title" : "Primary Organization Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Region Name" : {
+                    "title" : "Region Name",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-siebel-readOnly" : "true",
+                    "x-maxLength" : "100",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Status" : {
+                    "title" : "Status",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Suspect Rel Type" : {
+                    "title" : "Suspect Rel Type",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Type" : {
+                    "title" : "Type",
+                    "type" : "string",
+                    "x-siebel-precision" : "0",
+                    "x-maxLength" : "30",
+                    "x-siebel-scale" : "0",
+                    "x-siebel-datatype" : "DTYPE_TEXT"
+                  },
+                  "Link" : {
+                    "type" : "object",
+                    "properties" : {
+                      "rel" : {
+                        "title" : "rel",
+                        "type" : "string"
+                      },
+                      "href" : {
+                        "title" : "href",
+                        "type" : "string"
+                      },
+                      "name" : {
+                        "title" : "name",
+                        "type" : "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "Link" : {
+                "type" : "object",
+                "properties" : {
+                  "rel" : {
+                    "title" : "rel",
+                    "type" : "string"
+                  },
+                  "href" : {
+                    "title" : "href",
+                    "type" : "string"
+                  },
+                  "name" : {
+                    "title" : "name",
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_all_response" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_get_one_response"
+            }
+          },
+          "Link" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "rel" : {
+                  "title" : "rel",
+                  "type" : "string"
+                },
+                "href" : {
+                  "title" : "href",
+                  "type" : "string"
+                },
+                "name" : {
+                  "title" : "name",
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "data_ICM_Case_Contact_HLS_Case_Contact__hls_case_contact_key__HLS_Case_del_response" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "object",
+            "properties" : {
+              "Id" : {
+                "title" : "Id",
+                "type" : "string"
+              },
+              "operation" : {
+                "title" : "operation",
+                "type" : "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "basicAuth" : {
+        "type" : "http",
+        "scheme" : "basic"
+      },
+      "oAuth2.0" : {
+        "type" : "oauth2",
+        "flows" : {
+          "implicit" : {
+            "authorizationUrl" : "http://openAPI.io/",
+            "scopes" : {
+              "write:" : "modify",
+              "read:" : "read only"
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-original-swagger-version" : "3.0"
+}

@@ -79,6 +79,19 @@ namespace Icm.Api.Tests.Contracts
         }
 
         [Fact]
+        public void ToModel_ReadsTheCaseIdAndCpOutcomeByTheirWireNames()
+        {
+            // SIT1 SR 1-5B9Z6MT, 2026-12-17: both arrive under the document's own names.
+            ServiceRequest model = ServiceRequestMapper.ToModel(JsonSerializer.Deserialize<SiebelServiceRequest>(
+                """{ "Id": "1-5B9Z6MT", "Case Id": "1-5B9Z5EC", "CP Outcome": "Referred" }""",
+                IcmRefitSettings.JsonOptions)!);
+
+            Assert.Equal("1-5B9Z5EC", model.CaseId);
+            Assert.Equal("Referred", model.CpOutcome);
+            Assert.Empty(model.AdditionalFields);
+        }
+
+        [Fact]
         public void ToModel_GivesAnEmptyListRatherThanNullWhenThereAreNoLinks()
         {
             ServiceRequest model = ServiceRequestMapper.ToModel(new SiebelServiceRequest());

@@ -1,0 +1,116 @@
+.host {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--layout-margin-small);
+}
+
+.heading {
+    font-size: var(--typography-font-size-h4);
+    margin: 0;
+}
+
+.layout {
+    display: flex;
+    gap: var(--layout-margin-xsmall);
+}
+
+.scroller {
+    overflow-x: auto;
+}
+
+.table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.table th,
+.table td {
+    border-bottom: var(--layout-border-width-small) solid
+        var(--surface-color-border-default);
+    padding: var(--layout-padding-small) var(--layout-padding-medium);
+    text-align: left;
+    vertical-align: top;
+}
+
+/* A plain button: the file name reads as a link. */
+.select {
+    border: var(--layout-border-width-medium) solid transparent;
+    background: none;
+    padding: var(--layout-padding-xsmall);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.select:focus-visible {
+    outline: var(--layout-border-width-medium) solid
+        var(--surface-color-border-active);
+}
+
+/* The document in the preview has a border and the words "in preview". */
+.select[aria-current="true"] {
+    border-color: var(--surface-color-border-active);
+}
+
+.link {
+    color: var(--typography-color-link);
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
+.note {
+    color: var(--typography-color-secondary);
+    font-size: var(--typography-font-size-small-body);
+}
+
+.grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--layout-margin-medium);
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-xsmall);
+    overflow-wrap: anywhere;
+}
+
+.tile .select {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-xsmall);
+    width: 100%;
+}
+
+.thumbnail {
+    width: 100%;
+    height: 8rem;
+    background: var(--surface-color-background-light-gray);
+}
+
+.caption {
+    font-size: var(--typography-font-size-small-body);
+}
+
+.blocked {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--layout-margin-xsmall);
+    height: 8rem;
+    padding: var(--layout-padding-small);
+    background: var(--surface-color-background-light-gray);
+    font-size: var(--typography-font-size-small-body);
+}

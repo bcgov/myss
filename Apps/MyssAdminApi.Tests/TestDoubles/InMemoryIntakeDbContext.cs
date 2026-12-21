@@ -28,6 +28,13 @@ namespace Myss.AdminApi.Tests.TestDoubles
                 .HasConversion(
                     doc => doc.RootElement.GetRawText(),
                     text => JsonDocument.Parse(text, default(JsonDocumentOptions)));
+
+            // Nullable, so a null stays null rather than reaching the converter.
+            modelBuilder.Entity<ApplicationAnswers>()
+                .Property(a => a.ClientDetails)
+                .HasConversion(
+                    doc => doc == null ? null : doc.RootElement.GetRawText(),
+                    text => text == null ? null : JsonDocument.Parse(text, default(JsonDocumentOptions)));
         }
     }
 }

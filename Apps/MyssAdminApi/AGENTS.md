@@ -27,8 +27,9 @@ The API behind the admin webclient, in two parts:
   (`v1/intake/worker-override/applications...`, MYSS-321: a worker submits the
   Application for Assistance for a client who cannot submit their own; new drafts
   start on the citizen's `application-for-assistance` resolved for the worker override
-  channel (MYSS-345), earlier ones stay on `worker-override-afa`,
-  which makes the client a worker override account through
+  channel (MYSS-345), earlier ones stay on `worker-override-afa`;
+  the start takes the client's details and `PUT .../{id}/client` corrects them (MYSS-392);
+  the submit makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,
   MYSS-322; `.../{id}/id-documents`: an Applicant Override worker or an administrator uploads the applicant's
@@ -38,6 +39,21 @@ The API behind the admin webclient, in two parts:
   SIN's last three digits only, at most 50),
   stored submissions (`GET v1/forms/{id}/submissions`, `GET v1/forms/submissions/{id}`)
   and the bus pass PDF (`GET v1/bus-pass/submissions/{id}/pdf`, rendered by CDOGS).
+
+**Assessment workspace** (`AssessmentController` / `AssessmentService`, same policy and
+route prefix as review). `GET .../{id}/workspace?submission=n` returns one submission (the
+latest by default) worked out in full: the questions its answers showed
+(`ReviewQuestions` in MyssFormSpec, on the pinned form resolved for the row's channel),
+grouped into sections by the eligibility category in each component's
+`properties.<Review:EligibilityCategoryProperty>` (default `eligibilityCategory`; "Other"
+for untagged questions, one "Application" section when none is tagged), answers as display
+text, marks and section statuses, contact, notes and Latest Updates. `POST .../{id}/marks`
+(`{ key, mark, submission }`) appends an `AnswerMarked` event: assignee only, while Under
+Review, on the latest submission (409 `INTAKE.REVIEW.SUBMISSION_SUPERSEDED` otherwise);
+no stream version is sent, so a lost race is reloaded, re-checked and retried. The fold
+keeps every submission with its marks and carries a mark onto a resubmission only when its
+answer is unchanged (`ApplicationProjection.MarkCarriesOver`). Keys, marks and answers are
+never logged.
 
 `GET v1/auth/me` returns the caller with their effective roles, for the webclient to
 choose which screens to show. Every route is the one MyssApi served before the split.
@@ -49,9 +65,20 @@ a citizen's application on the same form. It resolves the pinned form for the ro
 `FormSpecValidator.Validate`, and resolves the start response too, which the staff app
 keeps as the draft's form. `ReviewService` resolves the form it returns with an
 application in the same way. A new caller of `Validate` on a stored application must
-resolve first. To create the client's account, `ReadClient` reads `firstName`, `lastName`,
-`email`, `phone` and `dateOfBirth`, all required, and `sin`, which may be left out: the
-account's SIN (`MyssUserProfile.Sin`) is then null.
+resolve first.
+
+**Client details (MYSS-392).** The worker enters the client's first and last name, email,
+phone, date of birth and SIN (optional) before the form, as a citizen gives theirs at
+registration, so the Application for Assistance needs no worker-only questions. The start
+(`POST`, body optional only for a staff app older than MYSS-392) and `PUT .../{id}/client`
+check them in full (`CheckClient`) and keep a complete, valid set on the row
+(`ApplicationAnswers.ClientDetails`, jsonb, normalized); a client save moves the row
+version on like an answers save. The submit makes the account from them (`ClientFor`).
+A row without them, started before MYSS-392, falls back to the answers: `ReadClient` reads
+`firstName`, `lastName`, `email`, `phone` and `dateOfBirth`, all required, and `sin`,
+which may be left out. Either way a missing SIN leaves the account's SIN
+(`MyssUserProfile.Sin`) null. The draft list names the client from the details when the
+row has them.
 
 ## ID documents
 

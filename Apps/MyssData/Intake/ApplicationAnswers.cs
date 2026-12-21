@@ -63,6 +63,17 @@ namespace Myss.Data.Intake
         public required JsonDocument Answers { get; set; }
 
         /// <summary>
+        /// Gets or sets, for a worker override, the client's details the worker
+        /// entered before the form (MYSS-392), already validated: first and
+        /// last name, email, phone, date of birth and SIN when given (jsonb).
+        /// The submit makes the client's account from them, as a citizen's
+        /// account comes from registration rather than the form. Null for a
+        /// citizen's application and for a worker override started before
+        /// MYSS-392, whose answers carry the details instead.
+        /// </summary>
+        public JsonDocument? ClientDetails { get; set; }
+
+        /// <summary>
         /// Gets or sets the row version: 1 at create, +1 per save. It is an EF
         /// concurrency token, so only the client holding the latest version
         /// can save; a stale tab gets a 409 instead of silently overwriting.

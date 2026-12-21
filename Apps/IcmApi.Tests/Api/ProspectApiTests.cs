@@ -10,7 +10,7 @@ namespace Icm.Api.Tests.Api
 
     /// <summary>
     /// Checks the requests <see cref="IProspectApi"/> actually puts on the wire against
-    /// <c>docs/integration/SRProspects_OpenApi.json</c> and the measured child-collection path.
+    /// <c>docs/integration/sit2/SRProspects_OpenApi.json</c> and the measured child-collection path.
     /// </summary>
     public class ProspectApiTests
     {

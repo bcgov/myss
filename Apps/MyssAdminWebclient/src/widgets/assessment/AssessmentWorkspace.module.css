@@ -1,0 +1,96 @@
+.host {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+    padding-bottom: var(--layout-padding-medium);
+    border-bottom: var(--layout-border-width-small) solid
+        var(--surface-color-border-medium);
+}
+
+.titleRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--layout-margin-medium);
+}
+
+.title {
+    margin: 0;
+}
+
+.reference {
+    font-weight: normal;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--layout-margin-medium);
+    margin-left: auto;
+}
+
+.error {
+    margin: 0;
+    color: var(--typography-color-danger);
+}
+
+.readOnly {
+    margin: 0;
+    color: var(--typography-color-secondary);
+}
+
+.paneButtons {
+    display: flex;
+    gap: var(--layout-margin-small);
+}
+
+/* The navigator beside the panes; collapsed, it shrinks to its button. */
+.body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+}
+
+.navigator {
+    border-right: var(--layout-border-width-small) solid
+        var(--surface-color-border-medium);
+}
+
+.panes {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topPane {
+    max-height: 22rem;
+    overflow: auto;
+    padding: var(--layout-padding-medium) var(--layout-padding-large);
+    border-bottom: var(--layout-border-width-small) solid
+        var(--surface-color-border-medium);
+}
+
+/* On a narrow screen the navigator, the top pane, the section and the
+   preview stack in that order; nothing is hidden. */
+@media (max-width: 991px) {
+    .body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .navigator {
+        border-right: none;
+        border-bottom: var(--layout-border-width-small) solid
+            var(--surface-color-border-medium);
+    }
+
+    .topPane {
+        max-height: none;
+    }
+}

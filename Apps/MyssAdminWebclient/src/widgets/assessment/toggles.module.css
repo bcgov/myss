@@ -1,0 +1,51 @@
+/* The workspace's toggle buttons (marks, Notes / Attached files, List /
+   Thumbnails). The design system's toggle fills the selected button white
+   and the others grey, so the unselected ones look pressed. Here the
+   selected one is the strongest: a dark fill with light text. Its tick or
+   aria-pressed carries the state too, never the colour alone. The rules sit
+   under this container so they outrank the design system's one-class rules. */
+
+.toggles :global(.bcds-react-aria-ToggleButton) {
+    background-color: var(--surface-color-background-white);
+    color: var(--typography-color-primary);
+    border: var(--layout-border-width-small) solid
+        var(--surface-color-border-dark);
+    box-shadow: none;
+    white-space: nowrap;
+}
+
+.toggles :global(.bcds-react-aria-ToggleButton)[data-hovered] {
+    background-color: var(--surface-color-secondary-hover);
+    border-color: var(--surface-color-border-dark);
+}
+
+.toggles :global(.bcds-react-aria-ToggleButton)[data-selected] {
+    background-color: var(--surface-color-primary-default);
+    color: var(--typography-color-primary-invert);
+    border-color: var(--surface-color-primary-default);
+}
+
+.toggles :global(.bcds-react-aria-ToggleButton)[data-selected][data-hovered] {
+    background-color: var(--surface-color-primary-hover);
+    border-color: var(--surface-color-primary-hover);
+}
+
+.toggles :global(.bcds-react-aria-ToggleButton)[data-focus-visible] {
+    outline: var(--layout-border-width-medium) solid
+        var(--surface-color-border-active);
+    outline-offset: var(--layout-margin-hair);
+}
+
+/* Read-only marks stay legible: unselected ones fade, the selected one keeps
+   a dark fill (white on grey 80 is above 4.5:1). */
+.toggles :global(.bcds-react-aria-ToggleButton)[data-disabled] {
+    color: var(--typography-color-disabled);
+    border-color: var(--surface-color-border-default);
+    background-color: var(--surface-color-background-white);
+}
+
+.toggles :global(.bcds-react-aria-ToggleButton)[data-disabled][data-selected] {
+    color: var(--typography-color-primary-invert);
+    background-color: var(--theme-gray-80);
+    border-color: var(--theme-gray-80);
+}

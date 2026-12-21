@@ -10,7 +10,7 @@ namespace Icm.Api.Tests.Api
 
     /// <summary>
     /// Checks the requests <see cref="IActivityApi"/> actually puts on the wire against
-    /// <c>docs/integration/Activities_OpenApi.json</c>, <c>ActivityPlan_OpenApi.json</c> and
+    /// <c>docs/integration/sit2/Activities_OpenApi.json</c>, <c>ActivityPlan_OpenApi.json</c> and
     /// the measured child-collection paths.
     /// </summary>
     public class ActivityApiTests
@@ -76,14 +76,37 @@ namespace Icm.Api.Tests.Api
         }
 
         [Fact]
-        public void ThereIsNoWriteToAPlan_OrToAChildPath()
+        public async Task CreatePlanForServiceRequestAsync_PutsToTheServiceRequestsPlanChild_SendingOnlyTheSetFields()
         {
-            HttpMethodAttribute[] writes = [.. typeof(IActivityApi).GetMethods()
-                .SelectMany(method => method.GetCustomAttributes(typeof(HttpMethodAttribute), true).Cast<HttpMethodAttribute>())
-                .Where(attribute => attribute.Method != HttpMethod.Get)];
+            (IActivityApi api, RecordingHttpMessageHandler handler) = CreateApi();
 
-            HttpMethodAttribute only = Assert.Single(writes);
-            Assert.Equal("/data/Activities/Activities/", only.Path);
+            await api.CreatePlanForServiceRequestAsync(
+                "t", null, "1-5BASZTX", new SiebelActivityPlan { Id = "NULL", Template = "Bus Pass - New Intake", Status = "In Progress" });
+
+            Assert.Equal(HttpMethod.Put, handler.Request!.Method);
+            Assert.Equal("/gov/v1.0/data/ServiceRequest/ServiceRequest/1-5BASZTX/ActivityPlan/", handler.Request.RequestUri!.AbsolutePath);
+
+            using JsonDocument body = JsonDocument.Parse(handler.RequestBody!);
+            Assert.Equal("NULL", body.RootElement.GetProperty("Id").GetString());
+            Assert.Equal("Bus Pass - New Intake", body.RootElement.GetProperty("Template").GetString());
+            Assert.Equal("In Progress", body.RootElement.GetProperty("Status").GetString());
+            Assert.Equal(3, body.RootElement.EnumerateObject().Count());
+        }
+
+        [Fact]
+        public void TheOnlyWritesAreTheActivityCreate_AndThePlanCreateOnTheServiceRequest()
+        {
+            // The standalone plan path refuses the bus pass template (SBL-EAI-04401), and
+            // nothing updates or deletes a worker's activity or plan.
+            string[] writes = [.. typeof(IActivityApi).GetMethods()
+                .SelectMany(method => method.GetCustomAttributes(typeof(HttpMethodAttribute), true).Cast<HttpMethodAttribute>())
+                .Where(attribute => attribute.Method != HttpMethod.Get)
+                .Select(attribute => $"{attribute.Method} {attribute.Path}")
+                .Order(StringComparer.Ordinal)];
+
+            Assert.Equal(
+                ["PUT /data/Activities/Activities/", "PUT /data/ServiceRequest/ServiceRequest/{servicerequest_key}/ActivityPlan/"],
+                writes);
         }
 
         [Fact]

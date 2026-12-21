@@ -24,7 +24,7 @@ namespace Icm.Api.ConsoleApp
             ConsoleSettings settings)
         {
             IContactService contacts = new ContactService(
-                new ContactRepository(icmClient, settings.Icm.TrustedUserName),
+                new ContactRepository(icmClient, settings.Icm.TrustedUserName, settings.Icm.IncludeBceidGuid),
                 tokenService,
                 credentials);
 

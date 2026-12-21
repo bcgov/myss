@@ -102,9 +102,13 @@ namespace Icm.Api.ConsoleApp
 
             // HttpClient takes ownership of the handler chain and disposes it, which is
             // what the `using` on the client covers.
-            using HttpMessageHandler icmHandler = raw
+            // The workspace handler outermost, so --Output=raw shows the URL ICM received.
+            HttpMessageHandler transport = raw
                 ? new RawWireHandler { InnerHandler = new HttpClientHandler() }
                 : new HttpClientHandler();
+            using HttpMessageHandler icmHandler = string.IsNullOrWhiteSpace(settings.Icm.Workspace)
+                ? transport
+                : new IcmWorkspaceHandler(settings.Icm.Workspace, settings.Icm.WorkspaceVersion) { InnerHandler = transport };
             using HttpClient icmClient = new(icmHandler, disposeHandler: false);
             icmClient.BaseAddress = new Uri(settings.Icm.BaseUrl!);
             icmClient.Timeout = TimeSpan.FromSeconds(settings.Icm.TimeoutSeconds);
@@ -632,12 +636,28 @@ namespace Icm.Api.ConsoleApp
             _ => "See the response body below.",
         };
 
+        private static void WriteWorkspace(IcmSettings icm)
+        {
+            if (!string.IsNullOrWhiteSpace(icm.Workspace))
+            {
+                Console.WriteLine(
+                    $"  Workspace    {icm.Workspace}"
+                    + (string.IsNullOrWhiteSpace(icm.WorkspaceVersion) ? string.Empty : $" (version {icm.WorkspaceVersion})"));
+            }
+        }
+
         private static void WriteHeader(ConsoleSettings settings, OAuthClientCredentials credentials)
         {
             Console.WriteLine(Title(settings));
             Console.WriteLine(new string('-', 60));
             Console.WriteLine($"  Mode         {settings.Mode}");
             Console.WriteLine($"  ICM          {settings.Icm.BaseUrl}");
+            WriteWorkspace(settings.Icm);
+            if (!settings.Icm.IncludeBceidGuid)
+            {
+                Console.WriteLine("  BCeID GUID   not requested (Icm:IncludeBceidGuid=false)");
+            }
+
             Console.WriteLine(
                 $"  Trusted user {settings.Icm.TrustedUserName ?? "(none - no X-ICM-TrustedUserName header)"}");
             Console.WriteLine(
@@ -659,8 +679,9 @@ namespace Icm.Api.ConsoleApp
             else if (settings.IsCaseMode)
             {
                 Console.WriteLine($"  Criteria     {string.Join(", ", settings.Case.CriteriaSet)}");
-                Console.WriteLine($"  ViewMode     {settings.Case.ViewMode ?? "(library default: Manager)"}");
-                Console.WriteLine($"  Contacts     {(settings.Case.IncludeContacts ? "read for each case" : "skipped")}");
+                Console.WriteLine($"  ViewMode     {settings.Case.ViewMode ?? "(library default: Catalog)"}");
+                Console.WriteLine($"  Household    {(settings.Case.IncludeHousehold ? "read for each case" : "skipped")}");
+                Console.WriteLine($"  SRs          {(settings.Case.IncludeServiceRequests ? $"read for each case (ViewMode {settings.Case.ServiceRequestViewMode})" : "skipped")}");
                 Console.WriteLine($"  Values       {(settings.Case.ShowValues ? "shown" : "hidden (--Case:ShowValues=true to print them)")}");
             }
             else if (settings.IsDescribeMode)

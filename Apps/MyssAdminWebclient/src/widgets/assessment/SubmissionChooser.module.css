@@ -1,0 +1,10 @@
+.host {
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-margin-small);
+}
+
+/* A date fits; the picker need not span the page. */
+.picker {
+    max-width: 24rem;
+}

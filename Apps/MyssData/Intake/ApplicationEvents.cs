@@ -56,6 +56,12 @@ namespace Myss.Data.Intake
 
         /// <summary>Handing an accepted application on failed.</summary>
         public const string PromotionFailed = "PromotionFailed";
+
+        /// <summary>
+        /// The assignee marked one answer of a submission, or cleared its mark.
+        /// Not part of the history a worker reads.
+        /// </summary>
+        public const string AnswerMarked = "AnswerMarked";
     }
 
     /// <summary>
@@ -276,6 +282,61 @@ namespace Myss.Data.Intake
         public DomainEvent ToEvent()
         {
             return new DomainEvent(ApplicationEventTypes.PromotionFailed, JsonSerializer.SerializeToElement(this));
+        }
+    }
+
+    /// <summary>
+    /// Payload of an <see cref="ApplicationEventTypes.AnswerMarked"/> event:
+    /// which answer of which submission, and its new mark. A worker's review
+    /// of personal information, so it is never logged.
+    /// </summary>
+    public sealed class AnswerMarkedPayload
+    {
+        /// <summary>The payload shape version, for upcasting later.</summary>
+        public const int CurrentEventVersion = 1;
+
+        /// <summary>
+        /// Gets the payload shape version.
+        /// </summary>
+        [JsonPropertyName("eventVersion")]
+        public int EventVersion { get; init; } = CurrentEventVersion;
+
+        /// <summary>
+        /// Gets the answer's path, such as <c>sin</c> or <c>children[1].childFirstName</c>.
+        /// </summary>
+        [JsonPropertyName("key")]
+        public required string Key { get; init; }
+
+        /// <summary>
+        /// Gets the mark (<see cref="Myss.FormSpec.ReviewMarks"/>), or null to return the answer to Not reviewed.
+        /// </summary>
+        [JsonPropertyName("mark")]
+        public string? Mark { get; init; }
+
+        /// <summary>
+        /// Gets the number of the submission the mark was made on, from 1.
+        /// </summary>
+        [JsonPropertyName("submission")]
+        public required int Submission { get; init; }
+
+        /// <summary>
+        /// Wraps this payload as an event for the store.
+        /// </summary>
+        /// <returns>The domain event.</returns>
+        public DomainEvent ToEvent()
+        {
+            return new DomainEvent(ApplicationEventTypes.AnswerMarked, JsonSerializer.SerializeToElement(this));
+        }
+
+        /// <summary>
+        /// Reads a stored payload back.
+        /// </summary>
+        /// <param name="payload">The stored payload.</param>
+        /// <returns>The typed payload.</returns>
+        public static AnswerMarkedPayload From(JsonElement payload)
+        {
+            return payload.Deserialize<AnswerMarkedPayload>()
+                ?? throw new JsonException("An AnswerMarked event has no payload.");
         }
     }
 }

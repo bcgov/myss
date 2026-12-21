@@ -18,7 +18,7 @@ namespace Icm.Api.Models
     /// </para>
     /// <para>
     /// Field names are the describe document's, which for this component are also the live
-    /// ones (see <c>docs/integration/SRProspects_OpenApi.json</c>). All personal
+    /// ones (see <c>docs/integration/sit2/SRProspects_OpenApi.json</c>). All personal
     /// information, SIN included: keep a <see cref="Prospect"/> out of logs. Read-only:
     /// every property is <c>init</c>; a create takes a <see cref="ProspectInput"/>.
     /// </para>

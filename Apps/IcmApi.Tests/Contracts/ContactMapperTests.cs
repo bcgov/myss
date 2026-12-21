@@ -17,6 +17,9 @@ namespace Icm.Api.Tests.Contracts
         // the characters (+ / =) that make it awkward in a URL.
         private const string Did = "MYSS+synthetic/DID0123456789abcdefghijklmno=";
 
+        // Synthetic, in the measured shape: 32 upper-case hex digits, no dashes.
+        private const string Guid = "0123456789ABCDEF0123456789ABCDEF";
+
         [Fact]
         public void ToSiebel_MatchesABcscDidExactly()
         {
@@ -161,7 +164,7 @@ namespace Icm.Api.Tests.Contracts
             PropertyInfo[] criteria = [.. typeof(ContactQuery).GetProperties()
                 .Where(property => property.PropertyType == typeof(string)
                     && property.Name != nameof(ContactQuery.ViewMode))];
-            Assert.Equal(14, criteria.Length);
+            Assert.Equal(15, criteria.Length);
 
             foreach (PropertyInfo criterion in criteria)
             {
@@ -202,7 +205,9 @@ namespace Icm.Api.Tests.Contracts
             // Never null: a null field list means "all 80", which is ethnicity, religion
             // and medications travelling to a portal that has no use for them.
             Assert.Equal(string.Join(',', ContactMapper.RequestedFields), query.Fields);
-            Assert.Equal(20, ContactMapper.RequestedFields.Count);
+            Assert.Equal(21, ContactMapper.RequestedFields.Count);
+            Assert.Contains("ICM BCSC DID", ContactMapper.RequestedFields);
+            Assert.Contains("GUID", ContactMapper.RequestedFields);
             Assert.Contains("SIN", ContactMapper.RequestedFields);
             Assert.Contains("PHN", ContactMapper.RequestedFields);
             Assert.DoesNotContain("Email Address", ContactMapper.RequestedFields);
@@ -210,6 +215,37 @@ namespace Icm.Api.Tests.Contracts
             Assert.DoesNotContain("Religious Affiliation", ContactMapper.RequestedFields);
             Assert.DoesNotContain("Medications", ContactMapper.RequestedFields);
             Assert.Equal("None", query.ChildLinks);
+        }
+
+        [Fact]
+        public void ForAnIcmWithoutTheGuidField_TheFieldIsNotRequested_AndAGuidSearchIsRefused()
+        {
+            // MEASURED SIT2 2026-12-17: naming GUID fails every contact search there (500).
+            SiebelListQuery query = ContactMapper.ToSiebel(new ContactQuery { Sin = "046454286" }, includeBceidGuid: false);
+
+            Assert.DoesNotContain("GUID", query.Fields!.Split(','));
+            Assert.Equal(
+                ContactMapper.RequestedFields.Where(field => field != "GUID"),
+                query.Fields.Split(','));
+            Assert.Equal(ContactMapper.RequestedFields, ContactMapper.FieldsFor(includeBceidGuid: true));
+
+            ContactQuery byGuid = new() { BceidGuid = Guid };
+            ArgumentException refused = Assert.Throws<ArgumentException>(
+                () => ContactMapper.ToSiebel(byGuid, includeBceidGuid: false));
+            Assert.Contains(nameof(ContactQuery.BceidGuid), refused.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(Guid, refused.Message, StringComparison.Ordinal);
+            Assert.Throws<ArgumentException>(() => ContactMapper.Validate(byGuid, includeBceidGuid: false));
+            ContactMapper.Validate(byGuid);
+        }
+
+        [Fact]
+        public void ToSiebel_MatchesABceidGuidIgnoringCase()
+        {
+            // MEASURED 2026-12-02 on icmdev: ICM stores the GUID upper-case, and a
+            // lower-cased one matches with ~= but not with =.
+            SiebelListQuery query = ContactMapper.ToSiebel(new ContactQuery { BceidGuid = Guid });
+
+            Assert.Equal($"[GUID] ~= \"{Guid}\"", query.SearchSpec);
         }
 
         [Fact]
@@ -255,6 +291,7 @@ namespace Icm.Api.Tests.Contracts
                 Id = "1-TEST01",
                 PersonIdIcm = "0000000000001",
                 IcmBcscDid = Did,
+                Guid = Guid,
                 Sin = "046454286",
                 Phn = "9999999998",
                 FirstName = "Myss",
@@ -272,6 +309,7 @@ namespace Icm.Api.Tests.Contracts
             Assert.Equal("1-TEST01", model.Id);
             Assert.Equal("0000000000001", model.PersonId);
             Assert.Equal(Did, model.BcServicesCardDid);
+            Assert.Equal(Guid, model.BceidGuid);
             Assert.Equal("046454286", model.Sin);
             Assert.Equal("9999999998", model.Phn);
             Assert.Equal("Unknown", model.Gender);

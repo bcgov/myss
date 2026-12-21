@@ -15,13 +15,15 @@ const SEARCH_DELAY_MS = 250;
 /** The sibling fields a retrieved address fills; line 1 is this component. */
 const ADDRESS_PARTS = ["line2", "city", "province", "postalCode"] as const;
 type AddressPart = (typeof ADDRESS_PARTS)[number];
+/** A form without a line 2 field gets line 2 appended to line 1 instead. */
+const OPTIONAL_PARTS: ReadonlySet<AddressPart> = new Set(["line2"]);
 
 interface FormioTargetComponent {
   readonly dataValue: unknown;
   setValue(value: unknown, flags?: Record<string, unknown>): boolean;
 }
 
-type AddressTargets = Record<AddressPart, FormioTargetComponent>;
+type AddressTargets = Partial<Record<AddressPart, FormioTargetComponent>>;
 
 function addressParts(address: CanadaPostAddress): Record<AddressPart, string> {
   return {
@@ -30,6 +32,12 @@ function addressParts(address: CanadaPostAddress): Record<AddressPart, string> {
     province: address.provinceCode,
     postalCode: address.postalCode,
   };
+}
+
+function lineOne(address: CanadaPostAddress, hasLine2: boolean): string {
+  return hasLine2 || !address.line2
+    ? address.line1
+    : `${address.line1}, ${address.line2}`;
 }
 
 /**
@@ -65,10 +73,12 @@ export class BcgovAddressAutocompleteComponent extends BcgovTextFieldComponent {
 
   static get builderInfo() {
     return {
-      title: "BC Gov Address Autocomplete",
+      title: "Address lookup",
       group: "basic",
       icon: "home",
-      schema: BcgovAddressAutocompleteComponent.schema(),
+      schema: BcgovAddressAutocompleteComponent.schema({
+        label: "Street address line 1",
+      }),
     };
   }
 
@@ -198,7 +208,7 @@ export class BcgovAddressAutocompleteComponent extends BcgovTextFieldComponent {
     const targets = this.addressTargets();
     if (!targets) return;
     this.listbox?.announce("Loading the selected address.");
-    const before = ADDRESS_PARTS.map((part) => targets[part].dataValue);
+    const before = ADDRESS_PARTS.map((part) => targets[part]?.dataValue);
     const signal = this.beginRequest();
     let address: CanadaPostAddress;
     try {
@@ -215,7 +225,7 @@ export class BcgovAddressAutocompleteComponent extends BcgovTextFieldComponent {
     if (signal.aborted) return;
     // Never overwrite what the user typed into the address while this loaded.
     if (
-      ADDRESS_PARTS.some((part, i) => targets[part].dataValue !== before[i])
+      ADDRESS_PARTS.some((part, i) => targets[part]?.dataValue !== before[i])
     ) {
       this.listbox?.announce(
         "Your address changes were kept. Choose a suggestion again to replace them.",
@@ -226,14 +236,16 @@ export class BcgovAddressAutocompleteComponent extends BcgovTextFieldComponent {
 
     const parts = addressParts(address);
     for (const part of ADDRESS_PARTS) {
-      targets[part].setValue(parts[part], { noUpdateEvent: true });
+      targets[part]?.setValue(parts[part], { noUpdateEvent: true });
     }
-    this.setValue(address.line1, { modified: true });
+    this.setValue(lineOne(address, targets.line2 !== undefined), {
+      modified: true,
+    });
     this.listbox?.announce("Address selected.");
     this.input?.focus();
   }
 
-  /** The sibling components named by `addressFields`; null if any is missing. */
+  /** The sibling components named by `addressFields`; null if a required one is missing. */
   private addressTargets(): AddressTargets | null {
     const keys = this.component.addressFields as
       Partial<Record<AddressPart, unknown>> | undefined;
@@ -241,15 +253,18 @@ export class BcgovAddressAutocompleteComponent extends BcgovTextFieldComponent {
       | { getComponent?(key: string): FormioTargetComponent | undefined }
       | null
       | undefined;
-    const targets: Partial<AddressTargets> = {};
+    const targets: AddressTargets = {};
     for (const part of ADDRESS_PARTS) {
       const key = keys?.[part];
+      if (OPTIONAL_PARTS.has(part) && (key === undefined || key === "")) {
+        continue;
+      }
       const target =
         typeof key === "string" ? root?.getComponent?.(key) : undefined;
       if (!target) return null;
       targets[part] = target;
     }
-    return targets as AddressTargets;
+    return targets;
   }
 
   private beginRequest(): AbortSignal {

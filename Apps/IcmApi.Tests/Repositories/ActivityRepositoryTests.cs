@@ -129,6 +129,40 @@ namespace Icm.Api.Tests.Repositories
         }
 
         [Fact]
+        public async Task CreatePlanAsync_PutsOnTheServiceRequestsPlanChild_AndReturnsThePlanWithItsNewId()
+        {
+            // The live answer, MEASURED SIT1 2026-12-17 (plan 1-5BAY13H on SR 1-5BASZTX).
+            (ActivityRepository repository, RecordingHttpMessageHandler handler) = Create(responseJson: """
+                { "items": { "Id": "1-5BASZTX",
+                  "ActivityPlan": { "Id": "1-5BAY13H", "Link": { "rel": "self", "href": "https://icm/x/1-5BASZTX/ActivityPlan/1-5BAY13H", "name": "ActivityPlan" } },
+                  "Link": { "rel": "self", "href": "https://icm/x/1-5BASZTX", "name": "ServiceRequest" } } }
+                """);
+
+            ActivityPlan created = await repository.CreatePlanAsync(
+                "t", new ActivityPlanInput { ServiceRequestId = "1-5BASZTX", Template = "Bus Pass - New Intake" });
+
+            Assert.Equal("1-5BAY13H", created.Id);
+            Assert.Equal("1-5BASZTX", created.ServiceRequestId);
+            Assert.Equal("Bus Pass - New Intake", created.Template);
+            Assert.Equal("In Progress", created.Status);
+            Assert.Equal(HttpMethod.Put, handler.Request!.Method);
+            Assert.Equal("/gov/v1.0/data/ServiceRequest/ServiceRequest/1-5BASZTX/ActivityPlan/", handler.Request.RequestUri!.AbsolutePath);
+            Assert.Equal("""{"Id":"NULL","Template":"Bus Pass - New Intake","Status":"In Progress"}""", handler.RequestBody);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("{}")]
+        [InlineData("""{ "items": { "Id": "1-5BASZTX" } }""")]
+        [InlineData("""{ "items": { "Id": "1-5BASZTX", "ActivityPlan": { "Id": "" } } }""")]
+        public async Task APlanCreateThatClaimsSuccessWithoutThePlanIdIsAnError(string? responseJson)
+        {
+            (ActivityRepository repository, _) = Create(responseJson: responseJson);
+            await Assert.ThrowsAsync<IcmResponseException>(
+                () => repository.CreatePlanAsync("t", new ActivityPlanInput { ServiceRequestId = "1-5BASZTX", Template = "Bus Pass - New Intake" }));
+        }
+
+        [Fact]
         public async Task ARefusedCallNeverReachesIcm()
         {
             (ActivityRepository repository, RecordingHttpMessageHandler handler) = Create();
@@ -140,6 +174,7 @@ namespace Icm.Api.Tests.Repositories
             await Assert.ThrowsAsync<ArgumentException>(() => repository.CreateAsync("t", new ActivityInput { Type = "Task" }));
             await Assert.ThrowsAsync<ArgumentException>(() => repository.SearchPlansAsync("t", new ActivityPlanQuery()));
             await Assert.ThrowsAsync<ArgumentException>(() => repository.GetPlansForServiceRequestAsync("t", " "));
+            await Assert.ThrowsAsync<ArgumentException>(() => repository.CreatePlanAsync("t", new ActivityPlanInput { Template = "Bus Pass - New Intake" }));
 
             Assert.Null(handler.Request);
         }

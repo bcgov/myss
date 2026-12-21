@@ -27,6 +27,7 @@ namespace Icm.Api.ConsoleApp.Output
                 ("PersonId", contact.PersonId),
                 ("IntegrationId", contact.IntegrationId),
                 ("BcServicesCardDid", contact.BcServicesCardDid),
+                ("BceidGuid", contact.BceidGuid),
                 ("Sin", contact.Sin),
                 ("Phn", contact.Phn),
                 ("FirstName", contact.FirstName),

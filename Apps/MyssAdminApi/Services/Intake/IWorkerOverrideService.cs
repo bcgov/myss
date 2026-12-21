@@ -13,10 +13,17 @@ namespace Myss.AdminApi.Intake
     /// </summary>
     public interface IWorkerOverrideService
     {
-        /// <summary>Starts a draft on the latest published worker override form.</summary>
+        /// <summary>
+        /// Starts a draft on the latest published Application for Assistance,
+        /// with the client's details (MYSS-392) checked and kept on the draft.
+        /// </summary>
+        /// <param name="client">
+        /// The client's details; null only from a staff app older than
+        /// MYSS-392, whose draft then takes them from the answers.
+        /// </param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <returns>The draft, with the spec that renders it.</returns>
-        Task<WorkerOverrideResultModel> CreateAsync(CancellationToken cancellationToken);
+        /// <returns>The draft, with the spec that renders it, or why not.</returns>
+        Task<WorkerOverrideResultModel> CreateAsync(WorkerOverrideClientDetailsModel? client, CancellationToken cancellationToken);
 
         /// <summary>
         /// Lists the worker override applications not yet submitted (MYSS-322):
@@ -40,6 +47,19 @@ namespace Myss.AdminApi.Intake
         Task<WorkerOverrideResultModel> SaveAnswersAsync(
             Guid id,
             WorkerOverrideAnswersRequestModel request,
+            CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Replaces the client's details (MYSS-392) on a draft, or on one
+        /// returned for more information.
+        /// </summary>
+        /// <param name="id">The application identifier.</param>
+        /// <param name="request">The row version last read and the details.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The saved draft, or why not.</returns>
+        Task<WorkerOverrideResultModel> SaveClientAsync(
+            Guid id,
+            WorkerOverrideClientRequestModel request,
             CancellationToken cancellationToken);
 
         /// <summary>

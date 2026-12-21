@@ -4,7 +4,10 @@ import { render } from "vitest-browser-react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { FormSpecPayload } from "@myss/web-common/api";
 
-import type { WorkerOverrideApplicationPayload } from "@/api/workerOverride";
+import type {
+  WorkerOverrideApplicationPayload,
+  WorkerOverrideClientDetails,
+} from "@/api/workerOverride";
 import { WORKER_OVERRIDE_KEYWORDS } from "@/api/workerOverride";
 import WorkerOverrideForm from "@/widgets/workerOverride/WorkerOverrideForm";
 
@@ -15,6 +18,17 @@ import WorkerOverrideForm from "@/widgets/workerOverride/WorkerOverrideForm";
 
 const ID = "11111111-2222-3333-4444-555555555555";
 const ACCOUNT = "99999999-8888-7777-6666-555555555555";
+
+// Entered before the form (MYSS-392). Synthetic: the SIN passes Luhn and
+// belongs to no one.
+const CLIENT: WorkerOverrideClientDetails = {
+  firstName: "Ada",
+  lastName: "Lovelace",
+  email: "ada@example.com",
+  phone: "2505550199",
+  dateOfBirth: "1990-01-01",
+  sin: "050082833",
+};
 
 // Two of the seeded form's fields are enough for the widget; the API's tests
 // cover the six.
@@ -95,7 +109,14 @@ function withoutSpec(application: WorkerOverrideApplicationPayload) {
 
 /** A stateful stand-in for the worker override API. */
 function stubApi(stub: Stub) {
-  const writes: Array<{ route: string; body: { version: number; answers: Record<string, unknown> } }> = [];
+  const writes: Array<{
+    route: string;
+    body: {
+      version: number;
+      answers: Record<string, unknown>;
+      client?: WorkerOverrideClientDetails;
+    };
+  }> = [];
   vi.spyOn(window, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -104,7 +125,7 @@ function stubApi(stub: Stub) {
     if (url.endsWith(base) && method === "GET") {
       return json(200, { payload: stub.application });
     }
-    const route = /\/(answers|submit)$/.exec(url)?.[1];
+    const route = /\/(answers|submit|client)$/.exec(url)?.[1];
     if (route && url.endsWith(`${base}/${route}`)) {
       const body = JSON.parse(String(init?.body));
       writes.push({ route, body });
@@ -115,7 +136,9 @@ function stubApi(stub: Stub) {
       }
       stub.application = {
         ...stub.application,
-        answers: body.answers,
+        ...(route === "client"
+          ? { client: body.client }
+          : { answers: body.answers }),
         version: stub.application.version + 1,
         updatedAt: "2026-11-03T10:05:00Z",
         ...(route === "submit"
@@ -287,4 +310,92 @@ test("says when the application does not exist", async () => {
   await expect
     .element(screen.getByRole("alert"))
     .toHaveTextContent("This worker override application could not be found.");
+});
+
+test("shows the client's details above the form and saves a correction with the row version", async () => {
+  const writes = stubApi({ application: draft({ client: CLIENT }) });
+  const screen = await renderForm();
+  const details = screen.getByRole("form", { name: "Client details" });
+
+  await expect
+    .element(details.getByRole("textbox", { name: /Email/ }))
+    .toHaveValue("ada@example.com");
+  await details.getByRole("textbox", { name: /Last name/ }).fill("King");
+  await details.getByRole("button", { name: "Save client details" }).click();
+
+  await expect
+    .element(screen.getByText("The client's details have been saved."))
+    .toBeVisible();
+  expect(writes.map((w) => w.route)).toEqual(["client"]);
+  expect(writes[0].body.version).toBe(1);
+  expect(writes[0].body.client).toEqual({ ...CLIENT, lastName: "King" });
+
+  // The save moved the row version on; the form's next save sends the new one.
+  await screen.getByRole("button", { name: "Save draft" }).click();
+  await expect.element(screen.getByText(/Saved/).first()).toBeVisible();
+  expect(writes[1]).toMatchObject({ route: "answers", body: { version: 2 } });
+});
+
+test("puts a refused detail's message on its field", async () => {
+  stubApi({
+    application: draft({ client: CLIENT }),
+    nextWrite: {
+      status: 422,
+      body: {
+        payload: [
+          {
+            field: "phone",
+            keyword: "IDA.PHONE.INVALID_FORMAT",
+            message: "Enter a 10-digit phone number.",
+          },
+        ],
+      },
+    },
+  });
+  const screen = await renderForm();
+  const details = screen.getByRole("form", { name: "Client details" });
+
+  await details.getByRole("textbox", { name: /Phone number/ }).fill("555");
+  await details.getByRole("button", { name: "Save client details" }).click();
+
+  await expect
+    .element(details.getByText("Enter a 10-digit phone number."))
+    .toBeVisible();
+  await expect
+    .element(details.getByRole("textbox", { name: /Phone number/ }))
+    .toHaveAttribute("aria-invalid", "true");
+});
+
+test("shows the client's details read-only once submitted", async () => {
+  stubApi({
+    application: draft({
+      status: "SUBMITTED",
+      submittedAt: "2026-11-03T10:05:00Z",
+      accountId: ACCOUNT,
+      client: { ...CLIENT, sin: null },
+      answers: { firstName: "Ada", lastName: "Lovelace" },
+    }),
+  });
+  const screen = await renderForm();
+
+  await expect
+    .element(screen.getByRole("heading", { name: "Client details" }))
+    .toBeVisible();
+  await expect.element(screen.getByText("ada@example.com")).toBeVisible();
+  await expect.element(screen.getByText("Not given")).toBeVisible();
+  await expect
+    .element(screen.getByRole("form", { name: "Client details" }))
+    .not.toBeInTheDocument();
+});
+
+test("has no client details section for an application started before them", async () => {
+  stubApi({ application: draft() });
+  const screen = await renderForm();
+
+  await expect
+    .element(screen.getByRole("button", { name: "Save draft" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("form", { name: "Client details" }))
+    .not.toBeInTheDocument();
 });

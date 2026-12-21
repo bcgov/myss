@@ -25,7 +25,7 @@ namespace Icm.Api.Models
     /// </para>
     /// <para>
     /// Identifiers and phone numbers are matched exactly and case-sensitively, as ICM
-    /// stores them; names and <see cref="Email"/> ignore case.
+    /// stores them; names, <see cref="Email"/> and <see cref="BceidGuid"/> ignore case.
     /// </para>
     /// </remarks>
     public class ContactQuery
@@ -44,6 +44,12 @@ namespace Icm.Api.Models
         /// the login issued it.
         /// </summary>
         public string? BcServicesCardDid { get; set; }
+
+        /// <summary>
+        /// Gets or sets the BCeID GUID to match (<c>GUID</c>), ignoring case — ICM stores
+        /// it upper-case and <c>=</c> would miss a lower-case one (MEASURED 2026-12-02).
+        /// </summary>
+        public string? BceidGuid { get; set; }
 
         /// <summary>
         /// Gets or sets the SIN to match. ICM holds it as nine digits with no spaces or

@@ -20,6 +20,7 @@ namespace Icm.Api.Tests.Services
             ActivityQuery query = new() { ServiceRequestId = "1-53CJXO6" };
             ActivityPlanQuery planQuery = new() { TemplateId = "1-30LDVGD" };
             ActivityInput input = new() { ServiceRequestId = "1-53MU3X7", Type = "Task", ActionBy = "Staff" };
+            ActivityPlanInput planInput = new() { ServiceRequestId = "1-5BASZTX", Template = "Bus Pass - New Intake" };
             ActivityReadOptions options = new() { ViewMode = "Manager" };
             RecordingActivityRepository repository = new()
             {
@@ -29,6 +30,7 @@ namespace Icm.Api.Tests.Services
                 CreateResult = new Activity { Id = "1-NEW" },
                 PlanSearchResult = new ActivityPlanPage { Items = [new ActivityPlan { Id = "1-P" }] },
                 PlanChildResult = [new ActivityPlan { Id = "1-P" }],
+                PlanCreateResult = new ActivityPlan { Id = "1-NEWP" },
             };
             ActivityService service = new(repository, tokenService, Credentials);
 
@@ -38,13 +40,15 @@ namespace Icm.Api.Tests.Services
             Assert.Equal("1-NEW", (await service.CreateAsync(input)).Id);
             Assert.Equal("1-P", Assert.Single((await service.SearchPlansAsync(planQuery)).Items).Id);
             Assert.Equal("1-P", Assert.Single(await service.GetPlansForServiceRequestAsync("1-53CJXO6", options)).Id);
+            Assert.Equal("1-NEWP", (await service.CreatePlanAsync(planInput)).Id);
 
-            Assert.Equal(6, repository.Calls.Count);
+            Assert.Equal(7, repository.Calls.Count);
             Assert.All(repository.Calls, call => Assert.Equal("token-1", call.Token));
             Assert.Same(query, repository.Calls[0].Argument);
             Assert.Same(options, repository.Calls[1].Options);
             Assert.Same(input, repository.Calls[3].Argument);
             Assert.Same(planQuery, repository.Calls[4].Argument);
+            Assert.Same(planInput, repository.Calls[6].Argument);
             Assert.Equal(1, endpoint.CallCount);
         }
 
@@ -63,6 +67,8 @@ namespace Icm.Api.Tests.Services
             await Assert.ThrowsAsync<ArgumentException>(() => service.CreateAsync(new ActivityInput { Type = "Task", ActionBy = "Staff" }));
             await Assert.ThrowsAsync<ArgumentException>(() => service.SearchPlansAsync(new ActivityPlanQuery { Status = "x\" OR [Id] LIKE \"*" }));
             await Assert.ThrowsAsync<ArgumentException>(() => service.GetPlansForServiceRequestAsync(" "));
+            await Assert.ThrowsAsync<ArgumentNullException>(() => service.CreatePlanAsync(null!));
+            await Assert.ThrowsAsync<ArgumentException>(() => service.CreatePlanAsync(new ActivityPlanInput { ServiceRequestId = "1-5BASZTX" }));
 
             Assert.Equal(0, endpoint.CallCount);
             Assert.Empty(repository.Calls);

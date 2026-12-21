@@ -3,54 +3,136 @@ namespace Icm.Api.Tests.Contracts
     using System.Reflection;
     using System.Text.Json;
     using System.Text.Json.Serialization;
+    using Icm.Api;
     using Icm.Api.Contracts;
     using Icm.Api.Models;
 
     /// <summary>
-    /// The case mapping: the search expression the library builds and what it refuses,
-    /// the field lists it asks for, and the typing of what comes back.
+    /// The case mapping: the <c>QueryHierarchy</c> the library builds and what it refuses,
+    /// the wire names it declares, and the typing of what comes back.
     /// </summary>
     public class CaseMapperTests
     {
-        [Fact]
-        public void ToSiebel_MatchesEachCriterionExactly_AndJoinsThemWithAnd()
-        {
-            SiebelListQuery query = CaseMapper.ToSiebel(new CaseQuery
+        // A real SIT1 answer (2026-12-17, the spouse on case 1-4O88X92), uniformresponse=y,
+        // links trimmed to one per level.
+        private const string SpouseResponse = """
             {
-                Id = "1-5371KIQ",
-                CaseNumber = "1-11077140770",
-                KeyPlayerContactId = "1-532MU4J",
-                KeyPlayerPersonId = "1-11069734915",
-                KeyPlayerIntegrationId = "01232317",
-                Status = "Open",
-                Type = "Employment and Assistance",
+              "lastpage": "true",
+              "items": [
+                {
+                  "Type": "Spouse",
+                  "Case Id": "1-4O88X92",
+                  "Case Type": "Employment and Assistance",
+                  "Id": "1-4O88XAJ",
+                  "ICM EPBC Flag": "N",
+                  "ICM EA Flag": "N",
+                  "ICM Access Revoked Flag": "N",
+                  "Case Con End Dt": "02/17/2023 04:32:17",
+                  "Status": "Open",
+                  "Contact Id": "1-4O7WG8K",
+                  "Birth Date": "11/01/1988",
+                  "Case Con Start Dt": "02/17/2023 04:31:12",
+                  "HLS Case": [
+                    {
+                      "Case Num": "1-10172170838",
+                      "Sales Rep Last Name": "HGWRK06",
+                      "Region Name": "MHSD - Vancouver Island",
+                      "Office Name": "105",
+                      "Office Code": "105",
+                      "Name": "CASEONE, FTTKP",
+                      "IA SD81 Received": "",
+                      "Sales Rep": "HGWRK06",
+                      "Office Fax": "2500009999",
+                      "Type": "Employment and Assistance",
+                      "Legacy File Number": "GA04011075",
+                      "Classification": "Unclassified",
+                      "Streamline Appn Flag": "N",
+                      "Office Phone": "2500006666",
+                      "Status": "Open",
+                      "Sales Rep First Name": "EAW + Batch Print & Publish",
+                      "Primary Organization Name": "MHSD",
+                      "Id": "1-4O88X92",
+                      "Local Counter": "1",
+                      "Primary Organization Id": "1-5ZF8",
+                      "Suspect Rel Type": "",
+                      " Last Name": "CaseOne",
+                      "ICM Case Address": [
+                        {
+                          "Case Id": "1-4O88X92",
+                          "Street Address": "231 Abinger Pl",
+                          "SSA Primary Field": "Y",
+                          "Id": "1-4O88XA4",
+                          "Street Address 2": "",
+                          "City": "Victoria",
+                          "Unit #": "",
+                          "Country": "Canada",
+                          "Postal Code": "V9B 1K2",
+                          "Province": "BC",
+                          "Link": [ { "rel": "self", "href": "https://icm/a", "name": "ICM Case Address" } ]
+                        }
+                      ],
+                      "Link": [ { "rel": "self", "href": "https://icm/c", "name": "HLS Case" } ]
+                    }
+                  ],
+                  "Link": [ { "rel": "self", "href": "https://icm/cc", "name": "HLS Case Contact" } ]
+                }
+              ],
+              "Link": [ { "rel": "self", "href": "https://icm/list", "name": "HLS Case Contact" } ]
+            }
+            """;
+
+        [Fact]
+        public void ToSiebel_NestsTheCaseAndAddress_UnderAnExactAndedSearch()
+        {
+            SiebelHierarchyQuery query = CaseMapper.ToSiebel(new CaseContactQuery
+            {
+                ContactId = "1-5B9Z78Y",
+                Relationship = "Key player",
             });
 
+            // The shape of ICM's own example, with the quotes escaped as \" rather than ".
             Assert.Equal(
-                "[Id] = \"1-5371KIQ\""
-                + " AND [Case Num] = \"1-11077140770\""
-                + " AND [Key Player Id] = \"1-532MU4J\""
-                + " AND [Key Player Contact Row Num] = \"1-11069734915\""
-                + " AND [Key Player Integration Id] = \"01232317\""
-                + " AND [Status] = \"Open\""
-                + " AND [Type] = \"Employment and Assistance\"",
-                query.SearchSpec);
+                """{"HLS Case Contact":{"searchspec":"[Contact Id] = \"1-5B9Z78Y\" AND [Type] = \"Key player\"","HLS Case":{"ICM Case Address":{}}}}""",
+                query.QueryHierarchy);
             Assert.Equal(SiebelFlag.Yes, query.UniformResponse);
-            Assert.Equal("None", query.ChildLinks);
+            Assert.Equal(CaseMapper.PageSize, query.PageSize);
+            Assert.Equal(100, query.PageSize);
         }
 
         [Fact]
-        public void ASearchWithNoCriterionIsRefused()
+        public void ToSiebel_SearchesAHouseholdByCaseId()
         {
-            Assert.Throws<ArgumentException>(() => CaseMapper.ToSiebel(
-                new CaseQuery { PageSize = 100, ViewMode = "Group", IncludeTotalCount = true }));
+            SiebelHierarchyQuery query = CaseMapper.ToSiebel(new CaseContactQuery { CaseId = "1-4O88X92" });
+
+            using JsonDocument hierarchy = JsonDocument.Parse(query.QueryHierarchy!);
+            Assert.Equal(
+                "[Case Id] = \"1-4O88X92\"",
+                hierarchy.RootElement.GetProperty("HLS Case Contact").GetProperty("searchspec").GetString());
+        }
+
+        [Theory]
+        [InlineData(null, "Catalog")]
+        [InlineData("", "Catalog")]
+        [InlineData("  ", "Catalog")]
+        [InlineData("Manager", "Manager")]
+        public void TheVisibilityModeDefaultsToCatalog(string? asked, string sent)
+        {
+            Assert.Equal(sent, CaseMapper.ToSiebel(new CaseContactQuery { CaseId = "1-X", ViewMode = asked }).ViewMode);
+        }
+
+        [Fact]
+        public void ASearchWithoutAContactOrCaseIsRefused()
+        {
+            Assert.Throws<ArgumentException>(() => CaseMapper.ToSiebel(new CaseContactQuery()));
+            Assert.Throws<ArgumentException>(
+                () => CaseMapper.ToSiebel(new CaseContactQuery { Relationship = "Key player", ViewMode = "Catalog" }));
             Assert.Throws<ArgumentNullException>(() => CaseMapper.ToSiebel(null!));
         }
 
         [Theory]
         [InlineData("")]
         [InlineData("   ")]
-        [InlineData("x\" OR [Status] LIKE \"*")]
+        [InlineData("x\" OR [Type] LIKE \"*")]
         [InlineData("abc*")]
         [InlineData("a?c")]
         [InlineData("abc\ndef")]
@@ -58,14 +140,15 @@ namespace Icm.Api.Tests.Contracts
         {
             // Every string property, found by reflection, so a criterion added later
             // cannot skip the check by not being listed here.
-            PropertyInfo[] criteria = [.. typeof(CaseQuery).GetProperties()
+            PropertyInfo[] criteria = [.. typeof(CaseContactQuery).GetProperties()
                 .Where(property => property.PropertyType == typeof(string)
-                    && property.Name != nameof(CaseQuery.ViewMode))];
-            Assert.Equal(7, criteria.Length);
+                    && property.Name != nameof(CaseContactQuery.ViewMode))];
+            Assert.Equal(3, criteria.Length);
 
             foreach (PropertyInfo criterion in criteria)
             {
-                CaseQuery query = new();
+                // A valid anchor, so the only thing wrong is the hostile value.
+                CaseContactQuery query = new() { CaseId = "1-X" };
                 criterion.SetValue(query, hostile);
 
                 ArgumentException exception = Assert.Throws<ArgumentException>(() => CaseMapper.ToSiebel(query));
@@ -74,223 +157,129 @@ namespace Icm.Api.Tests.Contracts
             }
         }
 
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
-        public void TheVisibilityModeDefaultsToManager_NotToIcms(string? viewMode)
-        {
-            // MEASURED on SIT2 2026-09-24: the reference case is a 404 under Sales Rep,
-            // Organization and Personal; Manager sees it.
-            Assert.Equal("Manager", CaseMapper.ToSiebel(new CaseQuery { Id = "1-5371KIQ", ViewMode = viewMode }).ViewMode);
-            Assert.Equal("Manager", CaseMapper.ToReadSiebel(new CaseReadOptions { ViewMode = viewMode }).ViewMode);
-            Assert.Equal("Manager", CaseMapper.ToContactsSiebel(new CaseReadOptions { ViewMode = viewMode }).ViewMode);
-            Assert.Equal("Manager", CaseMapper.ToReadSiebel(null).ViewMode);
-            Assert.Equal("Manager", CaseMapper.ToContactsSiebel(null).ViewMode);
-        }
-
-        [Fact]
-        public void AnExplicitVisibilityModeAndPagingPassThrough()
-        {
-            SiebelListQuery paged = CaseMapper.ToSiebel(new CaseQuery
-            {
-                Id = "1-5371KIQ", PageSize = 25, StartRowNum = 50, ViewMode = "Catalog", IncludeTotalCount = true,
-            });
-
-            Assert.Equal(25, paged.PageSize);
-            Assert.Equal(50, paged.StartRowNum);
-            Assert.Equal("Catalog", paged.ViewMode);
-            Assert.True(paged.RecordCountNeeded);
-            Assert.Null(paged.SortSpec);
-        }
-
-        [Fact]
-        public void ToContactsSiebel_AsksForAFullPageFromTheRowItIsGiven()
-        {
-            // The child read wants everyone on the case, so it pages by the document's
-            // maximum and the repository carries the row count from page to page.
-            SiebelListQuery first = CaseMapper.ToContactsSiebel(null);
-            SiebelListQuery next = CaseMapper.ToContactsSiebel(null, startRowNum: 200);
-
-            Assert.Equal(100, first.PageSize);
-            Assert.Equal(0, first.StartRowNum);
-            Assert.Equal(200, next.StartRowNum);
-            Assert.Null(first.SearchSpec);
-            Assert.Throws<ArgumentOutOfRangeException>(() => CaseMapper.ToContactsSiebel(null, startRowNum: -1));
-        }
-
         [Fact]
         public void Validate_RefusesExactlyWhatToSiebelRefuses()
         {
-            // The service's preflight, so it must be the same judgement: null, no
-            // criterion, blank, unsafe — and a sound query passes without a murmur.
-            Assert.Throws<ArgumentNullException>(() => CaseMapper.Validate(null!));
-            Assert.Throws<ArgumentException>(() => CaseMapper.Validate(new CaseQuery()));
-            Assert.Throws<ArgumentException>(() => CaseMapper.Validate(new CaseQuery { CaseNumber = " " }));
-            Assert.Throws<ArgumentException>(() => CaseMapper.Validate(new CaseQuery { Status = "Open\" OR [Type] LIKE \"*" }));
-            CaseMapper.Validate(new CaseQuery { CaseNumber = "1-11077140770" });
+            Assert.Throws<ArgumentException>(() => CaseMapper.Validate(new CaseContactQuery()));
+            Assert.Throws<ArgumentException>(() => CaseMapper.Validate(new CaseContactQuery { ContactId = "\"" }));
+            CaseMapper.Validate(new CaseContactQuery { ContactId = "1-5B9Z78Y" });
         }
 
         [Fact]
-        public void TheRequestedFieldsAreExactlyTheOnesTheWireContractsDeclare()
+        public void TheWireContractsDeclareTheDescribedNames_PlusWhatTheWireAdds()
         {
-            // A property without its name in the list is null for ever; a name without a
-            // property is fetched and then shows up as an "unexpected" additional field.
-            Assert.Equal(Declared<SiebelCase>(), CaseMapper.RequestedFields.Order(StringComparer.Ordinal));
-            Assert.Equal(Declared<SiebelCaseContact>(), CaseMapper.RequestedContactFields.Order(StringComparer.Ordinal));
+            // docs/integration/sit1/CaseContact_OpenApi.json, CaseContactCase_OpenApi.json and
+            // CaseContactCaseAddress_OpenApi.json (SIT1, 2026-12-17), plus what a real
+            // response showed them to leave out: Id on the first two, and the case's
+            // " Last Name", which the document calls "Last Name".
+            Assert.Equal(
+                Sorted("Id", "Case Con End Dt", "Case Id", "Case Type", "Contact Id", "Status", "Type",
+                    "ICM Access Revoked Flag", "ICM EA Flag", "ICM EPBC Flag", "Birth Date", "Case Con Start Dt"),
+                Declared<SiebelCaseContact>("HLS Case"));
+            Assert.Equal(
+                Sorted("Id", "Sales Rep", "Sales Rep First Name", "Sales Rep Last Name", " Last Name", "Case Num",
+                    "Classification", "IA SD81 Received", "Streamline Appn Flag", "Legacy File Number", "Local Counter",
+                    "Name", "Office Code", "Office Fax", "Office Name", "Office Phone", "Primary Organization Id",
+                    "Primary Organization Name", "Region Name", "Status", "Suspect Rel Type", "Type"),
+                Declared<SiebelCase>("ICM Case Address"));
+            Assert.Equal(
+                Sorted("Case Id", "City", "Country", "Postal Code", "Province", "Street Address", "SSA Primary Field",
+                    "Street Address 2", "Unit #", "Id"),
+                Declared<SiebelCaseAddress>());
         }
 
         [Fact]
-        public void TheRequestedFieldsAvoidWhatIcmRejectsAndWhatMyssShouldNotRead()
+        public void ToModel_ReadsARealResponse_AllTheWayDown()
         {
-            // MEASURED 2026-09-24: these four document names are SBL-EAI-50258 in a field
-            // list; the live names are Created Date / Updated Date and there is no Sales Rep.
-            Assert.DoesNotContain("Created", CaseMapper.RequestedFields);
-            Assert.DoesNotContain("Sales Rep", CaseMapper.RequestedFields);
-            Assert.DoesNotContain("ICM Created By", CaseMapper.RequestedFields);
-            Assert.DoesNotContain("ICM Updated By", CaseMapper.RequestedFields);
-            Assert.Contains("Created Date", CaseMapper.RequestedFields);
+            SiebelCaseContactListResponse body = JsonSerializer.Deserialize<SiebelCaseContactListResponse>(
+                SpouseResponse, IcmRefitSettings.JsonOptions)!;
 
-            // The child-welfare fields on both components are not asked for.
-            Assert.DoesNotContain("Key Player DIN", CaseMapper.RequestedFields);
-            Assert.DoesNotContain("Key Player CSA Status", CaseMapper.RequestedFields);
-            Assert.DoesNotContain("Person Responsible for Alleged Maltreatment", CaseMapper.RequestedContactFields);
-            Assert.DoesNotContain("92_1 AGT", CaseMapper.RequestedContactFields);
+            Assert.True(body.IsLastPage);
+            CaseContact spouse = Assert.Single(CaseMapper.ToModel(body));
+            Assert.Equal("1-4O88XAJ", spouse.Id);
+            Assert.Equal("1-4O88X92", spouse.CaseId);
+            Assert.Equal("1-4O7WG8K", spouse.ContactId);
+            Assert.Equal("Spouse", spouse.Relationship);
+            Assert.Equal("Employment and Assistance", spouse.CaseType);
+            Assert.Equal(new DateTime(2023, 2, 17, 4, 31, 12, DateTimeKind.Unspecified), spouse.StartDate);
+            Assert.Equal(new DateTime(2023, 2, 17, 4, 32, 17, DateTimeKind.Unspecified), spouse.EndDate);
+            Assert.Equal(new DateOnly(1988, 11, 1), spouse.BirthDate);
+            Assert.False(spouse.IsAccessRevoked);
+            Assert.False(spouse.EaFlag);
+            Assert.False(spouse.EpbcFlag);
 
-            // Never null: a null field list means every field of the component.
-            Assert.False(string.IsNullOrEmpty(CaseMapper.ToSiebel(new CaseQuery { Id = "1-X" }).Fields));
-            Assert.False(string.IsNullOrEmpty(CaseMapper.ToReadSiebel(null).Fields));
-            Assert.False(string.IsNullOrEmpty(CaseMapper.ToContactsSiebel(null).Fields));
+            Case record = spouse.Case!;
+            Assert.Equal("1-4O88X92", record.Id);
+            Assert.Equal("1-10172170838", record.CaseNumber);
+            Assert.Equal("CaseOne", record.LastName);
+            Assert.False(record.IsStreamlinedApplication);
+            Assert.Null(record.Sd81Received);
+            Assert.Null(record.SuspectRelationshipType);
+            Assert.Equal("HGWRK06", record.WorkerLogin);
+            Assert.Equal("EAW + Batch Print & Publish", record.WorkerFirstName);
+            Assert.Equal("2500006666", record.OfficePhone);
+            Assert.Equal(1, record.LocalCounter);
+
+            CaseAddress address = Assert.Single(record.Addresses);
+            Assert.True(address.IsPrimary);
+            Assert.Equal("231 Abinger Pl", address.StreetAddress);
+            Assert.Null(address.StreetAddress2);
+            Assert.Null(address.Unit);
+            Assert.Equal("V9B 1K2", address.PostalCode);
+
+            // Every name in the real response is declared, and links stay out.
+            Assert.Empty(spouse.AdditionalFields);
+            Assert.Empty(record.AdditionalFields);
+            Assert.Empty(address.AdditionalFields);
+            Assert.Empty(spouse.UnparsedValues);
+            Assert.Empty(record.UnparsedValues);
         }
 
         [Fact]
-        public void ToModel_TypesWhatSiebelSendsAsText()
+        public void ANewFieldSurfacesInAdditionalFields()
         {
-            // The live shape of the SIT2 reference case, 2026-09-24.
-            SiebelCase siebel = new()
-            {
-                Id = "1-5371KIQ",
-                CaseNum = "1-11077140770",
-                Name = "PEIRCEE, WINNONA",
-                Type = "Employment and Assistance",
-                Status = "Open",
-                ReopenedDate = "07/02/2026",
-                RenewReviewDate = "07/02/2027",
-                RestrictedFlag = "N",
-                CreatedDate = "06/29/2026 13:48:10",
-                LastUpdatedDate = "07/07/2026 10:37:05",
-                KeyPlayerId = "1-532MU4J",
-                KeyPlayerContactRowNum = "1-11069734915",
-                KeyPlayerBirthDate = "01/01/1950",
-                KeyPlayerDeceasedFlag = "N",
-                KeyPlayerCreatedDate = "05/08/2026 14:32:51",
-            };
+            // How the EA access flag will show up if ICM gives it a new name.
+            CaseContact row = CaseMapper.ToModel(JsonSerializer.Deserialize<SiebelCaseContact>(
+                """{ "Id": "1-A", "ICM EA Portal Access Flag": "Y" }""", IcmRefitSettings.JsonOptions)!);
 
-            Case model = CaseMapper.ToModel(siebel);
-
-            Assert.Equal("1-5371KIQ", model.Id);
-            Assert.Equal("1-11077140770", model.CaseNumber);
-            Assert.Equal("Employment and Assistance", model.Type);
-            Assert.Equal(new DateOnly(2026, 7, 2), model.ReopenedDate);
-            Assert.Equal(new DateOnly(2027, 7, 2), model.RenewReviewDate);
-            Assert.False(model.IsRestricted);
-            Assert.Equal(new DateTime(2026, 6, 29, 13, 48, 10, DateTimeKind.Unspecified), model.CreatedDate);
-            Assert.Equal(DateTimeKind.Unspecified, model.CreatedDate!.Value.Kind);
-            Assert.Equal(new DateTime(2026, 7, 7, 10, 37, 5, DateTimeKind.Unspecified), model.LastUpdatedDate);
-            Assert.Equal("1-532MU4J", model.KeyPlayerId);
-            Assert.Equal("1-11069734915", model.KeyPlayerPersonId);
-            Assert.Equal(new DateOnly(1950, 1, 1), model.KeyPlayerBirthDate);
-            Assert.False(model.IsKeyPlayerDeceased);
-            Assert.Equal(new DateTimeOffset(2026, 5, 8, 14, 32, 51, TimeSpan.Zero), model.KeyPlayerCreated);
-            Assert.Null(model.ClosedDate);
-            Assert.Empty(model.UnparsedValues);
-            Assert.Empty(model.AdditionalFields);
-        }
-
-        [Fact]
-        public void ToModel_TypesAContactRow()
-        {
-            SiebelCaseContact siebel = new()
-            {
-                Id = "1-532MU4J",
-                Relationship = "Key player",
-                Primary = "Y",
-                StartDate = "07/02/2026 16:47:10",
-                FirstName = "Winnona",
-                LastName = "Peircee",
-                DateofBirth = "01/01/1950",
-                SIN = "771445889",
-                PersonIDICM = "1-11069734915",
-                PersonIDMIS = "01232317",
-                BCeIDUserName = "winnona-afa-test",
-                Subject = "Y",
-                SubjectChild = "N",
-                ParentCaregiver = "N",
-                Deceased = "N",
-                PotentialDuplicate = "N",
-            };
-
-            CaseContact model = CaseMapper.ToModel(siebel);
-
-            Assert.Equal("1-532MU4J", model.Id);
-            Assert.Equal("Key player", model.Relationship);
-            Assert.True(model.IsPrimary);
-            Assert.Equal(new DateTime(2026, 7, 2, 16, 47, 10, DateTimeKind.Unspecified), model.StartDate);
-            Assert.Equal(new DateOnly(1950, 1, 1), model.BirthDate);
-            Assert.Equal("771445889", model.Sin);
-            Assert.Equal("1-11069734915", model.PersonId);
-            Assert.Equal("01232317", model.MisPersonId);
-            Assert.Equal("winnona-afa-test", model.BceidUserName);
-            Assert.True(model.IsSubject);
-            Assert.False(model.IsSubjectChild);
-            Assert.False(model.IsParentOrCaregiver);
-            Assert.False(model.IsDeceased);
-            Assert.False(model.IsPotentialDuplicate);
-            Assert.Empty(model.UnparsedValues);
+            Assert.Equal("Y", row.AdditionalFields["ICM EA Portal Access Flag"].GetString());
         }
 
         [Fact]
         public void ToModel_KeepsWhatItCannotReadRatherThanGuessing()
         {
-            Case model = CaseMapper.ToModel(new SiebelCase { ClosedDate = "sometime", RestrictedFlag = "Maybe" });
+            CaseContact row = CaseMapper.ToModel(new SiebelCaseContact
+            {
+                EaFlag = "maybe",
+                StartDate = "not a date",
+                Case = [new SiebelCase { StreamlineAppnFlag = "?", LocalCounter = "one" }],
+            });
 
-            // Null, not false: "unrestricted" is a claim, and "Maybe" does not support it.
-            Assert.Null(model.ClosedDate);
-            Assert.Null(model.IsRestricted);
-            Assert.Equal("sometime", model.UnparsedValues["Closed Date"]);
-            Assert.Equal("Maybe", model.UnparsedValues["Restricted Flag"]);
+            Assert.Null(row.EaFlag);
+            Assert.Null(row.StartDate);
+            Assert.Equal("maybe", row.UnparsedValues["ICM EA Flag"]);
+            Assert.Equal("not a date", row.UnparsedValues["Case Con Start Dt"]);
+            Assert.Null(row.Case!.IsStreamlinedApplication);
+            Assert.Null(row.Case.LocalCounter);
+            Assert.Equal("?", row.Case.UnparsedValues["Streamline Appn Flag"]);
+            Assert.Equal("one", row.Case.UnparsedValues["Local Counter"]);
         }
 
         [Fact]
-        public void AnUndeclaredFieldSurfacesInAdditionalFields_AndLinksDoNot()
+        public void ToModel_ToleratesAMissingCaseAndANullBody()
         {
-            SiebelCase siebel = JsonSerializer.Deserialize<SiebelCase>(
-                """
-                {
-                  "Id": "1-5371KIQ",
-                  "Some New Field": "value",
-                  "Link": [ { "rel": "self", "href": "https://icm/x", "name": "Case" } ]
-                }
-                """,
-                IcmRefitSettings.JsonOptions)!;
-
-            Case model = CaseMapper.ToModel(siebel);
-
-            Assert.Equal("value", Assert.Single(model.AdditionalFields).Value.GetString());
-        }
-
-        [Fact]
-        public void ToModel_TurnsANullBodyIntoAnEmptyResult()
-        {
-            Assert.Empty(CaseMapper.ToModel((SiebelCaseListResponse?)null).Items);
+            Assert.Null(CaseMapper.ToModel(new SiebelCaseContact { Id = "1-A" }).Case);
+            Assert.Empty(CaseMapper.ToModel(new SiebelCaseContact { Id = "1-A", Case = [new SiebelCase()] }).Case!.Addresses);
             Assert.Empty(CaseMapper.ToModel((SiebelCaseContactListResponse?)null));
         }
 
-        private static IEnumerable<string> Declared<T>() => typeof(T)
+        private static string[] Sorted(params string[] names) => [.. names.Order(StringComparer.Ordinal)];
+
+        private static string[] Declared<T>(params string[] children) => [.. typeof(T)
             .GetProperties()
             .Select(property => property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name)
-            .Where(name => name is not null and not "Link")
-            .Select(name => name!)
-            .Order(StringComparer.Ordinal);
+            .OfType<string>()
+            .Where(name => name != "Link" && !children.Contains(name))
+            .Order(StringComparer.Ordinal)];
     }
 }

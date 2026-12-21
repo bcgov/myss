@@ -78,6 +78,14 @@ namespace Icm.Api.Contracts
         [JsonPropertyName("Case Local Office")]
         public string? CaseLocalOffice { get; set; }
 
+        /// <summary>Gets or sets <c>Case Id</c> (<c>DTYPE_ID</c>, max 15; read-only). The row id of the case the SR is filed on; searchable (MEASURED on SIT1 2026-12-17). SIT1 only so far.</summary>
+        [JsonPropertyName("Case Id")]
+        public string? CaseId { get; set; }
+
+        /// <summary>Gets or sets <c>CP Outcome</c> (max 3500).</summary>
+        [JsonPropertyName("CP Outcome")]
+        public string? CpOutcome { get; set; }
+
         /// <summary>Gets or sets <c>Cell Phone</c> (max 40).</summary>
         [JsonPropertyName("Cell Phone")]
         public string? CellPhone { get; set; }

@@ -14,15 +14,22 @@ import styles from "@myss/web-common/components/ApplicationForm.module.css";
 import {
   isEditableStatus,
   useSaveWorkerOverride,
+  useSaveWorkerOverrideClient,
   useSubmitWorkerOverride,
   useWorkerOverride,
   WORKER_OVERRIDE_KEYWORDS,
   type WorkerOverrideApplicationPayload,
+  type WorkerOverrideClientDetails,
 } from "@/hooks/useWorkerOverride";
+import ClientDetailsForm from "./ClientDetailsForm";
+import clientStyles from "./ClientDetailsForm.module.css";
 
 // One worker override Application for Assistance (MYSS-321): the citizen's
 // form as the worker override channel gets it (MYSS-345), filled in by a
-// worker for a client who cannot submit their own.
+// worker for a client who cannot submit their own. Above it, the client's
+// details the worker entered before the form (MYSS-392), which make the
+// client's account on submit; an application started before MYSS-392 has
+// none here, its answers carry them.
 // While it is a draft, or once returned for more information, it renders in
 // the shared DraftApplicationForm (as the citizen's ApplicationForm does).
 // Once submitted it renders read-only, with the request number and status.
@@ -41,6 +48,69 @@ const DRAFT_MESSAGES: DraftFormMessages = {
   savedHint: "Any worker can open this draft from its link and finish it later.",
   saveLabel: "Save draft",
 };
+
+/** The client's details, read-only, once submitted. */
+function ClientDetailsView({
+  client,
+}: Readonly<{ client: WorkerOverrideClientDetails }>) {
+  return (
+    <section aria-labelledby="client-details-heading">
+      <h2 id="client-details-heading">Client details</h2>
+      <dl className={clientStyles.details}>
+        <dt>Name</dt>
+        <dd>
+          {client.firstName} {client.lastName}
+        </dd>
+        <dt>Email</dt>
+        <dd>{client.email}</dd>
+        <dt>Phone number</dt>
+        <dd>{client.phone}</dd>
+        <dt>Date of birth</dt>
+        <dd>{client.dateOfBirth}</dd>
+        <dt>SIN</dt>
+        <dd>{client.sin ?? "Not given"}</dd>
+      </dl>
+    </section>
+  );
+}
+
+/**
+ * The client's details on a draft or a returned application: a worker may
+ * correct them until it is submitted. The save moves the row version on, and
+ * the cached application with it, so the form's next save is not refused.
+ */
+function ClientDetailsEditor({
+  application,
+  client,
+}: Readonly<{
+  application: WorkerOverrideApplicationPayload;
+  client: WorkerOverrideClientDetails;
+}>) {
+  const save = useSaveWorkerOverrideClient(application.id);
+  const { mutate } = save;
+  const handleSave = useCallback(
+    (details: WorkerOverrideClientDetails) =>
+      mutate({ version: application.version, client: details }),
+    [mutate, application.version],
+  );
+
+  return (
+    <section aria-labelledby="client-details-heading">
+      <h2 id="client-details-heading">Client details</h2>
+      <ClientDetailsForm
+        initial={client}
+        label="Client details"
+        submitLabel="Save client details"
+        isPending={save.isPending}
+        error={save.error}
+        onSubmit={handleSave}
+      />
+      <p role="status">
+        {save.isSuccess ? "The client's details have been saved." : ""}
+      </p>
+    </section>
+  );
+}
 
 /**
  * A submitted application: just after the submit, the acknowledgement takes
@@ -88,6 +158,7 @@ function SubmittedView({
           </dd>
         </dl>
       </section>
+      {application.client && <ClientDetailsView client={application.client} />}
       <ReadOnlySpecForm spec={spec} answers={application.answers} />
     </>
   );
@@ -169,13 +240,23 @@ export default function WorkerOverrideForm({
     );
   }
 
+  // A return remounts both, so they start from what was loaded.
+  const key = `${application.id}:${application.status}`;
   return (
-    <DraftForm
-      // A return remounts the form, so it starts from the answers as loaded.
-      key={`${application.id}:${application.status}`}
-      application={application}
-      spec={application.spec.spec}
-      onSubmitted={handleSubmitted}
-    />
+    <>
+      {application.client && (
+        <ClientDetailsEditor
+          key={key}
+          application={application}
+          client={application.client}
+        />
+      )}
+      <DraftForm
+        key={key}
+        application={application}
+        spec={application.spec.spec}
+        onSubmitted={handleSubmitted}
+      />
+    </>
   );
 }

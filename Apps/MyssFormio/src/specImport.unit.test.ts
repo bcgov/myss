@@ -191,17 +191,20 @@ describe("checkSpec: component types", () => {
     ]);
   });
 
-  it("refuses phoneNumber and bcgovAddressAutocomplete in a new form", () => {
+  it("refuses phoneNumber in a new form", () => {
     expect(
       problemsFor({ type: "phoneNumber", key: "phone", input: true }),
     ).toHaveLength(1);
+  });
+
+  it("allows bcgovAddressAutocomplete in a new form", () => {
     expect(
       problemsFor({
         type: "bcgovAddressAutocomplete",
         key: "address",
         input: true,
       }),
-    ).toHaveLength(1);
+    ).toEqual([]);
   });
 
   it("allows the types the current version already uses, and no others", () => {

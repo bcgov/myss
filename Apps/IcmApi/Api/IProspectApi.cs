@@ -7,7 +7,7 @@ namespace Icm.Api
 
     /// <summary>
     /// The ICM (Siebel) prospect API: <c>data/Prospects/SRProspects</c>, as described by
-    /// <c>docs/integration/SRProspects_OpenApi.json</c>, plus the same business component
+    /// <c>docs/integration/sit2/SRProspects_OpenApi.json</c>, plus the same business component
     /// reached as a service request's <c>SRProspects</c> child collection.
     /// </summary>
     /// <remarks>
