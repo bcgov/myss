@@ -183,116 +183,72 @@ namespace Myss.AdminApi.Intake
         }
 
         /// <inheritdoc/>
-        public async Task<WorkerOverrideResultModel> SaveAnswersAsync(
+        public Task<WorkerOverrideResultModel> SaveAnswersAsync(
             Guid id,
             WorkerOverrideAnswersRequestModel request,
             CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
-            RequireIdir();
-            ApplicationAnswers? row = await FindAsync(id, track: true, cancellationToken);
-            if (row is null)
-            {
-                return WorkerOverrideResultModel.NotFound();
-            }
+            return SaveDraftAsync(
+                id,
+                request.Version,
+                async row =>
+                {
+                    FormSpecModel? spec = await PinnedSpecAsync(row, cancellationToken);
+                    if (spec is null)
+                    {
+                        return WorkerOverrideResultModel.SpecUnavailable();
+                    }
 
-            ApplicationState state = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
-            if (!ApplicationProjection.CanSave(state))
-            {
-                return WorkerOverrideResultModel.NotEditable(row.Version);
-            }
+                    // A draft may be incomplete and half-typed, as the citizen's may:
+                    // the required and format checks are submit's. Unknown keys and
+                    // wrong types are still refused.
+                    JsonElement answers = WithoutFiles(spec, request.Answers, out _);
+                    IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator
+                        .Validate(spec.Spec, answers)
+                        .Where(e => string.Equals(e.Keyword, ValidationKeywords.FieldUnknown, StringComparison.Ordinal)
+                            || string.Equals(e.Keyword, ValidationKeywords.FieldWrongType, StringComparison.Ordinal))
+                        .ToList();
+                    if (errors.Count > 0)
+                    {
+                        return WorkerOverrideResultModel.Invalid(errors);
+                    }
 
-            if (row.Version != request.Version)
-            {
-                return WorkerOverrideResultModel.StaleVersion(row.Version);
-            }
-
-            FormSpecModel? spec = await PinnedSpecAsync(row, cancellationToken);
-            if (spec is null)
-            {
-                return WorkerOverrideResultModel.SpecUnavailable();
-            }
-
-            // A draft may be incomplete and half-typed, as the citizen's may:
-            // the required and format checks are submit's. Unknown keys and
-            // wrong types are still refused.
-            JsonElement answers = WithoutFiles(spec, request.Answers, out _);
-            IReadOnlyList<ValidationErrorModel> errors = FormSpecValidator
-                .Validate(spec.Spec, answers)
-                .Where(e => string.Equals(e.Keyword, ValidationKeywords.FieldUnknown, StringComparison.Ordinal)
-                    || string.Equals(e.Keyword, ValidationKeywords.FieldWrongType, StringComparison.Ordinal))
-                .ToList();
-            if (errors.Count > 0)
-            {
-                return WorkerOverrideResultModel.Invalid(errors);
-            }
-
-            row.Answers = JsonDocument.Parse(answers.GetRawText());
-            row.Version = request.Version + 1;
-            row.UpdatedAt = _timeProvider.GetUtcNow();
-            try
-            {
-                await _dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return WorkerOverrideResultModel.StaleVersion(currentVersion: null);
-            }
-
-            return WorkerOverrideResultModel.Ok(ToModel(row, state, spec: null, accountId: null));
+                    row.Answers = JsonDocument.Parse(answers.GetRawText());
+                    return null;
+                },
+                cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task<WorkerOverrideResultModel> SaveClientAsync(
+        public Task<WorkerOverrideResultModel> SaveClientAsync(
             Guid id,
             WorkerOverrideClientRequestModel request,
             CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
-            RequireIdir();
-            ApplicationAnswers? row = await FindAsync(id, track: true, cancellationToken);
-            if (row is null)
-            {
-                return WorkerOverrideResultModel.NotFound();
-            }
+            return SaveDraftAsync(
+                id,
+                request.Version,
+                row =>
+                {
+                    // Unlike answers, the details are checked in full on every save:
+                    // only a complete, valid set is kept, so the submit can rely on it.
+                    List<ValidationErrorModel> errors = [];
+                    WorkerOverrideClient? client = ReadClient(request.Client ?? new WorkerOverrideClientDetailsModel(), errors);
+                    if (client is null)
+                    {
+                        _logger.LogInformation(
+                            "Refused client details of worker override application {ApplicationId}: {ErrorCount} error(s)",
+                            id,
+                            errors.Count);
+                        return Task.FromResult<WorkerOverrideResultModel?>(WorkerOverrideResultModel.Invalid(errors));
+                    }
 
-            ApplicationState state = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
-            if (!ApplicationProjection.CanSave(state))
-            {
-                return WorkerOverrideResultModel.NotEditable(row.Version);
-            }
-
-            if (row.Version != request.Version)
-            {
-                return WorkerOverrideResultModel.StaleVersion(row.Version);
-            }
-
-            // Unlike answers, the details are checked in full on every save:
-            // only a complete, valid set is kept, so the submit can rely on it.
-            List<ValidationErrorModel> errors = [];
-            WorkerOverrideClient? client = ReadClient(request.Client ?? new WorkerOverrideClientDetailsModel(), errors);
-            if (client is null)
-            {
-                _logger.LogInformation(
-                    "Refused client details of worker override application {ApplicationId}: {ErrorCount} error(s)",
-                    id,
-                    errors.Count);
-                return WorkerOverrideResultModel.Invalid(errors);
-            }
-
-            row.ClientDetails = ToDocument(client);
-            row.Version = request.Version + 1;
-            row.UpdatedAt = _timeProvider.GetUtcNow();
-            try
-            {
-                await _dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return WorkerOverrideResultModel.StaleVersion(currentVersion: null);
-            }
-
-            return WorkerOverrideResultModel.Ok(ToModel(row, state, spec: null, accountId: null));
+                    row.ClientDetails = ToDocument(client);
+                    return Task.FromResult<WorkerOverrideResultModel?>(null);
+                },
+                cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -588,6 +544,57 @@ namespace Myss.AdminApi.Intake
             }
 
             return user.IdirUsername;
+        }
+
+        /// <summary>
+        /// A save to a draft, or to one returned for more information: the row
+        /// must still be one a worker may change, at the version the caller
+        /// read. <paramref name="change"/> then changes the row, or refuses
+        /// with the result to return, and the save takes the next version, so
+        /// of two workers saving one draft only one lands.
+        /// </summary>
+        private async Task<WorkerOverrideResultModel> SaveDraftAsync(
+            Guid id,
+            int version,
+            Func<ApplicationAnswers, Task<WorkerOverrideResultModel?>> change,
+            CancellationToken cancellationToken)
+        {
+            RequireIdir();
+            ApplicationAnswers? row = await FindAsync(id, track: true, cancellationToken);
+            if (row is null)
+            {
+                return WorkerOverrideResultModel.NotFound();
+            }
+
+            ApplicationState state = ApplicationProjection.Fold(await _eventStore.LoadAsync(id, cancellationToken));
+            if (!ApplicationProjection.CanSave(state))
+            {
+                return WorkerOverrideResultModel.NotEditable(row.Version);
+            }
+
+            if (row.Version != version)
+            {
+                return WorkerOverrideResultModel.StaleVersion(row.Version);
+            }
+
+            WorkerOverrideResultModel? refused = await change(row);
+            if (refused is not null)
+            {
+                return refused;
+            }
+
+            row.Version = version + 1;
+            row.UpdatedAt = _timeProvider.GetUtcNow();
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return WorkerOverrideResultModel.StaleVersion(currentVersion: null);
+            }
+
+            return WorkerOverrideResultModel.Ok(ToModel(row, state, spec: null, accountId: null));
         }
 
         private Task<ApplicationAnswers?> FindAsync(Guid id, bool track, CancellationToken cancellationToken)
