@@ -11,3 +11,8 @@ export function escapeRegExp(text: string): string {
 export function fieldName(label: string): RegExp {
   return new RegExp(`^${escapeRegExp(label)}( ?\\(required\\))?$`);
 }
+
+/** The accessible name of a required field, as `fieldName` describes it. */
+export function requiredFieldName(label: string): RegExp {
+  return new RegExp(`^${escapeRegExp(label)} ?\\(required\\)$`);
+}

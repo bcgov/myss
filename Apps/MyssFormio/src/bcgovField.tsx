@@ -402,8 +402,12 @@ export function withBcgovField<TBase extends FormioFieldCtor>(Base: TBase) {
       if (this.root?.submitting || external || hasServerMessage(messages)) {
         this.bcgovErrorsUnlocked = true;
       }
+      // Form.io words a message from the label, so it carries any markup the
+      // label holds, such as a link.
       this.bcgovErrorMessage =
-        dirty && this.bcgovErrorsUnlocked ? firstErrorMessage(messages) : "";
+        dirty && this.bcgovErrorsUnlocked
+          ? plainText(firstErrorMessage(messages), this.options)
+          : "";
       // This does not redraw, so re-render or the message never shows.
       this.bcgovRerender();
       return result;

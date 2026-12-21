@@ -3,7 +3,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { BUS_PASS_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
 import type { BusPassApi } from "../support/busPassApi";
 import type { Address } from "../support/busPassClient";
+import { errorSummaryHeading } from "./errorSummary";
 import { escapeRegExp, fieldName } from "./fieldName";
+import { enterDate, enterText } from "./formFields";
 
 const BUS_PASS_ROUTE = "/buspass";
 
@@ -197,33 +199,16 @@ export class BusPassPage {
       .nth(kind === "residential" ? 0 : 1);
   }
 
-  /**
-   * Types into a field and moves focus away, retrying until the field keeps
-   * the text: a validation redraw right after an earlier answer can drop
-   * what was typed. `shown` is the value as the field formats it.
-   */
+  /** Types into a field, retrying until it keeps the text; `shown` is the value as formatted. */
   async enter(field: Locator, text: string, shown = text): Promise<void> {
-    await expect(async () => {
-      await field.fill(text);
-      await field.blur();
-      await expect(field).toHaveValue(shown, { timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
+    await enterText(field, text, shown);
   }
 
   async enterDateOfBirth(date: PersonalDetails["dateOfBirth"]): Promise<void> {
     const group = this.page.getByRole("group", {
       name: fieldName(Question.dateOfBirth),
     });
-    const month = group.getByRole("button", { name: /Month/ });
-    await expect(async () => {
-      await month.click();
-      await this.page
-        .getByRole("option", { name: date.month, exact: true })
-        .click({ timeout: 2_000 });
-      await expect(month).toContainText(date.month, { timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
-    await this.enter(group.getByRole("textbox", { name: "Day" }), date.day);
-    await this.enter(group.getByRole("textbox", { name: "Year" }), date.year);
+    await enterDate(this.page, group, date);
   }
 
   /** The required personal details, with the phone as the way to be reached. */
@@ -308,7 +293,7 @@ export class BusPassPage {
 
   /** The summary shown above the form when a Submit is refused. */
   errorSummary(): Locator {
-    return this.page.getByRole("heading", { name: "There is a problem" });
+    return errorSummaryHeading(this.page);
   }
 
   /**

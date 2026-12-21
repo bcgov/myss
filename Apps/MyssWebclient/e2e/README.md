@@ -2,17 +2,20 @@
 
 Gherkin features run by Playwright Test through
 [playwright-bdd](https://vitalets.github.io/playwright-bdd/). The browser
-drives the real app served by Vite. Only the API and the Canada Post address
-lookup are stubbed, and the API answers from the Strapi seed, so the
-scenarios exercise the form citizens are actually served. An API call the
-stubs do not answer is aborted, so a stubbed run never reaches a real API.
+drives the real app served by Vite. Only the API, the Canada Post address
+lookup and the sign-in service are stubbed, and the API answers from the
+Strapi seed, so the scenarios exercise the form citizens are actually served.
+An API call the stubs do not answer is aborted, so a stubbed run never reaches
+a real API. In the account scenarios such a call also fails the scenario
+("Every API request has a stub"), and a failed one lists it in its report.
 
 ```
 e2e/
   features/   *.feature — one per journey, scenarios tagged with the business rules they prove
   steps/      step definitions, speaking in questions and answers, never in selectors
   pages/      page objects that own the selectors and the page's vocabulary
-  support/    API stubs built from the MyssContent seed, the test client, the accessibility check
+  support/    API stubs built from the MyssContent seed, the stand-in identity provider,
+              the fictitious clients and citizens, the test documents, the accessibility check
   fixtures.ts the Playwright test instance the steps run on
 ```
 
@@ -28,6 +31,22 @@ e2e/
   loads a form other than `bc-bus-pass`. Every scenario uses the one fictitious
   client in `support/busPassClient.ts`.
 
+- `registration.feature` (`@registration`) and `account-creation-context.feature`
+  (`@account-context`): creating a MySS account, from the home page through the
+  questions about who the account is for, the sign-in and the three
+  registration steps. Each scenario is tagged with the id of the script test it
+  automates (`@R1`…`@R16`, `@C1`…`@C21`). The people who sign in are the
+  fictitious citizens in `support/identities.ts`; in the stubbed run a stand-in
+  plays the identity provider (`support/identityProvider.ts`). C3 is not
+  automated: the page opens with an answer chosen, so it can never be continued
+  without one.
+- `sign-in.feature` (`@sign-in`): signing in with BC Services Card or Basic
+  BCeID, a page that needs a signed-in citizen, signing out, and a refused
+  sign-in, tagged `@S1`, `@S2` and `@S4` to `@S6`. A citizen without an account
+  who signs in is R15 in the registration feature. Every scenario signs in
+  through the stand-in, so the feature is tagged `@fakes-sign-in` and a live
+  run includes none of them.
+
 Some of the analyst's bus pass scenarios are deliberately not automated, so
 their ids are missing from the features: NA5, NA6, NA14, AC10 and RP6, and the
 document parts of NA4 and NA9, describe document upload and automatic saving,
@@ -35,8 +54,12 @@ which the form does not have; NA8 needs a review page the form does not have
 yet; and NA12 and AC8, on data protection, are covered by the privacy impact
 assessment.
 
-Three tags mark what a scenario does:
+Four tags mark what a scenario does:
 
+- `@fakes-sign-in`: the scenario needs a signed-in citizen, so it runs only
+  in the stubbed run, where the stand-in identity provider signs them in. A
+  live run leaves these scenarios out: no automated run can sign in with a
+  real BC Services Card or Basic BCeID.
 - `@submits`: the scenario presses Submit and expects the request to be
   accepted. In the stubbed run the stub accepts it. A live run leaves these
   scenarios out, and the browser blocks every bus pass submission, unless
@@ -59,6 +82,31 @@ Three tags mark what a scenario does:
   in shared components are listed in that file and skipped on their elements
   only. The check fails once such a defect is fixed, so that its entry is
   removed.
+
+## Signing in
+
+The app signs in with its own OpenID Connect client, against the Keycloak
+realm its settings name. A BC Services Card or Basic BCeID sign-in needs a real
+person, so no automated run signs in for real.
+
+In the stubbed run, `support/identityProvider.ts` stands in for the realm, on
+any host. It serves the discovery document. It answers the authorize address
+with a redirect to the app's callback, and the token address with tokens for
+the person the scenario chose (`support/identities.ts`). When the citizen signs
+out, it also answers SiteMinder's log-off. The tokens are unsigned, because the
+app reads the ID token's claims without checking a signature.
+`support/accountApi.ts` answers `/v1/auth/me` as the person who holds the
+tokens. The app's own redirect, callback and session handling therefore run
+unchanged. Every scenario that needs the stand-in to complete or refuse a
+sign-in is tagged `@fakes-sign-in`.
+
+In a live run the `@fakes-sign-in` scenarios are left out, and the real realm
+serves the discovery document. The stand-in records what the app sends to the
+authorize address and cancels that navigation, so the browser stays on the
+MySS page and no sign-in page opens. R3 and R4 check what the app sent: the
+provider hint, an interactive sign-in, and the app's callback as the address
+to return to. Of the account features, a live run therefore runs R1 to R4 and
+the account creation context scenarios that end before sign-in.
 
 ## Running
 
@@ -124,7 +172,9 @@ checks; one that passes on a retry is reported as flaky. The run's artifact,
 environment. It sets `MYSS_E2E_LIVE_API=1` and `E2E_BASE_URL` to the
 environment's webclient route, so no Vite server is started and nothing is
 stubbed: the deployed `config.js`, MyssApi, MyssContent and the Canada Post
-lookup are what the scenarios exercise. It first waits up to five minutes for
+lookup are what the scenarios exercise. No scenario signs in: those that need
+a signed-in citizen are left out, and the account scenarios are stopped before
+the real sign-in page (see Signing in). It first waits up to five minutes for
 the webclient and `/v1/features` to answer 200, and fails with the connection
 detail if one does not. Two workflows use it:
 
