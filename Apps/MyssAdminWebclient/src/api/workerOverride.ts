@@ -11,13 +11,30 @@ import { authHeaders } from "@myss/web-common/auth";
 import { API_URL } from "@/constants";
 
 // Calls to the worker override API (/v1/intake/worker-override/applications,
-// MYSS-321): a worker fills in the simplified Application for Assistance for a
-// client who cannot submit their own. Start a draft, open it, save it, submit
-// it. Any worker may open any draft. The submit makes the client's worker
+// MYSS-321): a worker fills in the Application for Assistance for a client who
+// cannot submit their own. Start a draft with the client's details (MYSS-392),
+// open it, save it, submit it. Any worker may open any draft. The submit makes the client's worker
 // override account and puts the application in the review queue. Responses
 // come wrapped in the API's payload envelope.
 //
 // Raw fetches with authHeaders(), as api/review.ts.
+
+/**
+ * The client's details a worker enters before the form (MYSS-392), as a
+ * citizen gives theirs at registration: what the client's worker override
+ * account is made from. Mirrors WorkerOverrideClientDetailsModel. The API
+ * returns them normalized: email trimmed, phone and SIN as digits.
+ */
+export interface WorkerOverrideClientDetails {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  /** yyyy-MM-dd. */
+  dateOfBirth: string;
+  /** Optional: a worker may not have it. */
+  sin?: string | null;
+}
 
 /** One worker override application. Mirrors WorkerOverrideApplicationModel. */
 export interface WorkerOverrideApplicationPayload {
@@ -38,6 +55,11 @@ export interface WorkerOverrideApplicationPayload {
   spec?: FormSpecPayload | null;
   /** The client's worker override account, once submitted. */
   accountId?: string | null;
+  /**
+   * The client's details as entered before the form; null for an
+   * application started before MYSS-392, whose answers carry them.
+   */
+  client?: WorkerOverrideClientDetails | null;
 }
 
 /**
@@ -82,9 +104,18 @@ async function throwFor(res: Response): Promise<never> {
   return throwApplicationRequestError(res);
 }
 
-/** Starts a draft on the latest published worker override form. */
-export async function startWorkerOverride(): Promise<WorkerOverrideApplicationPayload> {
-  const res = await fetch(BASE_URL, { method: "POST", headers: authHeaders() });
+/**
+ * Starts a draft on the latest published Application for Assistance with the
+ * client's details. A 422 carries an error for each detail that did not pass.
+ */
+export async function startWorkerOverride(
+  client: WorkerOverrideClientDetails,
+): Promise<WorkerOverrideApplicationPayload> {
+  const res = await fetch(BASE_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(client),
+  });
   if (!res.ok) await throwFor(res);
   return (await res.json()).payload;
 }
@@ -111,6 +142,29 @@ export async function getWorkerOverride(
 export interface WorkerOverrideAnswersInput {
   version: number;
   answers: Record<string, unknown>;
+}
+
+/** The input of a client details save. */
+export interface WorkerOverrideClientInput {
+  version: number;
+  client: WorkerOverrideClientDetails;
+}
+
+/**
+ * Replaces the client's details on a draft or a returned application. Only a
+ * complete, valid set is kept. The response carries no spec.
+ */
+export async function saveWorkerOverrideClient(
+  id: string,
+  input: WorkerOverrideClientInput,
+): Promise<WorkerOverrideApplicationPayload> {
+  const res = await fetch(`${applicationUrl(id)}/client`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) await throwFor(res);
+  return (await res.json()).payload;
 }
 
 /** Saves a draft's answers, complete or not. The response carries no spec. */

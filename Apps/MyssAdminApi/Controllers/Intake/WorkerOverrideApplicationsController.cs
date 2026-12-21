@@ -8,6 +8,7 @@ namespace Myss.AdminApi.Intake
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Http;
     using Microsoft.AspNetCore.Mvc;
+    using Microsoft.AspNetCore.Mvc.ModelBinding;
     using Microsoft.AspNetCore.Routing;
     using Microsoft.Extensions.Logging;
     using Myss.AdminApi.Configuration;
@@ -16,9 +17,9 @@ namespace Myss.AdminApi.Intake
     using Myss.FormSpec;
 
     /// <summary>
-    /// Worker override (MYSS-321): a worker submits the simplified Application
-    /// for Assistance for a client who cannot submit their own. Start a draft,
-    /// open it, save it, submit it. Any worker may open any draft; the submit
+    /// Worker override (MYSS-321): a worker submits the Application for
+    /// Assistance for a client who cannot submit their own. Start a draft with
+    /// the client's details (MYSS-392), open it, save it, submit it. Any worker may open any draft; the submit
     /// makes the client's worker override account and puts the application in
     /// the worker queue. Staff only, with an IDIR identity.
     /// </summary>
@@ -44,16 +45,27 @@ namespace Myss.AdminApi.Intake
             _logger = logger;
         }
 
-        /// <summary>Starts a draft on the latest published worker override form.</summary>
+        /// <summary>
+        /// Starts a draft on the latest published Application for Assistance,
+        /// keeping the client's details (MYSS-392) on it once they pass.
+        /// </summary>
+        /// <param name="client">
+        /// The client's details. The body may be left out only by a staff app
+        /// older than MYSS-392, during a rollout: that draft takes them from
+        /// its answers, as drafts did before.
+        /// </param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost]
         [Produces("application/json")]
         [EndpointName("CreateWorkerOverrideApplication")]
         [ProducesResponseType(typeof(BaseResponseModel<WorkerOverrideApplicationModel>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<BaseResponseModel<WorkerOverrideApplicationModel>>> Create(CancellationToken cancellationToken)
+        [ProducesResponseType(typeof(BaseResponseModel<IReadOnlyList<ValidationErrorModel>>), StatusCodes.Status422UnprocessableEntity)]
+        public async Task<ActionResult<BaseResponseModel<WorkerOverrideApplicationModel>>> Create(
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] WorkerOverrideClientDetailsModel? client,
+            CancellationToken cancellationToken)
         {
-            WorkerOverrideResultModel result = await _service.CreateAsync(cancellationToken);
+            WorkerOverrideResultModel result = await _service.CreateAsync(client, cancellationToken);
             if (result.Outcome != WorkerOverrideOutcome.Ok)
             {
                 return Map(result);
@@ -117,6 +129,28 @@ namespace Myss.AdminApi.Intake
             CancellationToken cancellationToken)
         {
             return Map(await _service.SaveAnswersAsync(id, request, cancellationToken));
+        }
+
+        /// <summary>
+        /// Replaces the client's details (MYSS-392) on a draft, or on one
+        /// returned for more information. Only a complete, valid set is kept.
+        /// </summary>
+        /// <param name="id">The application identifier.</param>
+        /// <param name="request">The row version last read and the details.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        [HttpPut("{id:guid}/client")]
+        [Produces("application/json")]
+        [EndpointName("SaveWorkerOverrideClient")]
+        [ProducesResponseType(typeof(BaseResponseModel<WorkerOverrideApplicationModel>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(BaseResponseModel<IReadOnlyList<ValidationErrorModel>>), StatusCodes.Status422UnprocessableEntity)]
+        public async Task<ActionResult<BaseResponseModel<WorkerOverrideApplicationModel>>> SaveClient(
+            Guid id,
+            [FromBody] WorkerOverrideClientRequestModel request,
+            CancellationToken cancellationToken)
+        {
+            return Map(await _service.SaveClientAsync(id, request, cancellationToken));
         }
 
         /// <summary>

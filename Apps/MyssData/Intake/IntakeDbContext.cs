@@ -40,6 +40,7 @@ namespace Myss.Data.Intake
                 .HasDefaultValue(RequestChannels.Client);
             application.Property(a => a.FormSpecVersion).HasColumnName("form_spec_version");
             application.Property(a => a.Answers).HasColumnName("answers").HasColumnType("jsonb").IsRequired();
+            application.Property(a => a.ClientDetails).HasColumnName("client_details").HasColumnType("jsonb");
             application.Property(a => a.Version).HasColumnName("version").IsConcurrencyToken();
             application.Property(a => a.CreatedAt).HasColumnName("created_at");
             application.Property(a => a.UpdatedAt).HasColumnName("updated_at");

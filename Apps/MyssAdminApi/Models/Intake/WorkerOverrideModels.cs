@@ -55,6 +55,52 @@ namespace Myss.AdminApi.Intake
         /// before the first submit.
         /// </summary>
         public Guid? AccountId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the client's details as the worker entered them
+        /// (MYSS-392), normalized: email trimmed, phone and SIN as digits.
+        /// Null for an application started before MYSS-392, whose answers
+        /// carry them.
+        /// </summary>
+        public WorkerOverrideClientDetailsModel? Client { get; set; }
+    }
+
+    /// <summary>
+    /// The client's details a worker enters before the Application for
+    /// Assistance (MYSS-392), as a citizen gives theirs at registration: what
+    /// the client's worker override account is made from. Every member is
+    /// optional here so that a gap comes back as a field error, not a 400.
+    /// </summary>
+    public class WorkerOverrideClientDetailsModel
+    {
+        /// <summary>Gets or sets the first name; required.</summary>
+        public string? FirstName { get; set; }
+
+        /// <summary>Gets or sets the last name; required.</summary>
+        public string? LastName { get; set; }
+
+        /// <summary>Gets or sets the email address; required.</summary>
+        public string? Email { get; set; }
+
+        /// <summary>Gets or sets the phone number, ten digits once punctuation is removed; required.</summary>
+        public string? Phone { get; set; }
+
+        /// <summary>Gets or sets the date of birth, <c>yyyy-MM-dd</c>, not in the future; required.</summary>
+        public string? DateOfBirth { get; set; }
+
+        /// <summary>Gets or sets the social insurance number; optional, since a worker may not have it.</summary>
+        public string? Sin { get; set; }
+    }
+
+    /// <summary>The client's details a worker saves, with the row version they last read.</summary>
+    public class WorkerOverrideClientRequestModel
+    {
+        /// <summary>Gets or sets the row version last read.</summary>
+        [Required]
+        public int Version { get; set; }
+
+        /// <summary>Gets or sets the client's details.</summary>
+        public WorkerOverrideClientDetailsModel? Client { get; set; }
     }
 
     /// <summary>

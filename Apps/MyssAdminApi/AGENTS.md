@@ -27,8 +27,9 @@ The API behind the admin webclient, in two parts:
   (`v1/intake/worker-override/applications...`, MYSS-321: a worker submits the
   Application for Assistance for a client who cannot submit their own; new drafts
   start on the citizen's `application-for-assistance` resolved for the worker override
-  channel (MYSS-345), earlier ones stay on `worker-override-afa`,
-  which makes the client a worker override account through
+  channel (MYSS-345), earlier ones stay on `worker-override-afa`;
+  the start takes the client's details and `PUT .../{id}/client` corrects them (MYSS-392);
+  the submit makes the client a worker override account through
   `IWorkerOverrideAccountService` and puts the application in the review queue;
   `GET .../drafts` lists every worker's unsubmitted drafts with who started them,
   MYSS-322; `.../{id}/id-documents`: an Applicant Override worker or an administrator uploads the applicant's
@@ -64,9 +65,20 @@ a citizen's application on the same form. It resolves the pinned form for the ro
 `FormSpecValidator.Validate`, and resolves the start response too, which the staff app
 keeps as the draft's form. `ReviewService` resolves the form it returns with an
 application in the same way. A new caller of `Validate` on a stored application must
-resolve first. To create the client's account, `ReadClient` reads `firstName`, `lastName`,
-`email`, `phone` and `dateOfBirth`, all required, and `sin`, which may be left out: the
-account's SIN (`MyssUserProfile.Sin`) is then null.
+resolve first.
+
+**Client details (MYSS-392).** The worker enters the client's first and last name, email,
+phone, date of birth and SIN (optional) before the form, as a citizen gives theirs at
+registration, so the Application for Assistance needs no worker-only questions. The start
+(`POST`, body optional only for a staff app older than MYSS-392) and `PUT .../{id}/client`
+check them in full (`CheckClient`) and keep a complete, valid set on the row
+(`ApplicationAnswers.ClientDetails`, jsonb, normalized); a client save moves the row
+version on like an answers save. The submit makes the account from them (`ClientFor`).
+A row without them, started before MYSS-392, falls back to the answers: `ReadClient` reads
+`firstName`, `lastName`, `email`, `phone` and `dateOfBirth`, all required, and `sin`,
+which may be left out. Either way a missing SIN leaves the account's SIN
+(`MyssUserProfile.Sin`) null. The draft list names the client from the details when the
+row has them.
 
 ## ID documents
 
