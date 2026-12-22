@@ -13,6 +13,7 @@ import {
   type ServiceRequestName,
 } from "../pages/BusPassPage";
 import { busPassClient, type Address } from "../support/busPassClient";
+import { isLiveApi, isLiveSubmitAllowed } from "../support/runMode";
 import { oneOf } from "../support/stepPatterns";
 
 const notes = {
@@ -63,9 +64,25 @@ const addressPart = oneOf(Object.keys(addressLabels));
 
 // --- Getting there ---------------------------------------------------------
 
+const SERVES_V2 =
+  "This environment serves Bus Pass V2 at /buspass; these scenarios test V1.";
+
 // The busPass fixture installs the stubs (none in a live run) before this runs.
-Given("I open the bus pass request page", async ({ busPass }) => {
-  await busPass.open();
+// A live run skips where /buspass serves V2, but a submit run fails, or it would
+// pass having filed nothing. The cucumber report shows the reason only if attached.
+Given("I open the bus pass request page", async ({ busPass, $testInfo }) => {
+  const served = await busPass.open();
+  if (isLiveApi() && !isLiveSubmitAllowed() && served === "v2") {
+    await $testInfo.attach("Skipped", {
+      body: SERVES_V2,
+      contentType: "text/plain",
+    });
+    $testInfo.skip(true, SERVES_V2);
+  }
+  expect(
+    served,
+    "The page shows Bus Pass V1, the form these scenarios test",
+  ).toBe("v1");
 });
 
 // --- What the form shows ---------------------------------------------------

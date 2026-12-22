@@ -1,6 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { BUS_PASS_FORM_SPEC_ID } from "../../../MyssContent/src/lib/form-spec-seed-data";
+import {
+  BUS_PASS_FORM_SPEC_ID,
+  BUS_PASS_V2_FORM_SPEC_ID,
+} from "../../../MyssContent/src/lib/form-spec-seed-data";
 import type { BusPassApi } from "../support/busPassApi";
 import type { Address } from "../support/busPassClient";
 import { errorSummaryHeading } from "./errorSummary";
@@ -11,6 +14,9 @@ const BUS_PASS_ROUTE = "/buspass";
 
 const FORM_SPEC_PATH = /\/v1\/forms\/[^/]+\/spec$/;
 const FORM_SPEC_TIMEOUT_MS = 15_000;
+
+/** Which bus pass form `/buspass` loaded: V1, which these scenarios test, or V2. */
+export type ServedForm = "v1" | "v2";
 
 /** More presses than the error summary has entries, so an entry Tab skips fails. */
 const MAX_TABS_TO_PROBLEM = 20;
@@ -110,10 +116,11 @@ export class BusPassPage {
   }
 
   /**
-   * Opens the page and fails unless it rendered the form these scenarios
-   * test: `/buspass` can serve another version, or none, depending on the flags.
+   * Opens the page and says which form it loaded: `/buspass` can serve
+   * another version, or none, depending on the flags. V2 is reported as soon as
+   * its spec is requested. Fails for any other form.
    */
-  async open(): Promise<void> {
+  async open(): Promise<ServedForm> {
     const specRead = this.page
       .waitForRequest(
         (request) => FORM_SPEC_PATH.test(new URL(request.url()).pathname),
@@ -129,12 +136,16 @@ export class BusPassPage {
       this.page.goto(BUS_PASS_ROUTE),
     ]);
     const specPath = new URL(specRequest.url()).pathname;
+    if (specPath.endsWith(`/v1/forms/${BUS_PASS_V2_FORM_SPEC_ID}/spec`)) {
+      return "v2";
+    }
     if (!specPath.endsWith(`/v1/forms/${BUS_PASS_FORM_SPEC_ID}/spec`)) {
       throw new Error(
         `${BUS_PASS_ROUTE} read the form spec at ${specPath}, not the ${BUS_PASS_FORM_SPEC_ID} form these scenarios test.`,
       );
     }
     await expect(this.question(Question.serviceRequestType)).toBeVisible();
+    return "v1";
   }
 
   /** A choice question: the design system radio group, named by its label. */
