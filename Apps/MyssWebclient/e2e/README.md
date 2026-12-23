@@ -28,8 +28,10 @@ e2e/
   `@address-change` or `@replacement`): the three bus pass requests at
   `/buspass`, each scenario tagged with the id of the scenario it automates
   (`@NA1`, `@AC3`, `@RP2`, …). The page check fails at the start if the page
-  loads a form other than `bc-bus-pass`. Every scenario uses the one fictitious
-  client in `support/busPassClient.ts`.
+  loads a form other than `bc-bus-pass`, except that a live run that does not
+  submit skips the scenario when the page loads Bus Pass V2, `bc-bus-pass-v2`
+  (see Runs against a deployed environment). Every scenario uses the one
+  fictitious client in `support/busPassClient.ts`.
 
 - `registration.feature` (`@registration`) and `account-creation-context.feature`
   (`@account-context`): creating a MySS account, from the home page through the
@@ -213,5 +215,9 @@ npm run test:e2e
 The reports, with any traces, are uploaded as the run's artifact. Because the
 scenarios assert the seeded copy, labels and rates, content published on the
 target environment that differs from the seed fails them. The bus pass
-scenarios test V1, so on an environment where the `BusPassV2` flag is on,
-`/buspass` serves V2 and they fail at their page check.
+scenarios test V1. On an environment where the `BusPassV2` flag is on,
+`/buspass` serves V2, so they are skipped at their page check, with the
+reason in both reports. Skipped scenarios do not fail the run, so a run there
+can pass without testing the bus pass. A run started to submit
+(`MYSS_E2E_LIVE_SUBMIT=1`) is the exception: it fails at the page check
+instead, since it would otherwise pass without filing anything.
