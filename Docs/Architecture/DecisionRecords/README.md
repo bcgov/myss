@@ -13,7 +13,7 @@ from the target architecture, the event-sourcing/Temporal split, and any
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | [ADR-0001](0001-event-sourcing-state-model.md)           | Event sourcing as the default state model for user-driven processes; Temporal scoped to automated/queue orchestration | Accepted                 |
 | [ADR-0002](0002-module-api-boundary-enforcement.md)      | Module-API boundary enforcement mechanism (static discipline vs runtime gateway)                                      | Proposed — pending SQ-02 |
-| [ADR-0003](0003-backend-language-and-migrator.md)        | Back-end: C# / ASP.NET Core .NET 10; EF Core code-first migrations                                                    | Accepted (closes SQ-01)  |
+| [ADR-0003](0003-backend-language-and-migrator.md)        | Back-end: C# / ASP.NET Core .NET 11; EF Core code-first migrations                                                    | Accepted (closes SQ-01)  |
 | [ADR-0004](0004-promotion-saga-atomicity.md)             | Promotion-saga atomicity model (orchestrated-compensating vs coarse transactional endpoint)                           | Proposed — pending SB-02 |
 | [ADR-0005](0005-durable-event-broker.md)                 | Durable event-broker selection (if/when OCR/AI activate)                                                              | Deferred                 |
 | [ADR-0006](0006-mis-portalservices-cache-per-session.md) | MIS PORTALSERVICES cache = once per session (freshness tuned by DS-02)                                                | Accepted                 |

@@ -10,12 +10,12 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Version>0.1.0</Version>
         <RootNamespace>Myss.Common</RootNamespace>
         <AssemblyName>Myss.Common</AssemblyName>
         <Nullable>enable</Nullable>
-        <LangVersion>14.0</LangVersion>
+        <LangVersion>15.0</LangVersion>
         <AnalysisMode>Recommended</AnalysisMode>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -29,26 +29,26 @@
         <!-- ASP.NET Core / API -->
         <PackageReference Include="AWSSDK.S3" Version="4.0.103.4" />
         <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
-        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
 
         <!-- Observability: OpenTelemetry -->
-        <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.19.1" />
-        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.19.1" />
-        <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.19.1" />
-        <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.19.0" />
-        <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
-        <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.19.0" />
+        <PackageReference Include="OpenTelemetry.Exporter.Console" Version="1.22.0" />
+        <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+        <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+        <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+        <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
 
         <!-- Observability: Serilog -->
-        <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
         <PackageReference Include="Serilog.Enrichers.ClientInfo" Version="2.9.0" />
         <PackageReference Include="Serilog.Enrichers.CorrelationId" Version="3.0.1" />
         <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
         <PackageReference Include="Serilog.Enrichers.Span" Version="3.1.0" />
         <PackageReference Include="Serilog.Exceptions" Version="8.4.0" />
         <PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />
-        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
     </ItemGroup>
 
     <ItemGroup>

@@ -10,9 +10,9 @@ portal (bcgov). Six deployable apps under `Apps/`, plus ADRs under
 
 | App | Stack | Role |
 | --- | --- | --- |
-| `Apps/MyssApi` | C# / ASP.NET Core .NET 10 | The citizen API. Modular monolith; owns the database migrations; namespace `Myss.Api` |
+| `Apps/MyssApi` | C# / ASP.NET Core .NET 11 | The citizen API. Modular monolith; owns the database migrations; namespace `Myss.Api` |
 | `Apps/MyssWebclient` | React 19 + Vite + TS | Citizen SPA; BC Gov Design System; Form.io renderer |
-| `Apps/MyssAdminApi` | C# / ASP.NET Core .NET 10 | The staff API: form and rates editors, worker application review, bus pass PDF; shares the database, never migrates it; namespace `Myss.AdminApi` |
+| `Apps/MyssAdminApi` | C# / ASP.NET Core .NET 11 | The staff API: form and rates editors, worker application review, bus pass PDF; shares the database, never migrates it; namespace `Myss.AdminApi` |
 | `Apps/MyssAdminWebclient` | React 19 + Vite + TS | The staff SPA (form and rates editors, application review); IDIR sign-in only |
 | `Apps/MyssData` | C# class library | The EF model both APIs use (Forms, Intake, Platform contexts, event store, intake projection); namespace `Myss.Data` (ADR-0010) |
 | `Apps/MyssFormSpec` | C# class library | `FormSpecValidator` and the domain rules it runs, shared by both APIs; namespace `Myss.FormSpec` |
@@ -21,7 +21,7 @@ portal (bcgov). Six deployable apps under `Apps/`, plus ADRs under
 | `Apps/MyssWebCommon` | TS package `@myss/web-common` | What both webclients run the same way: sign-in (access token, OIDC settings, SiteMinder sign-out, idle timeout, `/auth/me`), runtime settings, the API shapes both APIs share, and a few components |
 | `Apps/MyssContent` | Strapi 5 | Content engine; owns versioned Form.io specs |
 | `Apps/IcmApi` | C# class library + Refit | Typed client for ICM (Siebel); namespace `Icm.Api` |
-| `Apps/IcmApi.Host` | C# / ASP.NET Core .NET 10 | The ICM middleware: hosts IcmApi behind `POST v1/bus-pass/applications` for MyssApi; namespace `Icm.Api.Host` |
+| `Apps/IcmApi.Host` | C# / ASP.NET Core .NET 11 | The ICM middleware: hosts IcmApi behind `POST v1/bus-pass/applications` for MyssApi; namespace `Icm.Api.Host` |
 | `Apps/IcmApi.Console` | C# console app | Hand-run functional test against a real ICM |
 
 ## Secrets: do not read them
@@ -178,7 +178,7 @@ against MyssAdminApi.
   (read models, not table rows); no cross-schema joins. Enforcement mechanism is still
   open, so keep cross-module call sites injectable, and record any cross-module
   dependency as a new ADR.
-- **ADR-0003** — C#/.NET 10 with EF Core code-first. The EF model is the source of
+- **ADR-0003** — C#/.NET 11 with EF Core code-first. The EF model is the source of
   truth for schema; migrations are reviewed in the same PR as the model change.
 - **ADR-0005** — no durable broker today. Publish notifications through one platform
   seam, never direct module-to-module calls.

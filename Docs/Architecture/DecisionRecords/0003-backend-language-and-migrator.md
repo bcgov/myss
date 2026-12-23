@@ -49,3 +49,11 @@ driving consideration.
 - Watch: EF-generated migrations must be inspected before merge (destructive
   changes, index/constraint intent), and the migrator must remain the only path
   that mutates schema.
+
+## Amendments
+
+- **2026-12-23 — the back-end targets .NET 11.** Every project under `Apps/` moves from
+  `net10.0` to `net11.0`, with EF Core and the Npgsql provider on 11.x. The decision itself
+  (C#, ASP.NET Core, EF Core code-first) is unchanged, and the move needed no new
+  migration. .NET 11 is a standard-term support release; its support ends on 2028-11-14,
+  the same day as .NET 10.

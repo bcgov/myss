@@ -70,7 +70,7 @@ namespace Myss.Common.Tests.Hosting.Swagger
         [Fact]
         public void SchemaFilter_IgnoresASchemaReference()
         {
-            // Only a concrete schema is mutable in Microsoft.OpenApi 2; a reference
+            // Only a concrete schema is mutable in Microsoft.OpenApi; a reference
             // must pass through without being touched, even for an enum type.
             var reference = new OpenApiSchemaReference("Colour");
 
