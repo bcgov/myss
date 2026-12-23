@@ -451,7 +451,10 @@ namespace Myss.FormSpec
 
         /// <summary>The JSON type the field takes; a count question also takes no fraction.</summary>
         private static bool AnswerTypeMatches(ComponentInfo component, JsonElement value) =>
-            TypeMatches(component.Type, value) && (!component.WholeNumber || IsWholeNumber(value));
+            TypeMatches(component.Type, value)
+            && (!component.WholeNumber || IsWholeNumber(value))
+            && (!string.Equals(component.Type, SelectBoxes.ComponentType, StringComparison.Ordinal)
+                || SelectBoxes.IsWellFormed(component.Source, value));
 
         private static bool IsWholeNumber(JsonElement value) =>
             value.TryGetDecimal(out decimal number) && number == decimal.Truncate(number);
@@ -1260,7 +1263,8 @@ namespace Myss.FormSpec
         /// Whether an answer counts as not given. An unticked checkbox is
         /// <c>false</c> on the wire, and a required checkbox means "must be
         /// ticked", so for a checkbox <c>false</c> is empty too, as it is for
-        /// Form.io's own required rule.
+        /// Form.io's own required rule. Likewise a multiple-answer question
+        /// with nothing ticked (every option <c>false</c>).
         /// </summary>
         private static bool IsEmpty(string type, JsonElement value) =>
             value.ValueKind switch
@@ -1270,6 +1274,8 @@ namespace Myss.FormSpec
                 JsonValueKind.False => string.Equals(type, "checkbox", StringComparison.Ordinal),
                 JsonValueKind.Array => string.Equals(type, DocumentUploads.ComponentType, StringComparison.Ordinal)
                     && value.GetArrayLength() == 0,
+                JsonValueKind.Object => string.Equals(type, SelectBoxes.ComponentType, StringComparison.Ordinal)
+                    && SelectBoxes.IsEmpty(value),
                 _ => false,
             };
 
@@ -1291,6 +1297,7 @@ namespace Myss.FormSpec
                     or "phoneNumber" or "day" or "datetime" or "sin" or "phn" or "password"
                     => value.ValueKind == JsonValueKind.String,
                 DocumentUploads.ComponentType => value.ValueKind == JsonValueKind.Array,
+                SelectBoxes.ComponentType => value.ValueKind == JsonValueKind.Object,
                 _ => true,
             };
 
@@ -1326,9 +1333,16 @@ namespace Myss.FormSpec
         /// <summary>
         /// A Form.io simple conditional: show (or hide) the component when the
         /// answer to <c>when</c> equals <c>eq</c>. Compared as text, the way
-        /// Form.io compares them.
+        /// Form.io compares them. When <c>when</c> is a multiple-answer
+        /// question, <c>eq</c> names one of its options, and the component
+        /// shows while that option is ticked (or, to hide on a match, while it
+        /// is not), whatever else is ticked.
         /// </summary>
-        private sealed record SimpleCondition(string When, string Eq, bool Show)
+        /// <param name="When">The key of the answer the condition reads.</param>
+        /// <param name="Eq">The value it compares that answer with, as text.</param>
+        /// <param name="Show">Whether a match shows the component rather than hiding it.</param>
+        /// <param name="ShowText"><c>show</c> as Form.io reads it, <c>String(show)</c>.</param>
+        private sealed record SimpleCondition(string When, string Eq, bool Show, string ShowText)
         {
             public static bool TryRead(JsonElement component, out SimpleCondition condition)
             {
@@ -1356,20 +1370,38 @@ namespace Myss.FormSpec
                 // Exactly as Form.io reads it: `String(show) === "true"`. The
                 // builder leaves `show` blank unless the designer picks "Show",
                 // and blank means hide-on-match, not show.
-                bool show = cond.TryGetProperty("show", out JsonElement showValue)
-                    && showValue.ValueKind switch
+                string showText = cond.TryGetProperty("show", out JsonElement showValue)
+                    ? showValue.ValueKind switch
                     {
-                        JsonValueKind.True => true,
-                        JsonValueKind.String => string.Equals(showValue.GetString(), "true", StringComparison.Ordinal),
-                        _ => false,
-                    };
+                        JsonValueKind.True => "true",
+                        JsonValueKind.False => "false",
+                        JsonValueKind.String => showValue.GetString() ?? string.Empty,
+                        JsonValueKind.Number => showValue.GetRawText(),
+                        JsonValueKind.Null => "null",
+                        _ => string.Empty,
+                    }
+                    : "undefined";
+                bool show = string.Equals(showText, "true", StringComparison.Ordinal);
 
-                condition = new SimpleCondition(target, eq, show);
+                condition = new SimpleCondition(target, eq, show, showText);
                 return true;
             }
 
             public bool IsSatisfied(AnswerScope scope)
             {
+                // Form.io's special case for an object answer (a multiple-answer
+                // question) that has the option: visible exactly when
+                // `String(answer[eq]) === String(show)`, measured in
+                // @formio/core 5.x `checkLegacyConditional`. So "show" shows
+                // while the option is ticked, "hide" (false) while it is not,
+                // and a blank `show` never shows, as in the browser.
+                if (scope.TryGet(When, out JsonElement answer)
+                    && answer.ValueKind == JsonValueKind.Object
+                    && answer.TryGetProperty(Eq, out JsonElement option))
+                {
+                    return string.Equals(AnswerText(option), ShowText, StringComparison.Ordinal);
+                }
+
                 bool equal = string.Equals(scope.Text(When), Eq, StringComparison.Ordinal);
                 return Show ? equal : !equal;
             }
