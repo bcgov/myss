@@ -33,7 +33,7 @@ build to option A and keep call sites injectable so option B remains possible.
 **Pending.** Interim: build to option A; keep cross-module call sites
 injectable so option B stays possible.
 
-Note for the decider: the back-end is ASP.NET Core / .NET 10 (see ADR-0003),
+Note for the decider: the back-end is ASP.NET Core / .NET 11 (see ADR-0003),
 so the handbook's ESLint illustration translates to the .NET equivalents
 (project references / InternalsVisibleTo boundaries, analyzers, architecture
 tests).

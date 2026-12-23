@@ -3,12 +3,12 @@
 A .NET client library for **ICM** (the ministry's Siebel CRM), used by the rest of MySS
 to read and write Siebel records without knowing anything about Siebel.
 
-Built on [Refit](https://github.com/reactiveui/refit) 16.1.0. Targets `net10.0`, no other
+Built on [Refit](https://github.com/reactiveui/refit) 16.1.0. Targets `net11.0`, no other
 dependencies.
 
 ## Prerequisites
 
-- **.NET 10 SDK** — to build, and to run the unit tests.
+- **.NET 11 SDK** — to build, and to run the unit tests.
 - **The ministry VPN, connected** — for anything that actually talks to ICM.
 
 ICM is reachable only when BC Gov VPN is running.
@@ -1259,7 +1259,7 @@ Any setting can be overridden on the command line, though `dotnet run` will eat 
 argument, so run the built binary directly for that:
 
 ```bash
-dotnet build && ./bin/Debug/net10.0/IcmApi.Console --Query:PageSize=1 --Output=summary
+dotnet build && ./bin/Debug/net11.0/IcmApi.Console --Query:PageSize=1 --Output=summary
 ```
 
 The run happens in two stages — get a token, then search — and says which one it got to.

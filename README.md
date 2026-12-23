@@ -25,7 +25,7 @@ rules drift.
 
 # Local development
 
-Prerequisites: Docker, the .NET 10 SDK, Node 22+.
+Prerequisites: Docker, the .NET 11 SDK, Node 22+.
 
 ## One command: Aspire
 

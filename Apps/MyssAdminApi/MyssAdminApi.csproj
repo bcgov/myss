@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk.Web">
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Version>0.1.0</Version>
         <RootNamespace>Myss.AdminApi</RootNamespace>
         <Nullable>enable</Nullable>
-        <LangVersion>14.0</LangVersion>
+        <LangVersion>15.0</LangVersion>
         <AnalysisMode>Recommended</AnalysisMode>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -16,8 +16,8 @@
     <ItemGroup>
         <!-- The shared data model (MyssData) over Postgres. No EF Design package:
              this API never migrates; MyssApi owns the migrations. -->
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
-        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     </ItemGroup>
 
     <ItemGroup>
