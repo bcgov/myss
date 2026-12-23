@@ -10,7 +10,7 @@ import "@formio/js/dist/formio.form.min.css";
 import { registerBcgovComponents } from "./bcgovComponents";
 import { nextTicked } from "./selectBoxes";
 
-// A question answered by ticking any of its options (MYSS-400), as a citizen
+// A question answered by ticking any of its options, as a citizen
 // meets it: one design system checkbox per option, an answer of one boolean
 // per option, an optional "None of the above" that stands alone, and follow-up
 // questions that hang off single options.

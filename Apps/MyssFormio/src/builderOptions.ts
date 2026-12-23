@@ -14,7 +14,7 @@ import { forEachComponent } from "./specWalk";
 /** Question types that pick from a fixed set of answers. */
 const CHOICE_TYPES = ["radio", "select", "checkbox"] as const;
 
-/** A question answered by ticking any of its options (MYSS-400). */
+/** A question answered by ticking any of its options. */
 const SELECT_BOXES_TYPE = "selectboxes";
 
 /** Question types that take a typed answer. `currency` is offered as "Amount". */

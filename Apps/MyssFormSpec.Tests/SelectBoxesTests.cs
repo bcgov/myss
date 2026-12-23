@@ -5,7 +5,7 @@ namespace Myss.FormSpec.Tests
     using Myss.FormSpec.Domain;
 
     /// <summary>
-    /// Multiple-answer questions (Form.io's <c>selectboxes</c>, MYSS-400): the
+    /// Multiple-answer questions (Form.io's <c>selectboxes</c>): the
     /// answer is one boolean per option; a required question needs one ticked;
     /// an exclusive option is ticked alone; and a follow-up question can hang
     /// off each option.

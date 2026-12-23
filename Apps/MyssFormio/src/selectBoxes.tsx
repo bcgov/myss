@@ -1,5 +1,5 @@
-// selectboxes: a question the citizen answers by ticking any of its options
-// (MYSS-400), drawn with the design system CheckboxGroup. The stock Form.io
+// selectboxes: a question the citizen answers by ticking any of its options,
+// drawn with the design system CheckboxGroup. The stock Form.io
 // class keeps the value handling: the answer is one boolean per option, keyed
 // by the option's value (`{ food: true, shelter: false }`), which is what
 // Form.io's own required rule, its conditionals (`eq` names an option) and the

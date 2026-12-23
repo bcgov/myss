@@ -6,7 +6,7 @@ namespace Myss.FormSpec
 
     /// <summary>
     /// A question answered by ticking any of its options (Form.io's
-    /// <c>selectboxes</c>, MYSS-400). Its answer is an object with one
+    /// <c>selectboxes</c>). Its answer is an object with one
     /// boolean per option, keyed by the option's value, as Form.io posts it:
     /// <c>{ "food": true, "shelter": false }</c>. One option may be exclusive
     /// ("None of the above"), named by <c>properties.myssExclusive</c>: ticking
