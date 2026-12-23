@@ -68,6 +68,7 @@ import {
 import { BcgovDocumentUploadComponent } from "./documentUpload";
 import { escapeHtml } from "./html";
 import { BcgovRepeatSectionComponent } from "./repeatSection";
+import { BcgovSelectBoxesComponent, SELECT_BOXES_TYPE } from "./selectBoxes";
 import {
   checkDateEntry,
   checkRule,
@@ -1007,6 +1008,7 @@ export function registerBcgovComponents(
   setComponent("currency", BcgovCurrencyComponent);
   setComponent("select", BcgovSelectComponent);
   setComponent("checkbox", BcgovCheckboxComponent);
+  setComponent(SELECT_BOXES_TYPE, BcgovSelectBoxesComponent);
   setComponent("radio", BcgovRadioComponent);
   setComponent("bcgovRadio", BcgovRadioComponent);
   setComponent("datetime", BcgovDateTimeComponent);

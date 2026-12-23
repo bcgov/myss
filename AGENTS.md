@@ -264,7 +264,7 @@ them, links them to the submission and sends them to ICM. The limits are in
 **The browser runs the same rules.** `Apps/MyssFormio/src/` (`@myss/formio`, used by
 both webclients so the admin editor's preview renders exactly what citizens see) re-registers
 Form.io's stock input types (`textfield`, `email`, `textarea`, `number`, `select`,
-`checkbox`, `radio`, `datetime`, `button`) with wrappers that keep the stock class's value
+`checkbox`, `selectboxes`, `radio`, `datetime`, `button`) with wrappers that keep the stock class's value
 handling and validation and draw the BC Gov Design System component instead
 (`bcgovField.tsx` is the shared base), so every published spec renders with the design
 system without a spec change. `validationRules.ts` is the TypeScript mirror of the domain
@@ -286,6 +286,18 @@ question that is not hidden, outside every repeat section; a maximum from 1 to 5
 section and no document upload question inside one) has three copies, Strapi's `form-spec-rules.ts`, the editor's
 `specRules.ts` and `FormSpecValidator.ValidateSpecStructure`, held together by
 `Shared/validation/repeat-section-specs.json`.
+
+**Checkbox groups** (MYSS-400). A `selectboxes` question (`Apps/MyssFormio/src/selectBoxes.tsx`,
+"Checkbox group" in the editor's Choices) is answered by ticking any of its options; its
+answer is one boolean per option, keyed by the option's value (`{"food": true, "none": false}`).
+Required means at least one ticked. A follow-up question hangs off one option with a simple
+conditional whose `eq` is that option's value; `FormSpecValidator` reads it as Form.io does
+(`String(answer[eq]) === String(show)`), so "show" shows while the option is ticked.
+`properties.myssExclusive` may name one option, such as "None of the above", that is ticked
+alone: the browser clears the others when it is ticked and clears it when another is, and the
+API refuses an answer with both (`SelectBoxes.IsWellFormed`, `FORM.FIELD.WRONG_TYPE`), as it does
+a ticked key that is not an option. Form.io's least and most ticked counts are browser-only,
+so the editor does not offer them. The staff review lists the ticked labels.
 
 **Document upload questions** (MYSS-367). A `bcgovDocumentUpload`
 (`Apps/MyssFormio/src/documentUpload.tsx`) is answered with files: each one is a supporting
