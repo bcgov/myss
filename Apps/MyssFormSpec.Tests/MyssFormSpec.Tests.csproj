@@ -44,6 +44,9 @@
     <Content Include="..\..\Shared\validation\channel-specs.json"
              Link="channel-specs.json"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Shared\validation\condition-specs.json"
+             Link="condition-specs.json"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

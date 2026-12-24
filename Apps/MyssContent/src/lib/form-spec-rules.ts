@@ -44,6 +44,7 @@ export const FormSpecRule = {
   ComponentKeyMissing: "FORMSPEC.COMPONENT_KEY.MISSING",
   ComponentKeyDuplicate: "FORMSPEC.COMPONENT_KEY.DUPLICATE",
   ConditionalUnknownField: "FORMSPEC.CONDITIONAL.UNKNOWN_FIELD",
+  ConditionsInvalid: "FORMSPEC.CONDITIONS.INVALID",
   RepeatSectionInvalid: "FORMSPEC.REPEAT_SECTION.INVALID",
   ChannelRulesInvalid: "FORMSPEC.CHANNEL_RULES.INVALID",
   VersionNotNext: "FORMSPEC.VERSION.NOT_NEXT",
@@ -173,11 +174,17 @@ function collectComponents(spec: Record<string, unknown>): ComponentLike[] {
   return out;
 }
 
-/** The `when` field of a conditional, when it names another component. */
-function conditionalTarget(component: ComponentLike): string | undefined {
-  if (!isRecord(component.conditional)) return undefined;
-  const when = component.conditional.when;
-  return typeof when === "string" && when.length > 0 ? when : undefined;
+/** The keys a component's conditional reads, each once: the single condition's (`when`), then the list's. */
+function conditionalTargets(component: ComponentLike): string[] {
+  const conditional = component.conditional;
+  if (!isRecord(conditional)) return [];
+  const targets = [
+    conditional.when,
+    ...arrayOf(conditional.conditions).map((condition) => (isRecord(condition) ? condition.component : undefined)),
+  ];
+  return [
+    ...new Set(targets.filter((target): target is string => typeof target === "string" && target.length > 0)),
+  ];
 }
 
 /**
@@ -235,8 +242,9 @@ export function validateFormSpec(spec: unknown): Violation[] {
 
   const unknownTargets = new Set<string>();
   for (const component of components) {
-    const target = conditionalTarget(component);
-    if (target !== undefined && !seen.has(target)) unknownTargets.add(target);
+    for (const target of conditionalTargets(component)) {
+      if (!seen.has(target)) unknownTargets.add(target);
+    }
   }
 
   for (const target of [...unknownTargets].sort()) {
@@ -248,9 +256,77 @@ export function validateFormSpec(spec: unknown): Violation[] {
     );
   }
 
+  violations.push(...conditionViolations(components));
   violations.push(...repeatSectionViolations(components));
   violations.push(...channelRuleViolations(parsed.value));
   return violations;
+}
+
+/** The comparisons a condition can make, by the value each needs. */
+const CONDITION_OPERATORS: ReadonlyMap<string, "none" | "any" | "number"> = new Map([
+  ["isEqual", "any"],
+  ["isNotEqual", "any"],
+  ["lessThan", "number"],
+  ["lessThanOrEqual", "number"],
+  ["greaterThan", "number"],
+  ["greaterThanOrEqual", "number"],
+  ["isEmpty", "none"],
+  ["isNotEmpty", "none"],
+]);
+
+/**
+ * A component's list of conditions is joined with "all" or "any", is never
+ * beside a single condition, and each condition names a question, a supported
+ * comparison and the value it needs. That the question exists is the
+ * unknown-field rule's check. A keyless component is left to the key rule.
+ */
+function conditionViolations(components: readonly ComponentLike[]): Violation[] {
+  const violations: Violation[] = [];
+  for (const { key, conditional } of components) {
+    if (typeof key !== "string" || key.trim() === "") continue;
+    for (const message of conditionListProblems(key, conditional)) {
+      violations.push(violation(FormSpecRule.ConditionsInvalid, message));
+    }
+  }
+  return violations;
+}
+
+function conditionListProblems(key: string, conditional: unknown): string[] {
+  if (!isRecord(conditional)) return [];
+  const { conditions, conjunction, show, when } = conditional;
+  if (conditions === undefined || conditions === null) return [];
+  if (!Array.isArray(conditions)) return [`The conditions of "${key}" must be a list.`];
+  if (conditions.length === 0) return [];
+
+  const problems: string[] = [];
+  if (typeof when === "string" && when.length > 0) {
+    problems.push(`"${key}" has both a single condition ("when") and a list of conditions; use one of them.`);
+  }
+  if (conjunction !== undefined && conjunction !== null && !["", "all", "any"].includes(conjunction as string)) {
+    problems.push(`The conditions of "${key}" must be joined with "all" or "any".`);
+  }
+  if (show !== undefined && ![true, false, "true", "false"].includes(show as string | boolean)) {
+    problems.push(`The conditions of "${key}" must set "show" to true or false.`);
+  }
+  conditions.forEach((condition: unknown, index) => {
+    const problem = conditionProblem(condition);
+    if (problem) problems.push(`Condition ${index + 1} of "${key}" ${problem}`);
+  });
+  return problems;
+}
+
+function conditionProblem(condition: unknown): string | undefined {
+  if (!isRecord(condition)) return "must be an object.";
+  const { component, operator, value } = condition;
+  if (typeof component !== "string" || component.length === 0) return "needs a question.";
+  if (typeof operator !== "string" || operator.length === 0) return "needs a comparison.";
+  const needs = CONDITION_OPERATORS.get(operator);
+  if (needs === undefined) return `uses the comparison "${operator}", which is not supported.`;
+  if (needs === "none") return undefined;
+  const text = typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value).trim() : "";
+  if (text === "") return "needs a value to compare with.";
+  if (needs === "number" && !/^-?\d+(\.\d+)?$/.test(text)) return "needs a number to compare with.";
+  return undefined;
 }
 
 /**
@@ -384,7 +460,7 @@ interface PlacedComponent {
  * A component's channel rules are an object keyed by known channels, each
  * setting only `show` and `required`, as true or false; and a component shown
  * in a channel does not depend on a component hidden in it: through
- * `conditional.when`, `myssMatches`, a day's `myssDateParts`, or as a repeat
+ * its conditions, `myssMatches`, a day's `myssDateParts`, or as a repeat
  * section's count question. A keyless component is left to the key rule.
  */
 function channelRuleViolations(spec: Record<string, unknown>): Violation[] {
@@ -500,7 +576,7 @@ function channelDependencyProblems(
 }
 
 /**
- * The components this one reads, each once: its conditional's field, the email
+ * The components this one reads, each once: its conditions' questions, the email
  * it confirms, and, for a day, its month and year.
  */
 function dependencyTargets(component: ComponentLike): string[] {
@@ -508,7 +584,7 @@ function dependencyTargets(component: ComponentLike): string[] {
   const dateParts: Record<string, unknown> =
     properties.myssValidator === "dateParts" && isRecord(properties.myssDateParts) ? properties.myssDateParts : {};
   const targets = [
-    conditionalTarget(component),
+    ...conditionalTargets(component),
     nonEmptyString(properties.myssMatches),
     nonEmptyString(dateParts.month),
     nonEmptyString(dateParts.year),

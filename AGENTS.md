@@ -272,6 +272,21 @@ rules, held to the C# ones by `Shared/validation/validation-vectors.json`. Insid
 builder's settings dialog the wrappers render Form.io's stock markup. A blocked submit and
 a refused submit feed the same `SubmissionErrors` summary (`useClientValidation`).
 
+**Lists of conditions.** A component can depend on more than one answer, in Form.io's own
+shape: `conditional: { show, conjunction: "all" | "any", conditions: [{ component, operator,
+value }] }`, `all` being AND and `any` OR. AND and OR are mixed by giving a panel one list and
+the question inside it another. The single `{ when, eq, show }` stays valid; the two are never
+used together. The operators are `isEqual`, `isNotEqual`, `lessThan`, `lessThanOrEqual`,
+`greaterThan`, `greaterThanOrEqual`, `isEmpty` and `isNotEmpty`; Form.io's others, such as the
+date ones, are refused because the API does not evaluate them. `registerBcgovComponents` puts
+our versions of the eight in place of Form.io's (`Apps/MyssFormio/src/conditions.ts`), which
+misread numbers stored as text; the API's are in `ConditionRules.cs`. The builder's Conditional
+tab edits only a list, so the form editor turns a single condition into a list of one when it
+opens the builder (`expandConditions`) and back when it reads the result (`tidyConditions`).
+The publish rule (keyword `FORMSPEC.CONDITIONS.INVALID`) has three copies, Strapi's
+`form-spec-rules.ts`, the editor's `specRules.ts` and `ConditionRules.cs`;
+`Shared/validation/condition-specs.json` holds them and the two evaluators together.
+
 **Repeat sections.** A `bcgovRepeatSection` (`Apps/MyssFormio/src/repeatSection.ts`, on
 Form.io's data grid) asks its questions once per unit of a number question's answer, named
 by `properties.myssRepeatCount`, up to `properties.myssRepeatMax` rows (default 10, at most
@@ -321,7 +336,7 @@ caller of `Validate` on a stored application must resolve first. `FormsService`,
 estimator and the stored form submissions read the base form, so the rules affect the
 intake forms (`IntakeFormSpecIds`) only. The publish rule (rules keyed by known channels,
 setting only `show` and `required` as booleans; no component shown in a channel depends on
-one hidden in it through `conditional.when`, `myssMatches`, a day's `myssDateParts` or a
+one hidden in it through its conditions, `myssMatches`, a day's `myssDateParts` or a
 repeat section's count question) has three copies, Strapi's `form-spec-rules.ts` (with
 `request-channels.ts`), the editor's `specRules.ts` and
 `FormSpecValidator.ValidateSpecStructure` (`ChannelRules.cs`, keyword

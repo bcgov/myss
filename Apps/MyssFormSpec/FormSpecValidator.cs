@@ -3,6 +3,7 @@ namespace Myss.FormSpec
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
     using Myss.FormSpec.Domain;
@@ -24,7 +25,8 @@ namespace Myss.FormSpec
     /// implies, and the domain rules a field opts into. Simple conditionals
     /// (<c>conditional.when</c> / <c>eq</c> / <c>show</c>, on the component or
     /// on a container above it) are evaluated against the answers, so a field
-    /// is required only when the citizen could see it. Advanced (JSON logic)
+    /// is required only when the citizen could see it. So are lists of
+    /// conditions joined with AND or OR (see <see cref="ConditionRules"/>). Advanced (JSON logic)
     /// conditionals are not evaluated; a field behind one counts as visible.</para>
     /// <para><b>Repeat sections.</b> A <c>bcgovRepeatSection</c>'s answer is a
     /// list of rows, one per unit of the number question named by
@@ -500,7 +502,7 @@ namespace Myss.FormSpec
         /// checks a designer can trip over just by editing. Mirrors the structural
         /// subset of MyssContent's <c>form-spec-rules.ts</c> — a non-empty
         /// <c>components</c> array, every component keyed, keys unique across the
-        /// whole form, and every <c>conditional.when</c> pointing at a real field.
+        /// whole form, every condition pointing at a real field, and lists of conditions well formed.
         /// Version sequence and immutability are left to Strapi's lifecycle, the
         /// only place that can see the other rows; this is a fast 422, not the gate.
         /// </summary>
@@ -565,15 +567,7 @@ namespace Myss.FormSpec
             SortedSet<string> unknownTargets = [];
             foreach (JsonElement component in components)
             {
-                if (component.TryGetProperty("conditional", out JsonElement cond)
-                    && cond.ValueKind == JsonValueKind.Object
-                    && cond.TryGetProperty("when", out JsonElement when)
-                    && when.ValueKind == JsonValueKind.String
-                    && when.GetString() is { Length: > 0 } target
-                    && !seen.Contains(target))
-                {
-                    unknownTargets.Add(target);
-                }
+                unknownTargets.UnionWith(ConditionRules.Targets(component).Where(target => !seen.Contains(target)));
             }
 
             foreach (string target in unknownTargets)
@@ -581,6 +575,7 @@ namespace Myss.FormSpec
                 errors.Add(Error(target, FormSpecStructureKeywords.ConditionalUnknownField, $"A conditional refers to \"{target}\", which is not a field in this form."));
             }
 
+            errors.AddRange(ConditionRules.Errors(components));
             errors.AddRange(RepeatSectionErrors(components));
             errors.AddRange(ChannelRules.Errors(spec));
             return errors;
@@ -1326,20 +1321,30 @@ namespace Myss.FormSpec
         /// <summary>
         /// A Form.io simple conditional: show (or hide) the component when the
         /// answer to <c>when</c> equals <c>eq</c>. Compared as text, the way
-        /// Form.io compares them.
+        /// Form.io compares them. When <c>List</c> is set, the component has a
+        /// list of conditions instead, and <c>When</c> and <c>Eq</c> are unused.
         /// </summary>
-        private sealed record SimpleCondition(string When, string Eq, bool Show)
+        private sealed record SimpleCondition(string When, string Eq, bool Show, ConditionRules.ConditionList? List = null)
         {
             public static bool TryRead(JsonElement component, out SimpleCondition condition)
             {
                 condition = null!;
                 if (!component.TryGetProperty("conditional", out JsonElement cond)
-                    || cond.ValueKind != JsonValueKind.Object
-                    || !cond.TryGetProperty("when", out JsonElement when)
-                    || when.ValueKind != JsonValueKind.String
-                    || when.GetString() is not { Length: > 0 } target)
+                    || cond.ValueKind != JsonValueKind.Object)
                 {
                     return false;
+                }
+
+                // Form.io reads `when` first, and the list only without it.
+                if (ReadString(cond, "when") is not string target)
+                {
+                    if (!ConditionRules.TryRead(cond, out ConditionRules.ConditionList list))
+                    {
+                        return false;
+                    }
+
+                    condition = new SimpleCondition(string.Empty, string.Empty, list.Show, list);
+                    return true;
                 }
 
                 string eq = cond.TryGetProperty("eq", out JsonElement eqValue)
@@ -1370,8 +1375,10 @@ namespace Myss.FormSpec
 
             public bool IsSatisfied(AnswerScope scope)
             {
-                bool equal = string.Equals(scope.Text(When), Eq, StringComparison.Ordinal);
-                return Show ? equal : !equal;
+                bool met = List is null
+                    ? string.Equals(scope.Text(When), Eq, StringComparison.Ordinal)
+                    : List.IsMet(key => scope.TryGet(key, out JsonElement answer) ? answer : default);
+                return Show ? met : !met;
             }
         }
 

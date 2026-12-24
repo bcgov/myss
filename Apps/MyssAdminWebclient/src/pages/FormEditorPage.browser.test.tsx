@@ -1371,6 +1371,10 @@ describe("FormEditorPage channel rules", () => {
 
   // Opens the component's settings on the Channel rules tab.
   async function openChannelRules(key: string) {
+    await openSettings(key, "Channel rules");
+  }
+
+  async function openSettings(key: string, tabName: string) {
     const edit = await vi.waitFor(() => {
       const found = document
         .querySelector(`.builder-component [class~="formio-component-${key}"]`)
@@ -1383,8 +1387,8 @@ describe("FormEditorPage channel rules", () => {
     const tab = await vi.waitFor(() => {
       const found = [
         ...document.querySelectorAll<HTMLElement>(".formio-dialog .nav-link"),
-      ].find((link) => link.textContent?.trim() === "Channel rules");
-      expect(found, "no Channel rules tab").toBeTruthy();
+      ].find((link) => link.textContent?.trim() === tabName);
+      expect(found, `no ${tabName} tab`).toBeTruthy();
       return found!;
     });
     await page.elementLocator(tab).click();
@@ -1628,6 +1632,107 @@ describe("FormEditorPage channel rules", () => {
     await saveSettings();
 
     expect(channelRulesOf(await savedComponents(screen), "sin")).toBeUndefined();
+  });
+
+  const rents = {
+    type: "radio",
+    key: "rents",
+    label: "Do you rent?",
+    input: true,
+    values: [
+      { label: "Yes", value: "yes" },
+      { label: "No", value: "no" },
+    ],
+  };
+  const landlord = {
+    type: "textfield",
+    key: "landlord",
+    label: "Landlord's name",
+    input: true,
+    conditional: { show: true, when: "rents", eq: "yes" },
+  };
+
+  async function chooseIn(field: Element, option: string) {
+    const choice = page.elementLocator(field.querySelector(".choices")!);
+    await choice.click();
+    await choice.getByRole("option", { name: option, exact: true }).click();
+  }
+
+  function dialogField(key: string): Element {
+    const found = document.querySelector(`.formio-dialog .formio-component-${key}`);
+    expect(found, `no ${key} field in the dialog`).toBeTruthy();
+    return found!;
+  }
+
+  /** The rows of the dialog's list of conditions. */
+  function conditionRows(): Element[] {
+    return [
+      ...document.querySelectorAll('.formio-dialog [ref="datagrid-conditional.conditions-row"], .formio-dialog tr'),
+    ].filter((row) => row.querySelector(".formio-component-operator .choices"));
+  }
+
+  it("adds a second condition to a question's one, joined with OR", async () => {
+    mockGetDraft.mockResolvedValue(withComponents(rents, fullName, landlord, submit));
+    mockSaveDraft.mockResolvedValue({ ...draft, version: 3 });
+
+    const screen = await renderPage();
+    await screen.getByRole("button", { name: "Build form" }).click();
+    await openSettings("landlord", "Conditional");
+    await vi.waitFor(() => expect(conditionRows()).toHaveLength(1));
+    expect(conditionRows()[0].textContent).toContain("Do you rent?");
+    // Form.io's own one-condition panel is gone.
+    expect(document.querySelector(".formio-dialog")?.textContent).not.toContain("When the form component");
+
+    const add = [...document.querySelectorAll<HTMLElement>(".formio-dialog button")].find((button) =>
+      button.textContent?.includes("Add condition"),
+    );
+    await page.elementLocator(add!).click();
+    await vi.waitFor(() => expect(conditionRows()).toHaveLength(2));
+    await chooseIn(conditionRows()[1].querySelector(".formio-component-component")!, "Full name (fullName)");
+    await page
+      .elementLocator(conditionRows()[1].querySelector(".formio-component-value input")!)
+      .fill("Ada");
+    await chooseIn(dialogField("conditional\\.conjunction"), "At least one of them (OR)");
+    await saveSettings();
+
+    const saved = await savedComponents(screen);
+    expect(saved.find((c) => c.key === "landlord")?.conditional).toEqual({
+      show: true,
+      conjunction: "any",
+      conditions: [
+        { component: "rents", operator: "isEqual", value: "yes" },
+        { component: "fullName", operator: "isEqual", value: "Ada" },
+      ],
+    });
+  });
+
+  it("saves a question's settings unchanged without rewriting its condition, or adding one", async () => {
+    mockGetDraft.mockResolvedValue(withComponents(rents, landlord, submit));
+    mockSaveDraft.mockResolvedValue({ ...draft, version: 3 });
+
+    const screen = await renderPage();
+    await screen.getByRole("button", { name: "Build form" }).click();
+    await openSettings("landlord", "Conditional");
+    await saveSettings();
+    await openSettings("rents", "Conditional");
+    await saveSettings();
+
+    const saved = await savedComponents(screen);
+    expect(saved.find((c) => c.key === "landlord")?.conditional).toEqual(landlord.conditional);
+    expect(saved.find((c) => c.key === "rents")).not.toHaveProperty("conditional");
+  });
+
+  it("names an incomplete condition instead of saving", async () => {
+    const conditional = { show: true, conjunction: "all", conditions: [{ component: "rents", operator: "isEqual" }] };
+    mockGetDraft.mockResolvedValue(withComponents(rents, { ...landlord, conditional }, submit));
+
+    const screen = await renderPage();
+    await screen.getByRole("button", { name: "Save draft" }).click();
+
+    await expect
+      .element(screen.getByText('Condition 1 of "landlord" needs a value to compare with.').first())
+      .toBeVisible();
+    expect(mockSaveDraft).not.toHaveBeenCalled();
   });
 
   it("asks only whether a repeat section's count question is hidden", async () => {

@@ -23,10 +23,13 @@ import {
   CHANNEL_RULES_SCOPE,
   REQUEST_CHANNELS,
   builderOptions,
+  canonicalConditions,
   describeChannelRules,
   dropUnsetChannelRules,
+  expandConditions,
   findDuplicateKeys,
   findInvalidChannelRules,
+  findInvalidConditions,
   findInvalidRepeatSections,
   findUnknownConditionalTargets,
   flattenComponents,
@@ -40,6 +43,7 @@ import {
   setFormLayout,
   setLabel,
   setRequired,
+  tidyConditions,
   type EditableComponent,
   type FormLayout,
   type RequestChannel,
@@ -95,10 +99,10 @@ interface BuilderHandle {
 }
 
 // The builder's schema, without the empty values its Channel rules tab writes
-// for "As authored".
+// for "As authored" and with the conditions its dialog wrote tidied.
 function schemaOf(builder: BuilderHandle | null): FormType | undefined {
   const schema = builder?.instance?.schema;
-  return schema ? dropUnsetChannelRules(schema) : undefined;
+  return schema ? tidyConditions(dropUnsetChannelRules(schema)) : undefined;
 }
 
 /** The working copy and the editing state that travels with it. */
@@ -130,8 +134,12 @@ const INITIAL_EDITOR_STATE: EditorState = {
   fromTemplate: false,
 };
 
+// The builder writes conditions in its own shape, which alone is not an edit.
 function sameSpec(a: FormType | null, b: FormType | null): boolean {
-  return Utils._.isEqual(a, b);
+  return Utils._.isEqual(
+    a && canonicalConditions(a),
+    b && canonicalConditions(b),
+  );
 }
 
 function isNotFound(error: Error | null): boolean {
@@ -442,9 +450,11 @@ const SpecBuilder = memo(function SpecBuilder({
   // shared one would hand the next builder this one's listeners, which throw
   // once it is destroyed. Each builder gets its own copy.
   const [options] = useState(() => ({ ...builderOptions }));
+  // The settings dialog edits conditions as a list only.
+  const initialForm = useMemo(() => expandConditions(seed), [seed]);
   return (
     <FormBuilder
-      initialForm={seed}
+      initialForm={initialForm}
       options={options}
       onBuilderReady={
         onReady as unknown as React.ComponentProps<
@@ -467,6 +477,9 @@ function ruleErrors(spec: FormType): EditorError[] {
     errors.push({
       message: `A condition refers to a field that doesn't exist: ${key}`,
     });
+  }
+  for (const problem of findInvalidConditions(spec)) {
+    errors.push({ message: problem.message, field: problem.key });
   }
   for (const problem of findInvalidRepeatSections(spec)) {
     errors.push({ message: problem.message, field: problem.key });

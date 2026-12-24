@@ -77,6 +77,30 @@ Applicants see these questions together in one **Supporting documents** section
 above the submit button, wherever they sit on that part of the form; the
 preview shows them where you put them.
 
+**Conditions.** The **Conditional** tab of a question, content block or page
+lists the conditions that show (or hide) it: a question, a comparison and a
+value. Choose whether all of them must be met (AND) or at least one (OR). For a
+choice, the value is the option's value, not its label; for a checkbox it is
+`true` or `false`. To mix AND with OR, put the question in a panel and give the
+panel conditions of its own. In JSON:
+
+```json
+"conditional": {
+  "show": true,
+  "conjunction": "all",
+  "conditions": [
+    { "component": "inCare", "operator": "isEqual", "value": "yes" },
+    { "component": "childCount", "operator": "greaterThan", "value": 2 }
+  ]
+}
+```
+
+`conjunction` is `all` or `any`. The operators are `isEqual`, `isNotEqual`,
+`lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `isEmpty`
+and `isNotEmpty`; the last two take no `value`. A form with one condition can
+still use `{ "show": true, "when": "inCare", "eq": "yes" }`. An unanswered
+question counts as not equal to every value.
+
 **Channel rules.** A channel is how an application was started: **Client**
 (the applicant started it) or **Worker override** (a worker started it for a
 client who cannot submit their own). Channel rules apply to applications for

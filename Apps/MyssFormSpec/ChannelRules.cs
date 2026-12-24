@@ -11,7 +11,7 @@ namespace Myss.FormSpec
     /// <see cref="FormSpecValidator.ValidateSpecStructure"/>. A component's rules are an
     /// object keyed by known channels, each setting only <c>show</c> and
     /// <c>required</c>, as true or false; and a component shown in a channel does not
-    /// depend on a component hidden in it: through <c>conditional.when</c>,
+    /// depend on a component hidden in it: through its conditions,
     /// <c>myssMatches</c>, a day's <c>myssDateParts</c>, or as a repeat section's count
     /// question. The wording is shared with the two TypeScript
     /// copies through <c>Shared/validation/channel-specs.json</c>.
@@ -197,7 +197,7 @@ namespace Myss.FormSpec
         }
 
         /// <summary>
-        /// The components this one reads, each once: its conditional's field, the email it
+        /// The components this one reads, each once: its conditions' questions, the email it
         /// confirms, and, for a day, its month and year.
         /// </summary>
         private static List<string> DependencyTargets(JsonElement component)
@@ -210,18 +210,13 @@ namespace Myss.FormSpec
 
             string?[] targets =
             [
-                ConditionalTarget(component),
+                .. ConditionRules.Targets(component),
                 ReadString(properties, "myssMatches"),
                 ReadString(dateParts, "month"),
                 ReadString(dateParts, "year"),
             ];
             return [.. targets.OfType<string>().Distinct(StringComparer.Ordinal)];
         }
-
-        private static string? ConditionalTarget(JsonElement component) =>
-            component.TryGetProperty("conditional", out JsonElement conditional)
-                ? ReadString(conditional, "when")
-                : null;
 
         private static string? RepeatCount(JsonElement section)
         {

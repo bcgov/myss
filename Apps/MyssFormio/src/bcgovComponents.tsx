@@ -59,6 +59,7 @@ import {
   parseNumberText,
 } from "./numberText";
 import calloutStyles from "./Callout.module.css";
+import { installConditionOperators } from "./conditions";
 import { setCanadaPostApiKey } from "./config";
 import { BcgovHostSlotComponent } from "./hostSlot";
 import {
@@ -993,6 +994,10 @@ export function registerBcgovComponents(
     setCanadaPostApiKey(options.canadaPostApiKey);
   }
   if (registered) return;
+  installConditionOperators(
+    (Utils as unknown as { ConditionOperators: Record<string, unknown> })
+      .ConditionOperators,
+  );
   const setComponent = (
     Components as unknown as {
       setComponent(name: string, comp: FormioFieldCtor | unknown): void;

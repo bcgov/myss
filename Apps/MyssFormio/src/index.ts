@@ -37,11 +37,14 @@ export {
 export {
   findDuplicateKeys,
   findInvalidChannelRules,
+  findInvalidConditions,
   findInvalidRepeatSections,
   findUnknownConditionalTargets,
   type ChannelRuleProblem,
+  type ConditionProblem,
   type RepeatSectionProblem,
 } from "./specRules";
+export { canonicalConditions, expandConditions, tidyConditions } from "./conditions";
 export { resolveSpecForChannel } from "./channelSpec";
 export {
   CHANNEL_RULES_SCOPE,
