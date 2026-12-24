@@ -15,6 +15,9 @@ import { forEachComponent } from "./specWalk";
 /** Question types that pick from a fixed set of answers. */
 const CHOICE_TYPES = ["radio", "select", "checkbox"] as const;
 
+/** A question answered by ticking any of its options. */
+const SELECT_BOXES_TYPE = "selectboxes";
+
 /** Question types that take a typed answer. `currency` is offered as "Amount". */
 const TEXT_TYPES = [
   "textfield",
@@ -42,6 +45,7 @@ const ADDRESS_TYPE = "bcgovAddressAutocomplete";
  */
 export const QUESTION_TYPES = [
   ...CHOICE_TYPES,
+  SELECT_BOXES_TYPE,
   ...TEXT_TYPES,
   ...DATE_TYPES,
   ...DOCUMENT_TYPES,
@@ -409,6 +413,79 @@ const repeatSectionSettings = [
     ],
   },
 ];
+
+/**
+ * The choices for a checkbox group's exclusive option: "None", then each of
+ * the group's own options, read from the settings being edited. An option
+ * without a value cannot be named.
+ */
+export function exclusiveOptionChoices(
+  edited: unknown,
+): { label: string; value: string }[] {
+  const values =
+    typeof edited === "object" &&
+    edited !== null &&
+    Array.isArray((edited as { values?: unknown }).values)
+      ? (edited as { values: unknown[] }).values
+      : [];
+  const choices = [{ label: "None", value: "" }];
+  for (const option of values) {
+    if (typeof option !== "object" || option === null) continue;
+    const { label, value } = option as { label?: unknown; value?: unknown };
+    const text =
+      typeof value === "string" || typeof value === "number"
+        ? String(value)
+        : "";
+    if (text === "") continue;
+    choices.push({
+      label: typeof label === "string" && label !== "" ? label : text,
+      value: text,
+    });
+  }
+  return choices;
+}
+
+// A checkbox group's Data tab: no "Multiple values" (the answer is already
+// one boolean per option), and the option, if any, that is ticked alone, such
+// as "None of the above". Stored as `properties.myssExclusive`, which the
+// browser (selectBoxes.tsx) and the API (SelectBoxes.cs) both read.
+const selectBoxesDataSettings = {
+  key: "data",
+  components: [
+    { key: "multiple", ignore: true },
+    {
+      type: "select",
+      key: "properties.myssExclusive",
+      label: "Option that is ticked alone",
+      description:
+        'Optional. Ticking this option, such as "None of the above", clears the others, and ticking another clears it.',
+      input: true,
+      weight: 15,
+      dataSrc: "custom",
+      valueProperty: "value",
+      refreshOn: "values",
+      clearOnRefresh: false,
+      data: {
+        custom(context: { data?: unknown }) {
+          return exclusiveOptionChoices(context.data);
+        },
+      },
+    },
+  ],
+};
+
+// Form.io's least and most ticked counts are checked in the browser alone, so
+// they are not offered.
+const selectBoxesValidationSettings = {
+  key: "validation",
+  components: [
+    { key: "validate.minSelectedCount", ignore: true },
+    { key: "validate.maxSelectedCount", ignore: true },
+    { key: "minSelectedCountMessage", ignore: true },
+    { key: "maxSelectedCountMessage", ignore: true },
+    ...scriptValidatorsOff,
+  ],
+};
 
 // A checkbox can sit under a question of its own ("Acknowledgement"), drawn
 // above it as a label; its Label stays the text beside the box.
@@ -803,6 +880,12 @@ const typeSettings: Record<string, unknown[]> = {
     checkboxQuestionSettings,
     answerChannelRules,
   ],
+  [SELECT_BOXES_TYPE]: [
+    lockedKey,
+    selectBoxesDataSettings,
+    selectBoxesValidationSettings,
+    answerChannelRules,
+  ],
   bcgovCallout: [...calloutSettings, displayChannelRules],
   bcgovInlineAlert: [...inlineAlertSettings, displayChannelRules],
   // Its rows' questions carry their own Required; the section's has no effect.
@@ -840,7 +923,7 @@ export const builderOptions = {
       title: "Choices",
       weight: 0,
       default: true,
-      components: palette(CHOICE_TYPES),
+      components: palette([...CHOICE_TYPES, SELECT_BOXES_TYPE]),
     },
     // An explicit false renders aria-expanded="false"; left out, it is empty.
     text: {

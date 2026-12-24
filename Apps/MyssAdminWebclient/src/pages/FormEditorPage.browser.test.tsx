@@ -1653,9 +1653,10 @@ describe("FormEditorPage channel rules", () => {
   };
 
   async function chooseIn(field: Element, option: string) {
-    const choice = page.elementLocator(field.querySelector(".choices")!);
-    await choice.click();
-    await choice.getByRole("option", { name: option, exact: true }).click();
+    await page.elementLocator(field.querySelector(".choices")!).click();
+    // Form.io redraws a list's options just after it first opens, so a locator made
+    // from the list goes stale. Only the open list's options are visible.
+    await page.getByRole("option", { name: option, exact: true }).click();
   }
 
   function dialogField(key: string): Element {
@@ -1678,8 +1679,10 @@ describe("FormEditorPage channel rules", () => {
     const screen = await renderPage();
     await screen.getByRole("button", { name: "Build form" }).click();
     await openSettings("landlord", "Conditional");
-    await vi.waitFor(() => expect(conditionRows()).toHaveLength(1));
-    expect(conditionRows()[0].textContent).toContain("Do you rent?");
+    await vi.waitFor(() => {
+      expect(conditionRows()).toHaveLength(1);
+      expect(conditionRows()[0].textContent).toContain("Do you rent?");
+    });
     // Form.io's own one-condition panel is gone.
     expect(document.querySelector(".formio-dialog")?.textContent).not.toContain("When the form component");
 

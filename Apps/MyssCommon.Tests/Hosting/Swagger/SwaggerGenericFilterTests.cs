@@ -33,7 +33,7 @@ namespace Myss.Common.Tests.Hosting.Swagger
         [Fact]
         public void IgnoresASchemaReference_ForAGenericType()
         {
-            // Only a concrete schema is mutable in Microsoft.OpenApi 2.
+            // Only a concrete schema is mutable in Microsoft.OpenApi.
             var reference = new OpenApiSchemaReference("ListOfString");
 
             Exception? thrown = Record.Exception(

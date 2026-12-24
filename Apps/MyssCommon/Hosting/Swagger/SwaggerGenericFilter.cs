@@ -9,7 +9,7 @@ namespace Myss.Common.Hosting.Swagger
         {
             var type = context.Type;
 
-            // Microsoft.OpenApi 2 hands filters a read-only interface; only the
+            // Microsoft.OpenApi hands filters a read-only interface; only the
             // concrete schema is mutable (a schema reference is not).
             if (!type.IsGenericType || schema is not OpenApiSchema concreteSchema)
             {

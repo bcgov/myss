@@ -10,9 +10,9 @@ portal (bcgov). Six deployable apps under `Apps/`, plus ADRs under
 
 | App | Stack | Role |
 | --- | --- | --- |
-| `Apps/MyssApi` | C# / ASP.NET Core .NET 10 | The citizen API. Modular monolith; owns the database migrations; namespace `Myss.Api` |
+| `Apps/MyssApi` | C# / ASP.NET Core .NET 11 | The citizen API. Modular monolith; owns the database migrations; namespace `Myss.Api` |
 | `Apps/MyssWebclient` | React 19 + Vite + TS | Citizen SPA; BC Gov Design System; Form.io renderer |
-| `Apps/MyssAdminApi` | C# / ASP.NET Core .NET 10 | The staff API: form and rates editors, worker application review, bus pass PDF; shares the database, never migrates it; namespace `Myss.AdminApi` |
+| `Apps/MyssAdminApi` | C# / ASP.NET Core .NET 11 | The staff API: form and rates editors, worker application review, bus pass PDF; shares the database, never migrates it; namespace `Myss.AdminApi` |
 | `Apps/MyssAdminWebclient` | React 19 + Vite + TS | The staff SPA (form and rates editors, application review); IDIR sign-in only |
 | `Apps/MyssData` | C# class library | The EF model both APIs use (Forms, Intake, Platform contexts, event store, intake projection); namespace `Myss.Data` (ADR-0010) |
 | `Apps/MyssFormSpec` | C# class library | `FormSpecValidator` and the domain rules it runs, shared by both APIs; namespace `Myss.FormSpec` |
@@ -21,7 +21,7 @@ portal (bcgov). Six deployable apps under `Apps/`, plus ADRs under
 | `Apps/MyssWebCommon` | TS package `@myss/web-common` | What both webclients run the same way: sign-in (access token, OIDC settings, SiteMinder sign-out, idle timeout, `/auth/me`), runtime settings, the API shapes both APIs share, and a few components |
 | `Apps/MyssContent` | Strapi 5 | Content engine; owns versioned Form.io specs |
 | `Apps/IcmApi` | C# class library + Refit | Typed client for ICM (Siebel); namespace `Icm.Api` |
-| `Apps/IcmApi.Host` | C# / ASP.NET Core .NET 10 | The ICM middleware: hosts IcmApi behind `POST v1/bus-pass/applications` for MyssApi; namespace `Icm.Api.Host` |
+| `Apps/IcmApi.Host` | C# / ASP.NET Core .NET 11 | The ICM middleware: hosts IcmApi behind `POST v1/bus-pass/applications` for MyssApi; namespace `Icm.Api.Host` |
 | `Apps/IcmApi.Console` | C# console app | Hand-run functional test against a real ICM |
 
 ## Secrets: do not read them
@@ -178,7 +178,7 @@ against MyssAdminApi.
   (read models, not table rows); no cross-schema joins. Enforcement mechanism is still
   open, so keep cross-module call sites injectable, and record any cross-module
   dependency as a new ADR.
-- **ADR-0003** — C#/.NET 10 with EF Core code-first. The EF model is the source of
+- **ADR-0003** — C#/.NET 11 with EF Core code-first. The EF model is the source of
   truth for schema; migrations are reviewed in the same PR as the model change.
 - **ADR-0005** — no durable broker today. Publish notifications through one platform
   seam, never direct module-to-module calls.
@@ -264,7 +264,7 @@ them, links them to the submission and sends them to ICM. The limits are in
 **The browser runs the same rules.** `Apps/MyssFormio/src/` (`@myss/formio`, used by
 both webclients so the admin editor's preview renders exactly what citizens see) re-registers
 Form.io's stock input types (`textfield`, `email`, `textarea`, `number`, `select`,
-`checkbox`, `radio`, `datetime`, `button`) with wrappers that keep the stock class's value
+`checkbox`, `selectboxes`, `radio`, `datetime`, `button`) with wrappers that keep the stock class's value
 handling and validation and draw the BC Gov Design System component instead
 (`bcgovField.tsx` is the shared base), so every published spec renders with the design
 system without a spec change. `validationRules.ts` is the TypeScript mirror of the domain
@@ -301,6 +301,18 @@ question that is not hidden, outside every repeat section; a maximum from 1 to 5
 section and no document upload question inside one) has three copies, Strapi's `form-spec-rules.ts`, the editor's
 `specRules.ts` and `FormSpecValidator.ValidateSpecStructure`, held together by
 `Shared/validation/repeat-section-specs.json`.
+
+**Checkbox groups** (MYSS-400). A `selectboxes` question (`Apps/MyssFormio/src/selectBoxes.tsx`,
+"Checkbox group" in the editor's Choices) is answered by ticking any of its options; its
+answer is one boolean per option, keyed by the option's value (`{"food": true, "none": false}`).
+Required means at least one ticked. A follow-up question hangs off one option with a simple
+conditional whose `eq` is that option's value; `FormSpecValidator` reads it as Form.io does
+(`String(answer[eq]) === String(show)`), so "show" shows while the option is ticked.
+`properties.myssExclusive` may name one option, such as "None of the above", that is ticked
+alone: the browser clears the others when it is ticked and clears it when another is, and the
+API refuses an answer with both (`SelectBoxes.IsWellFormed`, `FORM.FIELD.WRONG_TYPE`), as it does
+a ticked key that is not an option. Form.io's least and most ticked counts are browser-only,
+so the editor does not offer them. The staff review lists the ticked labels.
 
 **Document upload questions** (MYSS-367). A `bcgovDocumentUpload`
 (`Apps/MyssFormio/src/documentUpload.tsx`) is answered with files: each one is a supporting

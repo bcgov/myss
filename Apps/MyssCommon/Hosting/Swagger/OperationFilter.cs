@@ -27,7 +27,7 @@ namespace Myss.Common.Hosting.Swagger
             {
                 foreach (IOpenApiParameter openApiParameter in operation.Parameters)
                 {
-                    // Microsoft.OpenApi 2 exposes parameters through a read-only
+                    // Microsoft.OpenApi exposes parameters through a read-only
                     // interface; only the concrete type is mutable. A reference
                     // to a shared component parameter is left as declared.
                     if (openApiParameter is not OpenApiParameter parameter)

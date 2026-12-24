@@ -6,6 +6,7 @@ import {
   addressTargetOptions,
   builderOptions,
   countQuestionOptions,
+  exclusiveOptionChoices,
   isRepeatCountQuestion,
 } from "./builderOptions";
 import { CHANNEL_RULES_SCOPE } from "./requestChannels";
@@ -103,9 +104,13 @@ describe("builderOptions", () => {
     });
     for (const type of questions) {
       const dataTab = overridesFor(type).find((tab) => tab.key === "data");
-      expect(dataTab?.components, type).toEqual([
-        { key: "multiple", ignore: true },
-      ]);
+      // A checkbox group also names its exclusive option there.
+      expect(
+        dataTab?.components?.filter(
+          (f) => f.key !== "properties.myssExclusive",
+        ),
+        type,
+      ).toEqual([{ key: "multiple", ignore: true }]);
     }
     // The others have no Data tab; an override would invent an empty one.
     for (const type of CONTENT) {
@@ -136,6 +141,36 @@ describe("builderOptions", () => {
     expect(
       overridesFor("currency").find((tab) => tab.key === "data")?.components,
     ).toEqual([{ key: "multiple", ignore: true }]);
+  });
+
+  it("offers a checkbox group among the choices", () => {
+    expect(Object.keys(builderOptions.builder.choices.components)).toContain(
+      "selectboxes",
+    );
+  });
+
+  it("lets a checkbox group name the option that is ticked alone", () => {
+    const dataTab = overridesFor("selectboxes").find(
+      (tab) => tab.key === "data",
+    );
+    expect(dataTab?.components).toContainEqual(
+      expect.objectContaining({
+        key: "properties.myssExclusive",
+        type: "select",
+      }),
+    );
+  });
+
+  it("does not offer a checkbox group's least and most ticked counts, which the API does not check", () => {
+    const validationTab = overridesFor("selectboxes").find(
+      (tab) => tab.key === "validation",
+    );
+    for (const key of [
+      "validate.minSelectedCount",
+      "validate.maxSelectedCount",
+    ]) {
+      expect(validationTab?.components).toContainEqual({ key, ignore: true });
+    }
   });
 
   it("lets a checkbox carry a question above it", () => {
@@ -293,6 +328,34 @@ describe("the address lookup in the builder", () => {
         instance: { options: { editForm: spec, editComponent: { key: "street" } } },
       }),
     ).toEqual(addressTargetOptions(spec, "street"));
+  });
+});
+
+describe("exclusiveOptionChoices", () => {
+  it("offers None, then each of the group's options by label", () => {
+    expect(
+      exclusiveOptionChoices({
+        values: [
+          { label: "Food", value: "food" },
+          { label: "", value: 10 },
+          { label: "No value", value: "" },
+          "not an option",
+          { label: "None of the above", value: "none" },
+        ],
+      }),
+    ).toEqual([
+      { label: "None", value: "" },
+      { label: "Food", value: "food" },
+      { label: "10", value: "10" },
+      { label: "None of the above", value: "none" },
+    ]);
+  });
+
+  it("offers only None before any option is added", () => {
+    expect(exclusiveOptionChoices({})).toEqual([{ label: "None", value: "" }]);
+    expect(exclusiveOptionChoices(undefined)).toEqual([
+      { label: "None", value: "" },
+    ]);
   });
 });
 
