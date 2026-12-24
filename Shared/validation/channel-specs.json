@@ -16,7 +16,7 @@
     "show: false removes the component, and everything inside it, from the form",
     "for that channel; required sets validate.required for that channel. A",
     "component shown in a channel must not depend on a component hidden in it:",
-    "through conditional.when, properties.myssMatches, a day's myssDateParts",
+    "through its conditions, properties.myssMatches, a day's myssDateParts",
     "(when myssValidator is dateParts), or as a repeat section's count question.",
     "",
     "Each publish case expects exactly the listed problems, in this order and in",

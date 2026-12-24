@@ -238,6 +238,45 @@ describe("validateFormSpec: repeat sections", () => {
 
 // The cases are shared with MyssFormio's specRules and the API's
 // ValidateSpecStructure, so the three copies of the rule word every problem alike.
+describe("validateFormSpec: lists of conditions", () => {
+  const shared = JSON.parse(
+    readFileSync(resolve(__dirname, "../../../../Shared/validation/condition-specs.json"), "utf8"),
+  ) as { publishCases: { name: string; spec: unknown; problems: string[] }[] };
+
+  it("has cases to run", () => {
+    expect(shared.publishCases.length).toBeGreaterThan(0);
+  });
+
+  it.each(shared.publishCases)("$name", ({ spec, problems }) => {
+    const violations = validateFormSpec(spec);
+
+    expect(violations.map((v) => v.message)).toEqual(problems);
+    expect(violations.every((v) => v.keyword === FormSpecRule.ConditionsInvalid)).toBe(true);
+  });
+
+  it("rejects a listed condition on a field that does not exist, or is hidden for the channel", () => {
+    const conditional = {
+      conditions: [
+        { component: "a", operator: "isEqual", value: "yes" },
+        { component: "gone", operator: "isEqual", value: "yes" },
+      ],
+    };
+    const violations = validateFormSpec({
+      components: [
+        { type: "radio", key: "a", properties: { myssChannels: { client: { show: false } } } },
+        { type: "textfield", key: "x", conditional },
+      ],
+    });
+
+    expect(keywords(violations)).toEqual([
+      FormSpecRule.ConditionalUnknownField,
+      FormSpecRule.ChannelRulesInvalid,
+    ]);
+  });
+});
+
+// The cases are shared with MyssFormio's specRules and the API's
+// ValidateSpecStructure, so the three copies of the rule word every problem alike.
 describe("validateFormSpec: channel rules", () => {
   const shared = JSON.parse(
     readFileSync(resolve(__dirname, "../../../../Shared/validation/channel-specs.json"), "utf8"),

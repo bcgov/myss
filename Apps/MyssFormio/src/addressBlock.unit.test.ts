@@ -1,3 +1,4 @@
+import { expandConditions } from "./conditions";
 import { describe, expect, it } from "vitest";
 
 import { ADDRESS_BLOCK_SCHEMA } from "./addressBlock";
@@ -20,8 +21,8 @@ const form = {
 
 describe("the address section", () => {
   it("is offered in the Text entry group", () => {
-    expect(builderOptions.builder.text.components.addressSection.schema).toBe(
-      ADDRESS_BLOCK_SCHEMA,
+    expect(builderOptions.builder.text.components.addressSection.schema).toEqual(
+      expandConditions(ADDRESS_BLOCK_SCHEMA),
     );
   });
 

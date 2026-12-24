@@ -2,9 +2,18 @@
 // up as the designer edits, instead of coming back as a server refusal on
 // Publish. The authoritative gate is MyssContent's form-spec-rules.ts (run at
 // publish time); these functions are a convenience copy of its duplicate-key,
-// unknown-conditional-target, repeat-section and channel rules and must stay in
+// unknown-conditional-target, condition-list, repeat-section and channel rules
+// and must stay in
 // step with it. No fetch, no React.
 
+import {
+  comparesNumbers,
+  conditionNumber,
+  conditionText,
+  conditionalTargets,
+  isConditionOperator,
+  takesValue,
+} from "./conditions";
 import {
   REQUEST_CHANNEL_IDS,
   channelRulesOf,
@@ -63,9 +72,9 @@ export function findDuplicateKeys(spec: unknown): string[] {
 }
 
 /**
- * `conditional.when` values that name a key no component in the form has, sorted.
- * Only the simple `when` form is a key reference; advanced json-logic
- * conditionals carry no `when` and are ignored (as the server rule does).
+ * Keys a condition names (`conditional.when`, or a listed condition's
+ * `component`) that no component in the form has, sorted. Advanced json-logic
+ * conditionals name no key and are ignored (as the server rule does).
  */
 export function findUnknownConditionalTargets(spec: unknown): string[] {
   const components = collectComponents(spec);
@@ -78,14 +87,70 @@ export function findUnknownConditionalTargets(spec: unknown): string[] {
 
   const unknown = new Set<string>();
   for (const component of components) {
-    if (!isRecord(component.conditional)) continue;
-    const when = component.conditional.when;
-    if (typeof when === "string" && when.length > 0 && !keys.has(when)) {
-      unknown.add(when);
+    for (const target of conditionalTargets(component)) {
+      if (!keys.has(target)) unknown.add(target);
     }
   }
 
   return [...unknown].sort((a, b) => a.localeCompare(b));
+}
+
+/** One problem with a component's list of conditions, worded for the designer. */
+export interface ConditionProblem {
+  readonly key: string;
+  readonly message: string;
+}
+
+/**
+ * Problems with the components' condition lists, in document order: a list
+ * joined with "all" or "any", never beside a single condition, each condition
+ * naming a question, a supported comparison and the value it needs. That the
+ * question exists is the unknown-target rule's check. A keyless component is
+ * left to the key rules.
+ */
+export function findInvalidConditions(spec: unknown): ConditionProblem[] {
+  const problems: ConditionProblem[] = [];
+  for (const { key, conditional } of collectComponents(spec)) {
+    if (typeof key !== "string" || key.trim() === "") continue;
+    for (const message of conditionListProblems(key, conditional)) problems.push({ key, message });
+  }
+  return problems;
+}
+
+function conditionListProblems(key: string, conditional: unknown): string[] {
+  if (!isRecord(conditional)) return [];
+  const { conditions, conjunction, show, when } = conditional;
+  if (conditions === undefined || conditions === null) return [];
+  if (!Array.isArray(conditions)) return [`The conditions of "${key}" must be a list.`];
+  if (conditions.length === 0) return [];
+
+  const problems: string[] = [];
+  if (typeof when === "string" && when.length > 0) {
+    problems.push(`"${key}" has both a single condition ("when") and a list of conditions; use one of them.`);
+  }
+  if (conjunction !== undefined && conjunction !== null && !["", "all", "any"].includes(conjunction as string)) {
+    problems.push(`The conditions of "${key}" must be joined with "all" or "any".`);
+  }
+  if (show !== undefined && ![true, false, "true", "false"].includes(show as string | boolean)) {
+    problems.push(`The conditions of "${key}" must set "show" to true or false.`);
+  }
+  conditions.forEach((condition: unknown, index) => {
+    const problem = conditionProblem(condition);
+    if (problem) problems.push(`Condition ${index + 1} of "${key}" ${problem}`);
+  });
+  return problems;
+}
+
+function conditionProblem(condition: unknown): string | undefined {
+  if (!isRecord(condition)) return "must be an object.";
+  const { component, operator, value } = condition;
+  if (typeof component !== "string" || component.length === 0) return "needs a question.";
+  if (typeof operator !== "string" || operator.length === 0) return "needs a comparison.";
+  if (!isConditionOperator(operator)) return `uses the comparison "${operator}", which is not supported.`;
+  if (!takesValue(operator)) return undefined;
+  if (conditionText(value).trim() === "") return "needs a value to compare with.";
+  if (comparesNumbers(operator) && conditionNumber(value) === undefined) return "needs a number to compare with.";
+  return undefined;
 }
 
 /**
@@ -224,7 +289,7 @@ interface PlacedComponent {
  * order: each component's rules are an object keyed by known channels, each
  * setting only `show` and `required`, as true or false; and a component shown
  * in a channel does not depend on a component hidden in it: through
- * `conditional.when`, `myssMatches`, a day's `myssDateParts`, or as a repeat
+ * its conditions, `myssMatches`, a day's `myssDateParts`, or as a repeat
  * section's count question. A keyless component is left to the key rules.
  */
 export function findInvalidChannelRules(spec: unknown): ChannelRuleProblem[] {
@@ -333,7 +398,7 @@ function channelDependencyProblems(
 }
 
 /**
- * The components this one reads, each once: its conditional's field, the email
+ * The components this one reads, each once: its conditions' questions, the email
  * it confirms, and, for a day, its month and year.
  */
 function dependencyTargets(component: Record<string, unknown>): string[] {
@@ -341,7 +406,7 @@ function dependencyTargets(component: Record<string, unknown>): string[] {
   const dateParts: Record<string, unknown> =
     properties.myssValidator === "dateParts" && isRecord(properties.myssDateParts) ? properties.myssDateParts : {};
   const targets = [
-    conditionalTarget(component),
+    ...conditionalTargets(component),
     nonEmptyString(properties.myssMatches),
     nonEmptyString(dateParts.month),
     nonEmptyString(dateParts.year),
@@ -351,12 +416,6 @@ function dependencyTargets(component: Record<string, unknown>): string[] {
 
 function nonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-function conditionalTarget(component: Record<string, unknown>): string | undefined {
-  if (!isRecord(component.conditional)) return undefined;
-  const when = component.conditional.when;
-  return typeof when === "string" && when.length > 0 ? when : undefined;
 }
 
 function repeatCountOf(section: Record<string, unknown>): string | undefined {

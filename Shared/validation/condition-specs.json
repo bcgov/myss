@@ -1,0 +1,281 @@
+{
+  "$comment": [
+    "SHARED CONDITION CASES - the contract between every copy of the rules for a",
+    "component shown or hidden by a list of conditions:",
+    "  visibilityCases  Apps/MyssFormio/src/conditions.ts (the browser, through Form.io's own",
+    "                   checkCondition), Apps/MyssFormSpec/ConditionRules.cs (the APIs)",
+    "  publishCases     Apps/MyssContent/src/lib/form-spec-rules.ts (Strapi, the authoritative gate),",
+    "                   Apps/MyssFormio/src/specRules.ts (the form editor's early warning),",
+    "                   Apps/MyssFormSpec/ConditionRules.cs (ValidateSpecStructure, the API's fast 422)",
+    "",
+    "The list is Form.io's own shape: conditional.conditions, each",
+    "{ component, operator, value }, joined by conditional.conjunction, 'all' (AND,",
+    "also when left out) or 'any' (OR). conditional.show says whether meeting them",
+    "shows (true, also when left out) or hides the component. The single",
+    "condition { when, eq, show } is the older shape and still valid.",
+    "",
+    "An unanswered question is 'not equal' to every value, and an unticked checkbox",
+    "is an answer (false), not an empty one.",
+    "",
+    "Each publish case expects exactly the listed problems, in this order and in",
+    "this wording, and is otherwise a valid spec."
+  ],
+  "operators": [
+    "isEqual", "isNotEqual", "lessThan", "lessThanOrEqual",
+    "greaterThan", "greaterThanOrEqual", "isEmpty", "isNotEmpty"
+  ],
+  "visibilityCases": [
+    {
+      "name": "all: every condition is met",
+      "conditional": { "show": true, "conjunction": "all", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "no" } ] },
+      "answers": { "a": "yes", "b": "no" }, "visible": true
+    },
+    {
+      "name": "all: one condition is not met",
+      "conditional": { "show": true, "conjunction": "all", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "no" } ] },
+      "answers": { "a": "yes", "b": "yes" }, "visible": false
+    },
+    {
+      "name": "any: one condition is met",
+      "conditional": { "show": true, "conjunction": "any", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "no", "b": "yes" }, "visible": true
+    },
+    {
+      "name": "any: no condition is met",
+      "conditional": { "show": true, "conjunction": "any", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "no" }, "visible": false
+    },
+    {
+      "name": "show and conjunction left out: shown when all are met",
+      "conditional": { "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "yes", "b": "yes" }, "visible": true
+    },
+    {
+      "name": "show and conjunction left out: hidden when one is not met",
+      "conditional": { "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "yes", "b": "no" }, "visible": false
+    },
+    {
+      "name": "show false, all: hidden when every condition is met",
+      "conditional": { "show": false, "conjunction": "all", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "yes", "b": "yes" }, "visible": false
+    },
+    {
+      "name": "show as the text false, any: shown when no condition is met",
+      "conditional": { "show": "false", "conjunction": "any", "conditions": [
+        { "component": "a", "operator": "isEqual", "value": "yes" }, { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "no", "b": "no" }, "visible": true
+    },
+    {
+      "name": "is equal to: a number answer and the text of the number",
+      "conditional": { "conditions": [ { "component": "n", "operator": "isEqual", "value": "1000.50" } ] },
+      "answers": { "n": 1000.5 }, "visible": true
+    },
+    {
+      "name": "is equal to: zero",
+      "conditional": { "conditions": [ { "component": "n", "operator": "isEqual", "value": "0" } ] },
+      "answers": { "n": 0 }, "visible": true
+    },
+    {
+      "name": "is equal to: text answers are compared as typed, not as numbers",
+      "conditional": { "conditions": [ { "component": "a", "operator": "isEqual", "value": "7" } ] },
+      "answers": { "a": "007" }, "visible": false
+    },
+    {
+      "name": "is equal to: a ticked checkbox and the text true",
+      "conditional": { "conditions": [ { "component": "c", "operator": "isEqual", "value": "true" } ] },
+      "answers": { "c": true }, "visible": true
+    },
+    {
+      "name": "is equal to: an unticked checkbox and false",
+      "conditional": { "conditions": [ { "component": "c", "operator": "isEqual", "value": false } ] },
+      "answers": { "c": false }, "visible": true
+    },
+    {
+      "name": "is equal to: one of a list of answers",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isEqual", "value": "rent" } ] },
+      "answers": { "m": [ "food", "rent" ] }, "visible": true
+    },
+    {
+      "name": "is not equal to: none of a list of answers",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isNotEqual", "value": "rent" } ] },
+      "answers": { "m": [ "food", "rent" ] }, "visible": false
+    },
+    {
+      "name": "is equal to: a ticked box in a set of boxes",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isEqual", "value": "rent" } ] },
+      "answers": { "m": { "food": false, "rent": true } }, "visible": true
+    },
+    {
+      "name": "is equal to: an unticked box in a set of boxes",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isEqual", "value": "food" } ] },
+      "answers": { "m": { "food": false, "rent": true } }, "visible": false
+    },
+    {
+      "name": "is not equal to: another answer",
+      "conditional": { "conditions": [ { "component": "a", "operator": "isNotEqual", "value": "yes" } ] },
+      "answers": { "a": "no" }, "visible": true
+    },
+    {
+      "name": "is not equal to: no answer",
+      "conditional": { "conditions": [ { "component": "a", "operator": "isNotEqual", "value": "yes" } ] },
+      "answers": {}, "visible": true
+    },
+    {
+      "name": "is less than: below",
+      "conditional": { "conditions": [ { "component": "n", "operator": "lessThan", "value": "10" } ] },
+      "answers": { "n": 9 }, "visible": true
+    },
+    {
+      "name": "is less than: no answer",
+      "conditional": { "conditions": [ { "component": "n", "operator": "lessThan", "value": "10" } ] },
+      "answers": {}, "visible": false
+    },
+    {
+      "name": "is less than or equal to: equal, given as text",
+      "conditional": { "conditions": [ { "component": "n", "operator": "lessThanOrEqual", "value": "18" } ] },
+      "answers": { "n": 18 }, "visible": true
+    },
+    {
+      "name": "is greater than: equal",
+      "conditional": { "conditions": [ { "component": "n", "operator": "greaterThan", "value": 18 } ] },
+      "answers": { "n": 18 }, "visible": false
+    },
+    {
+      "name": "is greater than or equal to: equal, given as text",
+      "conditional": { "conditions": [ { "component": "n", "operator": "greaterThanOrEqual", "value": "18" } ] },
+      "answers": { "n": 18 }, "visible": true
+    },
+    {
+      "name": "is greater than: a number typed in a text question",
+      "conditional": { "conditions": [ { "component": "a", "operator": "greaterThan", "value": "9" } ] },
+      "answers": { "a": "10" }, "visible": true
+    },
+    {
+      "name": "is greater than: text that is not a number",
+      "conditional": { "conditions": [ { "component": "a", "operator": "greaterThan", "value": "9" } ] },
+      "answers": { "a": "ten" }, "visible": false
+    },
+    {
+      "name": "is empty: no answer",
+      "conditional": { "conditions": [ { "component": "a", "operator": "isEmpty" } ] },
+      "answers": {}, "visible": true
+    },
+    {
+      "name": "is empty: only spaces",
+      "conditional": { "conditions": [ { "component": "a", "operator": "isEmpty" } ] },
+      "answers": { "a": "  " }, "visible": true
+    },
+    {
+      "name": "is empty: an empty list",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isEmpty" } ] },
+      "answers": { "m": [] }, "visible": true
+    },
+    {
+      "name": "is not empty: a set of boxes with none ticked",
+      "conditional": { "conditions": [ { "component": "m", "operator": "isNotEmpty" } ] },
+      "answers": { "m": { "food": false } }, "visible": false
+    },
+    {
+      "name": "is not empty: zero",
+      "conditional": { "conditions": [ { "component": "n", "operator": "isNotEmpty" } ] },
+      "answers": { "n": 0 }, "visible": true
+    },
+    {
+      "name": "is not empty: an answer of false",
+      "conditional": { "conditions": [ { "component": "c", "operator": "isNotEmpty" } ] },
+      "answers": { "c": false }, "visible": true
+    },
+    {
+      "name": "the single condition is used when both shapes are present",
+      "conditional": { "show": true, "when": "a", "eq": "yes", "conditions": [ { "component": "b", "operator": "isEqual", "value": "yes" } ] },
+      "answers": { "a": "yes", "b": "no" }, "visible": true
+    },
+    {
+      "name": "an empty list is no condition",
+      "conditional": { "show": true, "conjunction": "all", "conditions": [] },
+      "answers": {}, "visible": true
+    }
+  ],
+  "publishCases": [
+    {
+      "name": "valid: a list joined with any, every comparison, and a single condition",
+      "spec": { "components": [
+        { "type": "radio", "key": "a" }, { "type": "number", "key": "n" },
+        { "type": "textfield", "key": "x", "conditional": { "show": true, "conjunction": "any", "conditions": [
+          { "component": "a", "operator": "isEqual", "value": "yes" },
+          { "component": "a", "operator": "isNotEqual", "value": false },
+          { "component": "n", "operator": "lessThan", "value": 1 },
+          { "component": "n", "operator": "lessThanOrEqual", "value": "-1.5" },
+          { "component": "n", "operator": "greaterThan", "value": 0 },
+          { "component": "n", "operator": "greaterThanOrEqual", "value": "18" },
+          { "component": "a", "operator": "isEmpty" },
+          { "component": "a", "operator": "isNotEmpty", "value": "" } ] } },
+        { "type": "textfield", "key": "y", "conditional": { "show": true, "when": "a", "eq": "yes" } }
+      ] },
+      "problems": []
+    },
+    {
+      "name": "valid: settings left out, null or empty",
+      "spec": { "components": [
+        { "type": "radio", "key": "a" },
+        { "type": "textfield", "key": "x", "conditional": { "conditions": [ { "component": "a", "operator": "isEqual", "value": "yes" } ] } },
+        { "type": "textfield", "key": "y", "conditional": { "show": null, "when": "a", "eq": "yes", "conditions": [] } },
+        { "type": "textfield", "key": "z", "conditional": { "show": "true", "when": null, "conjunction": "", "conditions": null } }
+      ] },
+      "problems": []
+    },
+    {
+      "name": "the conditions are not a list",
+      "spec": { "components": [
+        { "type": "radio", "key": "a" },
+        { "type": "textfield", "key": "x", "conditional": { "conditions": { "component": "a" } } }
+      ] },
+      "problems": [ "The conditions of \"x\" must be a list." ]
+    },
+    {
+      "name": "both shapes, an unknown conjunction and a show that is not true or false",
+      "spec": { "components": [
+        { "type": "radio", "key": "a" },
+        { "type": "textfield", "key": "x", "conditional": { "show": "", "when": "a", "eq": "yes", "conjunction": "or", "conditions": [
+          { "component": "a", "operator": "isEqual", "value": "yes" } ] } }
+      ] },
+      "problems": [
+        "\"x\" has both a single condition (\"when\") and a list of conditions; use one of them.",
+        "The conditions of \"x\" must be joined with \"all\" or \"any\".",
+        "The conditions of \"x\" must set \"show\" to true or false."
+      ]
+    },
+    {
+      "name": "incomplete and unsupported conditions, on a panel's question",
+      "spec": { "components": [
+        { "type": "radio", "key": "a" },
+        { "type": "panel", "key": "p", "components": [
+          { "type": "textfield", "key": "x", "conditional": { "conditions": [
+            "a",
+            { "operator": "isEqual", "value": "yes" },
+            { "component": "a", "value": "yes" },
+            { "component": "a", "operator": "dateGreaterThan", "value": "2020-01-01" },
+            { "component": "a", "operator": "isEqual", "value": " " },
+            { "component": "a", "operator": "greaterThan" },
+            { "component": "a", "operator": "greaterThan", "value": "ten" } ] } } ] }
+      ] },
+      "problems": [
+        "Condition 1 of \"x\" must be an object.",
+        "Condition 2 of \"x\" needs a question.",
+        "Condition 3 of \"x\" needs a comparison.",
+        "Condition 4 of \"x\" uses the comparison \"dateGreaterThan\", which is not supported.",
+        "Condition 5 of \"x\" needs a value to compare with.",
+        "Condition 6 of \"x\" needs a value to compare with.",
+        "Condition 7 of \"x\" needs a number to compare with."
+      ]
+    }
+  ]
+}

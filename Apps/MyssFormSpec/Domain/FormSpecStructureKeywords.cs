@@ -32,8 +32,14 @@ namespace Myss.FormSpec.Domain
         /// <summary>Two components share a <c>key</c>.</summary>
         public const string ComponentKeyDuplicate = "FORMSPEC.COMPONENT_KEY.DUPLICATE";
 
-        /// <summary>A <c>conditional.when</c> names a component key that does not exist.</summary>
+        /// <summary>A conditional (<c>when</c>, or a listed condition) names a component key that does not exist.</summary>
         public const string ConditionalUnknownField = "FORMSPEC.CONDITIONAL.UNKNOWN_FIELD";
+
+        /// <summary>
+        /// A component's list of conditions is malformed, incomplete, uses a comparison
+        /// that is not supported, or sits beside a single condition.
+        /// </summary>
+        public const string ConditionsInvalid = "FORMSPEC.CONDITIONS.INVALID";
 
         /// <summary>
         /// A repeat section has no number question outside itself as its count, a
@@ -82,6 +88,7 @@ namespace Myss.FormSpec.Domain
             ComponentKeyMissing,
             ComponentKeyDuplicate,
             ConditionalUnknownField,
+            ConditionsInvalid,
             RepeatSectionInvalid,
             ChannelRulesInvalid,
             VersionNotNext,

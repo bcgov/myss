@@ -27,6 +27,12 @@ in the editor's preview as it does for citizens.
   uploaded files. The host app lists, uploads and removes them through the
   Form.io option `documentUploads` (`documentUploads.ts`); without it the
   button is disabled and the question is not required.
+- Lists of conditions (`conditions.ts`): a component shown or hidden by several
+  answers, joined with AND or OR, in Form.io's `conditional.conditions` shape.
+  Holds the comparisons, which replace Form.io's own of the same names, and the
+  conversions between a single condition and a list for the builder's
+  Conditional tab. `findInvalidConditions` in `specRules.ts` is the editor's
+  copy of the publish rule (see `Shared/validation/condition-specs.json`).
 - Channel rules (`requestChannels.ts`, `channelSpec.ts`): a component's rules
   per request channel, `client` or `worker-override`, under
   `properties.myssChannels`, such as

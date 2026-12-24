@@ -444,7 +444,7 @@ describe("FormFromJsonPage: JSON, checks and preview", () => {
       .toBeVisible();
     await expect
       .element(jsonBody(screen))
-      .toHaveAccessibleDescription(/Valid\. 3 questions\./);
+      .toHaveAccessibleDescription(/Valid\. 4 questions\./);
     await expect.element(jsonBody(screen)).toHaveFocus();
   });
 

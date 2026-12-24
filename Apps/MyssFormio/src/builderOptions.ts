@@ -2,6 +2,7 @@
 // add, and what the component settings dialog exposes.
 
 import { ADDRESS_BLOCK_SCHEMA } from "./addressBlock";
+import { CONDITION_OPERATORS, expandConditions, takesValue } from "./conditions";
 import {
   CHANNEL_RULES_PROPERTY,
   CHANNEL_RULES_SCOPE,
@@ -91,7 +92,8 @@ export const PALETTE_SECTIONS = {
     key: "addressSection",
     icon: "home",
     weight: 100,
-    schema: ADDRESS_BLOCK_SCHEMA,
+    // The settings dialog edits conditions as a list only.
+    schema: expandConditions(ADDRESS_BLOCK_SCHEMA),
   },
 } as const;
 
@@ -684,13 +686,158 @@ function channelRulesTab(takesAnswer: boolean) {
   };
 }
 
+// Types a condition cannot read: they hold no answer of their own.
+const NO_ANSWER_TYPES = new Set<unknown>([...CONTENT_TYPES, "fieldset", "htmlelement"]);
+
+/**
+ * The questions the component keyed `ownKey` can depend on: every one in the
+ * form but itself, with a repeat section's only for a component inside it,
+ * which reads its own row.
+ */
+export function conditionQuestionOptions(
+  spec: unknown,
+  ownKey?: unknown,
+): { label: string; value: string }[] {
+  const options: { label: string; value: string }[] = [];
+  forEachComponent(spec, (component) => {
+    if (component.type === REPEAT_SECTION_TYPE) return holdsKey(component, ownKey);
+    if (
+      component.input === false ||
+      NO_ANSWER_TYPES.has(component.type) ||
+      typeof component.key !== "string" ||
+      component.key === ownKey
+    ) {
+      return;
+    }
+    const label = typeof component.label === "string" ? component.label : "";
+    options.push({
+      label: `${label || component.key} (${component.key})`,
+      value: component.key,
+    });
+  });
+  return options;
+}
+
+function holdsKey(container: unknown, key: unknown): boolean {
+  let found = false;
+  forEachComponent(container, (component) => {
+    if (component.key === key) found = true;
+  });
+  return found;
+}
+
+/**
+ * The Conditional tab: a list of conditions, joined with AND or OR, in place
+ * of Form.io's single condition. Stored as `conditional.conditions`; the
+ * editor turns a stored single condition into a list of one before it opens
+ * the builder, and back on the way out (conditions.ts).
+ */
+const conditionsTab = {
+  key: "conditional",
+  components: [
+    { key: "simple-conditional", ignore: true },
+    {
+      type: "panel",
+      key: "myssConditions",
+      title: "Conditions",
+      theme: "default",
+      weight: 100,
+      input: false,
+      components: [
+        {
+          type: "select",
+          key: "conditional.show",
+          label: "When the conditions are met",
+          input: true,
+          weight: 1,
+          dataSrc: "values",
+          placeholder: "Show this component",
+          data: {
+            values: [
+              { label: "Show this component", value: "true" },
+              { label: "Hide this component", value: "false" },
+            ],
+          },
+        },
+        {
+          type: "select",
+          key: "conditional.conjunction",
+          label: "How many conditions must be met",
+          input: true,
+          weight: 2,
+          dataSrc: "values",
+          placeholder: "All of them (AND)",
+          data: {
+            values: [
+              { label: "All of them (AND)", value: "all" },
+              { label: "At least one of them (OR)", value: "any" },
+            ],
+          },
+        },
+        {
+          type: "datagrid",
+          key: "conditional.conditions",
+          label: "Conditions",
+          description:
+            "For a choice, enter the option's value, not its label. For a checkbox, enter true or false. To mix AND with OR, put the question in a panel and give the panel conditions of its own.",
+          input: true,
+          weight: 3,
+          initEmpty: true,
+          addAnother: "Add condition",
+          components: [
+            {
+              type: "select",
+              key: "component",
+              label: "Question",
+              input: true,
+              dataSrc: "custom",
+              valueProperty: "value",
+              data: {
+                custom(context: EditFormContext) {
+                  const options = context.instance?.options;
+                  return conditionQuestionOptions(
+                    options?.editForm,
+                    options?.editComponent?.key,
+                  );
+                },
+              },
+            },
+            {
+              type: "select",
+              key: "operator",
+              label: "Comparison",
+              input: true,
+              dataSrc: "values",
+              defaultValue: "isEqual",
+              data: {
+                values: CONDITION_OPERATORS.map(({ id, label }) => ({
+                  label,
+                  value: id,
+                })),
+              },
+            },
+            {
+              type: "textfield",
+              key: "value",
+              label: "Value",
+              input: true,
+              customConditional: ({ row }: { row?: { operator?: unknown } }) =>
+                takesValue(row?.operator),
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const answerChannelRules = channelRulesTab(true);
 const displayChannelRules = channelRulesTab(false);
 
 /** Question types no longer offered that published forms still use. */
 const OLDER_QUESTION_TYPES = ["bcgovRadio", "phoneNumber"];
 
-const editForm: Record<string, unknown> = {
+const typeSettings: Record<string, unknown[]> = {
   ...Object.fromEntries(
     CHOICE_TYPES.map((type) => [
       type,
@@ -744,6 +891,13 @@ const editForm: Record<string, unknown> = {
   // Its rows' questions carry their own Required; the section's has no effect.
   [REPEAT_SECTION_TYPE]: [...repeatSectionSettings, displayChannelRules],
 };
+
+const editForm: Record<string, unknown> = Object.fromEntries(
+  Object.entries(typeSettings).map(([type, settings]) => [
+    type,
+    [...settings, conditionsTab],
+  ]),
+);
 
 /**
  * Options for `<FormBuilder>`: a palette limited to the types this system can

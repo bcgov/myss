@@ -27,13 +27,13 @@ function problemsFor(component: object, current?: unknown): string[] {
 }
 
 describe("EXAMPLE_SPEC", () => {
-  it("has no problems, no warnings and three questions", () => {
+  it("has no problems, no warnings and four questions", () => {
     const result = checkSpec(EXAMPLE_SPEC);
 
     expect(result.problems).toEqual([]);
     expect(result.warnings).toEqual([]);
     expect(result.removedQuestions).toEqual([]);
-    expect(result.questionCount).toBe(3);
+    expect(result.questionCount).toBe(4);
   });
 });
 
@@ -439,6 +439,23 @@ describe("checkSpec: interpolation, multiple values and keys", () => {
         message:
           '"q": its condition refers to "missing", which is not in the form.',
       },
+    ]);
+  });
+
+  it("names each problem in a list of conditions", () => {
+    const conditional = {
+      show: true,
+      conjunction: "any",
+      conditions: [
+        { component: "a", operator: "isEqual", value: "x" },
+        { component: "missing", operator: "isEqual", value: "x" },
+        { component: "a", operator: "includes", value: "x" },
+      ],
+    };
+
+    expect(checkSpec(spec(textfield("a"), textfield("q", { conditional }))).problems).toEqual([
+      { key: "q", message: '"q": its condition refers to "missing", which is not in the form.' },
+      { key: "q", message: 'Condition 3 of "q" uses the comparison "includes", which is not supported.' },
     ]);
   });
 

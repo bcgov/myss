@@ -3,6 +3,7 @@ namespace Myss.FormSpec
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using System.Text.Json;
     using System.Text.RegularExpressions;
     using Myss.FormSpec.Domain;
@@ -24,7 +25,8 @@ namespace Myss.FormSpec
     /// implies, and the domain rules a field opts into. Simple conditionals
     /// (<c>conditional.when</c> / <c>eq</c> / <c>show</c>, on the component or
     /// on a container above it) are evaluated against the answers, so a field
-    /// is required only when the citizen could see it. Advanced (JSON logic)
+    /// is required only when the citizen could see it. So are lists of
+    /// conditions joined with AND or OR (see <see cref="ConditionRules"/>). Advanced (JSON logic)
     /// conditionals are not evaluated; a field behind one counts as visible.</para>
     /// <para><b>Repeat sections.</b> A <c>bcgovRepeatSection</c>'s answer is a
     /// list of rows, one per unit of the number question named by
@@ -503,7 +505,7 @@ namespace Myss.FormSpec
         /// checks a designer can trip over just by editing. Mirrors the structural
         /// subset of MyssContent's <c>form-spec-rules.ts</c> — a non-empty
         /// <c>components</c> array, every component keyed, keys unique across the
-        /// whole form, and every <c>conditional.when</c> pointing at a real field.
+        /// whole form, every condition pointing at a real field, and lists of conditions well formed.
         /// Version sequence and immutability are left to Strapi's lifecycle, the
         /// only place that can see the other rows; this is a fast 422, not the gate.
         /// </summary>
@@ -568,15 +570,7 @@ namespace Myss.FormSpec
             SortedSet<string> unknownTargets = [];
             foreach (JsonElement component in components)
             {
-                if (component.TryGetProperty("conditional", out JsonElement cond)
-                    && cond.ValueKind == JsonValueKind.Object
-                    && cond.TryGetProperty("when", out JsonElement when)
-                    && when.ValueKind == JsonValueKind.String
-                    && when.GetString() is { Length: > 0 } target
-                    && !seen.Contains(target))
-                {
-                    unknownTargets.Add(target);
-                }
+                unknownTargets.UnionWith(ConditionRules.Targets(component).Where(target => !seen.Contains(target)));
             }
 
             foreach (string target in unknownTargets)
@@ -584,6 +578,7 @@ namespace Myss.FormSpec
                 errors.Add(Error(target, FormSpecStructureKeywords.ConditionalUnknownField, $"A conditional refers to \"{target}\", which is not a field in this form."));
             }
 
+            errors.AddRange(ConditionRules.Errors(components));
             errors.AddRange(RepeatSectionErrors(components));
             errors.AddRange(ChannelRules.Errors(spec));
             return errors;
@@ -1336,24 +1331,41 @@ namespace Myss.FormSpec
         /// Form.io compares them. When <c>when</c> is a multiple-answer
         /// question, <c>eq</c> names one of its options, and the component
         /// shows while that option is ticked (or, to hide on a match, while it
-        /// is not), whatever else is ticked.
+        /// is not), whatever else is ticked. When <c>List</c> is set, the
+        /// component has a list of conditions instead, and only <c>Show</c> is
+        /// read beside it.
         /// </summary>
         /// <param name="When">The key of the answer the condition reads.</param>
         /// <param name="Eq">The value it compares that answer with, as text.</param>
         /// <param name="Show">Whether a match shows the component rather than hiding it.</param>
         /// <param name="ShowText"><c>show</c> as Form.io reads it, <c>String(show)</c>.</param>
-        private sealed record SimpleCondition(string When, string Eq, bool Show, string ShowText)
+        /// <param name="List">The component's list of conditions, when it has one instead.</param>
+        private sealed record SimpleCondition(
+            string When,
+            string Eq,
+            bool Show,
+            string ShowText,
+            ConditionRules.ConditionList? List = null)
         {
             public static bool TryRead(JsonElement component, out SimpleCondition condition)
             {
                 condition = null!;
                 if (!component.TryGetProperty("conditional", out JsonElement cond)
-                    || cond.ValueKind != JsonValueKind.Object
-                    || !cond.TryGetProperty("when", out JsonElement when)
-                    || when.ValueKind != JsonValueKind.String
-                    || when.GetString() is not { Length: > 0 } target)
+                    || cond.ValueKind != JsonValueKind.Object)
                 {
                     return false;
+                }
+
+                // Form.io reads `when` first, and the list only without it.
+                if (ReadString(cond, "when") is not string target)
+                {
+                    if (!ConditionRules.TryRead(cond, out ConditionRules.ConditionList list))
+                    {
+                        return false;
+                    }
+
+                    condition = new SimpleCondition(string.Empty, string.Empty, list.Show, string.Empty, list);
+                    return true;
                 }
 
                 string eq = cond.TryGetProperty("eq", out JsonElement eqValue)
@@ -1389,6 +1401,12 @@ namespace Myss.FormSpec
 
             public bool IsSatisfied(AnswerScope scope)
             {
+                if (List is not null)
+                {
+                    bool met = List.IsMet(key => scope.TryGet(key, out JsonElement listed) ? listed : default);
+                    return Show ? met : !met;
+                }
+
                 // Form.io's special case for an object answer (a multiple-answer
                 // question) that has the option: visible exactly when
                 // `String(answer[eq]) === String(show)`, measured in

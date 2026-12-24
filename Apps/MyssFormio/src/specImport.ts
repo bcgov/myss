@@ -1,5 +1,6 @@
 import type { FormType } from "@formio/react/lib/components/Form";
 
+import { conditionalTargets } from "./conditions";
 import {
   ALLOWED_COMPONENT_TYPES,
   QUESTION_TYPES,
@@ -8,6 +9,7 @@ import {
 import {
   findDuplicateKeys,
   findInvalidChannelRules,
+  findInvalidConditions,
   findInvalidRepeatSections,
   findUnknownConditionalTargets,
 } from "./specRules";
@@ -76,7 +78,7 @@ const ANSWER_TYPES = new Set<string>([
   "bcgovAddressAutocomplete",
 ]);
 
-/** The example form offered by Insert example: three questions, one shown conditionally. */
+/** The example form offered by Insert example: four questions, one shown on one condition and one on two. */
 export const EXAMPLE_SPEC: FormType = {
   display: "form",
   components: [
@@ -105,6 +107,20 @@ export const EXAMPLE_SPEC: FormType = {
       input: true,
       validate: { required: true },
       conditional: { show: true, when: "inCare", eq: "yes" },
+    },
+    {
+      type: "number",
+      key: "careCost",
+      label: "What do you pay this provider each month?",
+      input: true,
+      conditional: {
+        show: true,
+        conjunction: "all",
+        conditions: [
+          { component: "inCare", operator: "isEqual", value: "yes" },
+          { component: "careProvider", operator: "isNotEmpty" },
+        ],
+      },
     },
     {
       type: "button",
@@ -360,16 +376,16 @@ function keyProblems(spec: unknown): SpecProblem[] {
 
   const unknownTargets = new Set(findUnknownConditionalTargets(spec));
   forEachComponent(spec, (component) => {
-    const when = isRecord(component.conditional)
-      ? component.conditional.when
-      : undefined;
-    if (typeof when !== "string" || !unknownTargets.has(when)) return;
     const key = keyOf(component);
-    problems.push({
-      message: `${key === undefined ? "A component" : `"${key}"`}: its condition refers to "${when}", which is not in the form.`,
-      ...(key === undefined ? {} : { key }),
-    });
+    for (const target of conditionalTargets(component)) {
+      if (!unknownTargets.has(target)) continue;
+      problems.push({
+        message: `${key === undefined ? "A component" : `"${key}"`}: its condition refers to "${target}", which is not in the form.`,
+        ...(key === undefined ? {} : { key }),
+      });
+    }
   });
+  problems.push(...findInvalidConditions(spec));
   problems.push(...findInvalidRepeatSections(spec));
   problems.push(...findInvalidChannelRules(spec));
   return problems;
