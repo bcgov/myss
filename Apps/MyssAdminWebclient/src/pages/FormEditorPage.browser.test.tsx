@@ -206,6 +206,9 @@ function renderPage(
 }
 
 afterEach(() => {
+  // Form.io puts its settings dialog outside the page's own markup, so one left open
+  // by a failed test would cover the page in every test after it.
+  document.querySelector(".formio-dialog")?.remove();
   vi.clearAllMocks();
 });
 
@@ -1652,11 +1655,29 @@ describe("FormEditorPage channel rules", () => {
     conditional: { show: true, when: "rents", eq: "yes" },
   };
 
-  async function chooseIn(field: Element, option: string) {
-    await page.elementLocator(field.querySelector(".choices")!).click();
-    // Form.io redraws a list's options just after it first opens, so a locator made
-    // from the list goes stale. Only the open list's options are visible.
-    await page.getByRole("option", { name: option, exact: true }).click();
+  /**
+   * Picks an option from one of the dialog's dropdowns. Form.io fills a dropdown a
+   * moment after it appears, and again when it opens. A locator made from it goes by
+   * its text, which that changes, so this acts on the elements as they are and tries
+   * again until the choice shows.
+   */
+  async function chooseIn(field: () => Element, option: string) {
+    await vi.waitFor(
+      () => {
+        const dropdown = field().querySelector<HTMLElement>(".choices")!;
+        const chosen = () => dropdown.querySelector(".choices__list--single")?.textContent;
+        if (chosen()?.includes(option)) return;
+        if (dropdown.getAttribute("aria-expanded") === "true") {
+          [...dropdown.querySelectorAll('[role="option"]')]
+            .find((choice) => choice.textContent?.trim() === option)
+            ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        } else {
+          dropdown.click();
+        }
+        expect(chosen()).toContain(option);
+      },
+      { timeout: 5000 },
+    );
   }
 
   function dialogField(key: string): Element {
@@ -1686,16 +1707,14 @@ describe("FormEditorPage channel rules", () => {
     // Form.io's own one-condition panel is gone.
     expect(document.querySelector(".formio-dialog")?.textContent).not.toContain("When the form component");
 
-    const add = [...document.querySelectorAll<HTMLElement>(".formio-dialog button")].find((button) =>
-      button.textContent?.includes("Add condition"),
-    );
-    await page.elementLocator(add!).click();
+    await page.getByRole("button", { name: "Add condition" }).click();
     await vi.waitFor(() => expect(conditionRows()).toHaveLength(2));
-    await chooseIn(conditionRows()[1].querySelector(".formio-component-component")!, "Full name (fullName)");
-    await page
-      .elementLocator(conditionRows()[1].querySelector(".formio-component-value input")!)
-      .fill("Ada");
-    await chooseIn(dialogField("conditional\\.conjunction"), "At least one of them (OR)");
+    await chooseIn(
+      () => conditionRows()[1].querySelector(".formio-component-component")!,
+      "Full name (fullName)",
+    );
+    await page.getByRole("textbox", { name: "Value", exact: true }).nth(1).fill("Ada");
+    await chooseIn(() => dialogField("conditional\\.conjunction"), "At least one of them (OR)");
     await saveSettings();
 
     const saved = await savedComponents(screen);
